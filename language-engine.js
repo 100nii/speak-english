@@ -206,11 +206,11 @@
         alternative: "I wasn't able to understand that."
       },
       {
-        test: /^i have (\\d{1,2}) years?$/,
+        test: /^i have (\d{1,2}) years?$/,
         make: match => "I'm " + match[1] + " years old.",
         explanation: "In English, age is usually expressed with “I am”, not “I have”.",
-        hindi: "मेरी उम्र " + " " + "साल है।",
-        alternative: "I'm " + "$1" + "."
+        hindi: "अंग्रेज़ी में उम्र बताने के लिए “I am ... years old” कहते हैं।",
+        makeAlternative: match => "I'm " + match[1] + " years old."
       },
       {
         test: /^i am (work|study|live) in (.+)$/,
