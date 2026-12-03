@@ -18,3 +18,7 @@ button:disabled{opacity:.55;cursor:not-allowed}a{color:inherit;text-decoration:n
 .sentence-help>small{line-height:1.6}
 .chat-messages{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){.chat-messages{scroll-behavior:auto}}
+
+
+/* AI-powered practice states */
+.translate-now{margin-top:12px;min-width:190px}.chat-compose button:disabled,.translate-now:disabled{opacity:.6;cursor:wait}.ai-loading p{color:#817895}.ai-error p{color:#9b4354}.ai-error{border-left:3px solid #d98a9a;padding-left:10px}
