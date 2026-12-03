@@ -165,11 +165,21 @@ const phraseGuide = new Map([
   ["मैं काम पर जा रहा हूँ।", "I am going to work."],
   ["आज मौसम अच्छा है।", "The weather is nice today."],
   ["फिर मिलते हैं।", "See you again."],
-  ["माफ़ कीजिए, मुझे देर हो गई।", "Sorry, I am late."]
+  ["माफ़ कीजिए, मुझे देर हो गई।", "Sorry, I am late."],
+  ["मैं रास्ते में हूँ।", "I am on my way."],
+  ["मैं आपको बाद में फ़ोन करूँगा।", "I will call you later."],
+  ["मुझे थोड़ा समय दीजिए।", "Please give me a little time."],
+  ["क्या आप मेरी बात दोहरा सकते हैं?", "Could you repeat what you said?"],
+  ["मुझे अभी जाना होगा।", "I have to leave now."],
+  ["मैं अभी व्यस्त हूँ।", "I am busy right now."],
+  ["क्या आप मेरी मदद कर सकते हैं?", "Could you help me?"],
+  ["मैं समझने की कोशिश कर रहा हूँ।", "I am trying to understand."],
+  ["कोई बात नहीं।", "No problem."],
+  ["आप सही कह रहे हैं।", "You are right."]
 ]);
 const hindiInput = $("#hindiInput");
 function normalizeHindi(value) {
-  return value.trim().replace(/[!?.,।]+$/u, "").replace(/\s+/g, "");
+  return value.trim().replace(/[!?.,।]+$/u, "").replace(/s+/g, "");
 }
 function translateSample(value) {
   const cleaned = normalizeHindi(value);
