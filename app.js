@@ -123,7 +123,16 @@ $("#chatForm").addEventListener("submit", (event) => {
   const reply = document.createElement("div");
   reply.className = "message tutor-message";
   const replyLabel = document.createElement("span"); replyLabel.className = "message-speaker"; replyLabel.textContent = "PRACTICE TIP";
-  const replyText = document.createElement("p"); replyText.textContent = "Good effort! Try reading your sentence aloud once more. For a more natural expression, keep your sentence clear and simple.";
+  const replyText = document.createElement("p");
+  const lowerReply = value.toLowerCase();
+  const tip = lowerReply.includes("i am") || lowerReply.includes("i'm")
+    ? "Good start. Your sentence uses “I am” correctly. Try adding one detail to make your answer more complete."
+    : lowerReply.includes("please") || lowerReply.includes("thank")
+      ? "Good use of polite language. That makes your reply sound friendly and natural."
+      : lowerReply.endsWith("?")
+        ? "You asked a question — nice practice. Remember to use a clear, rising tone at the end."
+        : "Good effort! Try reading your sentence aloud once more. Keep the sentence clear, then add one useful detail.";
+  replyText.textContent = tip;
   reply.append(replyLabel, replyText);
   $("#chatMessages").append(reply);
   $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
@@ -136,14 +145,36 @@ const phraseGuide = new Map([
   ["आप कैसे हैं?", "How are you?"],
   ["मुझे समझ नहीं आया।", "I didn’t understand."],
   ["क्या आप धीरे बोल सकते हैं?", "Could you speak slowly?"],
-  ["मुझे यह पसंद है।", "I like this."]
+  ["मुझे यह पसंद है।", "I like this."],
+  ["आपका नाम क्या है?", "What is your name?"],
+  ["मेरा नाम राहुल है।", "My name is Rahul."],
+  ["मुझे अंग्रेज़ी सीखनी है।", "I want to learn English."],
+  ["कृपया मेरी मदद कीजिए।", "Please help me."],
+  ["यह कितने का है?", "How much is this?"],
+  ["मुझे थोड़ा समय चाहिए।", "I need a little time."],
+  ["मैं रास्ता भूल गया हूँ।", "I have lost my way."],
+  ["क्या आप मेरी बात समझ रहे हैं?", "Do you understand what I am saying?"],
+  ["मैं काम पर जा रहा हूँ।", "I am going to work."],
+  ["आज मौसम अच्छा है।", "The weather is nice today."],
+  ["फिर मिलते हैं।", "See you again."],
+  ["माफ़ कीजिए, मुझे देर हो गई।", "Sorry, I am late."]
 ]);
 const hindiInput = $("#hindiInput");
-function translateSample(value) {
-  const result = phraseGuide.get(value.trim());
-  $("#englishOutput").textContent = result || "This phrase is not in the sample guide yet. Live Hindi-to-English translation can be added later.";
-  $("#translationStatus").textContent = result ? "Sample translation ready. Read it aloud to practise." : "No exact sample match found.";
+function normalizeHindi(value) {
+  return value.trim().replace(/[!?.,।]+$/u, "").replace(/\\s+/g, "");
 }
+function translateSample(value) {
+  const cleaned = normalizeHindi(value);
+  const match = [...phraseGuide.entries()].find(([hindi]) => normalizeHindi(hindi) === cleaned);
+  const result = match?.[1];
+  $("#englishOutput").textContent = result || (value.trim()
+    ? "This sentence is not in the sample guide yet. Try one of the example phrases below."
+    : "Your English phrase will appear here.");
+  $("#translationStatus").textContent = result
+    ? "Sample translation ready. Read it aloud to practise."
+    : (value.trim() ? "No exact sample match found — this demo does not translate free text yet." : "Try one of the example phrases to see a sample translation.");
+}
+hindiInput.addEventListener("input", () => translateSample(hindiInput.value));
 document.querySelectorAll("[data-hindi]").forEach((button) => {
   button.addEventListener("click", () => {
     hindiInput.value = button.dataset.hindi;
