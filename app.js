@@ -53,7 +53,15 @@ if (SpeechRecognition) {
     speechStatus.textContent = "Practice complete. Compare what you said with the sentence above. This demo does not assign an accuracy score.";
   };
   recognition.onerror = (event) => {
-    speechStatus.textContent = event.error === "not-allowed" ? "Microphone permission was blocked. Allow microphone access in your browser settings to practise." : "Speech recognition stopped. Please try again.";
+    const messages = {
+      "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser settings to practise.",
+      "service-not-allowed": "Your browser blocked its speech service. Try another supported browser.",
+      "no-speech": "We did not hear speech. Check your microphone and try again.",
+      "audio-capture": "No microphone was found. Connect or enable a microphone, then try again.",
+      "network": "Speech recognition needs a network connection in this browser. Check your connection and retry.",
+      "aborted": "Speaking practice was stopped."
+    };
+    speechStatus.textContent = messages[event.error] || "Speech recognition stopped unexpectedly. Please try again.";
   };
   recognition.onend = () => {
     listening = false;
@@ -183,7 +191,10 @@ document.querySelectorAll("[data-hindi]").forEach((button) => {
 });
 $("#copyTranslation").addEventListener("click", async () => {
   const value = $("#englishOutput").textContent;
-  if (!value || value === "Your English phrase will appear here.") return;
+  if (!value || value === "Your English phrase will appear here." || value.startsWith("This sentence is not in the sample guide")) {
+    $("#translationStatus").textContent = "There is no sample translation to copy yet.";
+    return;
+  }
   try {
     await navigator.clipboard.writeText(value);
     $("#translationStatus").textContent = "Copied to clipboard.";
