@@ -1,0 +1,29 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+
+const html = fs.readFileSync("index.html", "utf8");
+const css = fs.readFileSync("styles.css", "utf8");
+const js = fs.readFileSync("app.js", "utf8");
+const readme = fs.readFileSync("README.md", "utf8");
+
+new Function(js);
+
+const sectionOrder = ["pronunciation", "tutor", "translation"];
+const positions = sectionOrder.map((id) => html.indexOf(`id="${id}"`));
+assert(positions.every((position) => position >= 0), "All three learning sections must exist");
+assert(positions[0] < positions[1] && positions[1] < positions[2], "Sections must remain in the approved order");
+
+assert.equal((html.match(/class="brand"/g) || []).length, 1, "The 100NI wordmark must appear once in the header");
+assert(html.includes("id=\"speechRate\""), "Pronunciation speed control must exist");
+assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must be available");
+assert(js.includes('Number(rateControl.value)'), "Speech playback must use the selected speed");
+assert(js.includes("function normalizeHindi"), "Hindi phrase normalization must remain available");
+assert(js.includes("This demo does not assign an accuracy score"), "Pronunciation must not claim an accuracy score");
+assert(js.includes("not-allowed"), "Microphone permission guidance must remain available");
+assert(js.includes("PRACTICE TIP"), "Tutor practice feedback must remain available");
+assert(js.includes("No exact sample match found"), "Translation must clearly handle unsupported free text");
+assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
+assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
+assert(readme.includes("not connected AI services"), "Demo limitations must remain documented");
+
+console.log("100NI checks passed: JavaScript syntax, section order, one wordmark, pronunciation speed and phrases, tutor/translation safeguards, responsive breakpoints, and README disclosures.");
