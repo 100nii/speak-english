@@ -11,20 +11,24 @@
   }
 
   function normalizeRomanHindi(value) {
+    const replacements = new Map([
+      ["m", "main"], ["mai", "main"], ["mein", "main"],
+      ["rha", "raha"], ["rahaa", "raha"], ["rhi", "rahi"], ["rahee", "rahi"],
+      ["hu", "hu"], ["hun", "hu"], ["hoon", "hu"],
+      ["kaha", "kahan"], ["kha", "kahan"],
+      ["nhi", "nahi"], ["nahin", "nahi"], ["ni", "nahi"],
+      ["h", "hai"], ["he", "hai"]
+    ]);
     return String(value || "")
       .toLowerCase()
       .normalize("NFKC")
       .replace(/[’‘']/g, "")
       .replace(/iikhne/g, "likhne")
-      .replace(/\b(m|mai|mein)\b/g, "main")
-      .replace(/\b(rha)\b/g, "raha")
-      .replace(/\b(rhi)\b/g, "rahi")
-      .replace(/\b(hu|hun|hoon)\b/g, "hu")
-      .replace(/\b(kaha)\b/g, "kahan")
-      .replace(/\b(nhi|nahin|ni)\b/g, "nahi")
-      .replace(/\b(h)\b/g, "hai")
-      .replace(/\s+/g, " ")
-      .trim();
+      .replace(/[^a-z\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(word => replacements.get(word) || word)
+      .join(" ");
   }
 
   function compact(value) {
@@ -33,6 +37,34 @@
 
   const romanPhrases = new Map([
     ["maingharjaharahu", "I'm going home."],
+    ["maingharjaharahi", "I'm going home."],
+    ["mgharjaharahi", "I'm going home."],
+    ["maingharjaarahahu", "I'm going home."],
+    ["maingharjaarahai", "I'm going home."],
+    ["maingharjaa raha hu", "I'm going home."],
+    ["mainghar aagaya", "I've reached home."],
+    ["mainghar aagayi", "I've reached home."],
+    ["maingharparhu", "I'm at home."],
+    ["mainkhana khaarahu", "I'm eating."],
+    ["mainkhanakharahu", "I'm eating."],
+    ["mujhepyaaslagihai", "I'm thirsty."],
+    ["mujhenindaarahihai", "I'm feeling sleepy."],
+    ["mujhethakawat ho rahi hai", "I'm feeling tired."],
+    ["mainthakagaya hu", "I'm tired."],
+    ["mainthakagayi hu", "I'm tired."],
+    ["aajmainbusyhu", "I'm busy today."],
+    ["kalmainaaunga", "I'll come tomorrow."],
+    ["kalmainaaungi", "I'll come tomorrow."],
+    ["mainabhi aa raha hu", "I'm coming right now."],
+    ["mainabhi aa rahi hu", "I'm coming right now."],
+    ["mujhe samay chahiye", "I need some time."],
+    ["mujhethodasamaychahiye", "I need a little time."],
+    ["kripya dheere boliye", "Please speak slowly."],
+    ["aap dobara bol sakte ho", "Could you say that again?"],
+    ["samajh gaya", "I understand."],
+    ["samajh gayi", "I understand."],
+    ["koi dikkat nahi", "No problem."]
+
     ["mgharjaharahu", "I'm going home."],
     ["maingharjaharahu", "I'm going home."],
     ["maingharjarahahu", "I'm going home."],
@@ -87,6 +119,18 @@
   ]);
 
   const romanTutor = new Map([
+    ["maingharjaharahu", {
+      natural: "I'm going home.",
+      explanation: "“Ghar ja raha hoon” describes something happening now, so English uses “I'm going”.",
+      hindi: "मैं घर जा रहा हूँ।",
+      alternative: "I'm heading home."
+    }],
+    ["maingharjaharahi", {
+      natural: "I'm going home.",
+      explanation: "“Ghar ja rahi hoon” describes something happening now, so English uses “I'm going”.",
+      hindi: "मैं घर जा रही हूँ।",
+      alternative: "I'm heading home."
+    }],
     ["aglibaraiselikhnekikoshishkarunga", {
       natural: "I'll try writing it this way next time.",
       explanation: "“Koshish karunga” means “I'll try”. Because you mean writing, the natural phrase is “try writing”. For speaking, say “try saying”.",
@@ -140,6 +184,41 @@
         explanation: "Because you mean a future attempt, use “I'll try”. “Try writing” is the natural phrase for written words.",
         hindi: "अगली बार मैं इसे ऐसे लिखने की कोशिश करूँगा।",
         alternative: "I'll do my best to write it this way next time."
+      },
+      {
+        test: /^i am agree(?: with (.+))?$/,
+        natural: "I agree.",
+        explanation: "In English, “agree” is a verb, so you do not need “am” before it. If you want to name the person, say “I agree with you.”",
+        hindi: "मैं सहमत हूँ।",
+        alternative: "That makes sense to me."
+      },
+      {
+        test: /^i am not understand$/,
+        natural: "I don't understand.",
+        explanation: "Use “don't” with the verb “understand”. “Am not understand” is not a natural English structure.",
+        hindi: "मुझे समझ नहीं आ रहा है।",
+        alternative: "I'm not sure I understand."
+      },
+      {
+        test: /^i didn't (understood|went|saw|came|got)$/,
+        make: match => "I didn't " + ({ understood: "understand", went: "go", saw: "see", came: "come", got: "get" }[match[1]]) + ".",
+        explanation: "After “didn't”, use the base form of the verb: understand, go, see, come or get.",
+        hindi: "मैंने यह नहीं समझा / किया।",
+        alternative: "I wasn't able to understand that."
+      },
+      {
+        test: /^i have (\\d{1,2}) years?$/,
+        make: match => "I'm " + match[1] + " years old.",
+        explanation: "In English, age is usually expressed with “I am”, not “I have”.",
+        hindi: "मेरी उम्र " + " " + "साल है।",
+        alternative: "I'm " + "$1" + "."
+      },
+      {
+        test: /^i am (work|study|live) in (.+)$/,
+        make: match => "I " + match[1] + " in " + match[2] + ".",
+        explanation: "For a regular fact or routine, use the simple present: “I work”, “I study” or “I live”.",
+        hindi: "मैं वहाँ काम करता/करती हूँ, पढ़ता/पढ़ती हूँ या रहता/रहती हूँ।",
+        alternative: "I currently " + "$1" + " in " + "$2" + "."
       },
       {
         test: /^i want learn (.+)$/,
