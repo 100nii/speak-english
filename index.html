@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7fc">
+  <meta name="description" content="Practice spoken English with Hindi support on 100NI.">
+  <title>100NI — Speak English with confidence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="100NI home"><span>100NI</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#pronunciation" class="active">Pronunciation</a>
+      <a href="#tutor">Tutor</a>
+      <a href="#translation">Translation</a>
+    </nav>
+    <a class="header-cta" href="#pronunciation">Start practising</a>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">YOUR ENGLISH PRACTICE SPACE</p>
+        <h1>Speak English with<br><span>more confidence.</span></h1>
+        <p class="hero-description">A simple place to practise pronunciation, build sentences and understand everyday English — with Hindi support whenever you need it.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#pronunciation">Start with pronunciation</a>
+          <a class="text-link" href="#tutor">Explore the tutor <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-note"><span class="note-dot"></span> Learn at your own pace. Practise a little every day.</div>
+      </div>
+      <div class="hero-art" aria-label="English practice preview">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="practice-card">
+          <div class="practice-card-top"><span class="mini-label">TODAY'S PRACTICE</span><span class="live-dot"></span></div>
+          <p class="practice-hindi">आज का वाक्य</p>
+          <h2>“I’m getting better<br>every day.”</h2>
+          <p class="practice-meaning">मैं हर दिन बेहतर हो रहा/रही हूँ।</p>
+          <div class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="practice-bottom"><span>Listen · Repeat · Improve</span><span class="round-arrow">↗</span></div>
+        </div>
+        <div class="floating-tag tag-top">Small steps, real progress</div>
+        <div class="floating-tag tag-bottom">English + हिंदी</div>
+      </div>
+    </section>
+
+    <section class="section pronunciation-section" id="pronunciation">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / SAY IT CLEARLY</p><h2>Pronunciation practice</h2></div>
+        <p class="section-intro">Listen to a word or sentence, say it aloud, and practise until it feels natural.</p>
+      </div>
+      <div class="pronunciation-grid">
+        <div class="panel practice-panel">
+          <div class="panel-topline"><span class="panel-kicker">PRACTICE NOW</span><span class="level-pill">Everyday English</span></div>
+          <label class="field-label" for="practiceText">Choose a word or enter your own sentence</label>
+          <div class="input-with-action"><input id="practiceText" type="text" value="Could you please help me?" maxlength="180"><button id="speakButton" class="icon-button" type="button" aria-label="Listen to pronunciation"><span class="speaker-mark">)))</span></button></div>
+          <div class="quick-phrases" aria-label="Quick practice phrases">
+            <button type="button" data-phrase="Good morning.">Good morning</button>
+            <button type="button" data-phrase="I understand.">I understand</button>
+            <button type="button" data-phrase="Could you repeat that?">Repeat that</button>
+          </div>
+          <button id="recordButton" class="button button-primary full-button" type="button">Start speaking practice</button>
+          <p id="speechStatus" class="status-text" role="status">Tap “Listen” to hear the sentence, then try saying it yourself.</p>
+          <div id="transcriptBox" class="transcript-box" hidden><span class="transcript-label">WHAT WE HEARD</span><p id="transcriptText"></p></div>
+          <p class="privacy-note">Your microphone is used only when you start speaking practice. Speech recognition depends on browser support.</p>
+        </div>
+        <aside class="panel tip-panel">
+          <div class="tip-symbol">Aa</div>
+          <p class="panel-kicker">A QUICK TIP</p>
+          <h3>Listen first.<br>Then say it slowly.</h3>
+          <p>Focus on clear sounds instead of speaking fast. Repeat the full sentence two or three times.</p>
+          <div class="tip-divider"></div>
+          <p class="tip-hindi">धीरे बोलें और हर शब्द साफ़ बोलने की कोशिश करें।</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section tutor-section" id="tutor">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / BUILD YOUR ENGLISH</p><h2>Your practice tutor</h2></div>
+        <p class="section-intro">Try everyday conversations and learn more natural ways to express yourself.</p>
+      </div>
+      <div class="tutor-layout">
+        <div class="tutor-copy">
+          <span class="soft-tag">EVERYDAY CONVERSATION</span>
+          <h3>Practice without<br>feeling nervous.</h3>
+          <p>Choose a situation and start with a sample conversation. You can practise useful replies before using them in real life.</p>
+          <div class="scenario-list">
+            <button class="scenario-button selected" type="button" data-scenario="work"><span>At work</span><small>Speak with a colleague</small><b>→</b></button>
+            <button class="scenario-button" type="button" data-scenario="shop"><span>At a store</span><small>Ask for help or a price</small><b>→</b></button>
+            <button class="scenario-button" type="button" data-scenario="daily"><span>Daily conversation</span><small>Talk about your day</small><b>→</b></button>
+          </div>
+        </div>
+        <div class="chat-panel">
+          <div class="chat-header"><div class="tutor-avatar">T</div><div><strong>English practice</strong><small>Sample conversation</small></div><span class="chat-status">PRACTICE MODE</span></div>
+          <div id="chatMessages" class="chat-messages" aria-live="polite">
+            <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>Hi! How is your day going at work?</p><small>नमस्ते! काम पर आपका दिन कैसा जा रहा है?</small></div>
+            <div class="message user-message"><span class="message-speaker">YOU</span><p>It’s going well, thank you. How about yours?</p></div>
+            <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>That sounds natural! You could also say, “Pretty good so far.”</p><small>यह भी कह सकते हैं: अभी तक बहुत अच्छा।</small></div>
+          </div>
+          <form id="chatForm" class="chat-compose"><input id="chatInput" type="text" placeholder="Write your practice reply..." maxlength="240" aria-label="Your practice reply"><button type="submit" aria-label="Send reply">Send <span>→</span></button></form>
+          <p class="demo-note">This is a guided demo conversation. Live AI tutoring can be connected later if you choose.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section translation-section" id="translation">
+      <div class="section-heading">
+        <div><p class="eyebrow">03 / UNDERSTAND & EXPRESS</p><h2>Hindi to English</h2></div>
+        <p class="section-intro">Explore useful everyday phrases and see how a thought can sound natural in English.</p>
+      </div>
+      <div class="translation-panel panel">
+        <div class="translation-column">
+          <div class="translation-label"><span>HINDI</span><span>हिंदी</span></div>
+          <textarea id="hindiInput" rows="4" maxlength="300" placeholder="यहाँ हिंदी में लिखें..."></textarea>
+          <div class="translation-examples"><button type="button" data-hindi="मुझे थोड़ी मदद चाहिए।">मुझे थोड़ी मदद चाहिए।</button><button type="button" data-hindi="आपसे मिलकर अच्छा लगा।">आपसे मिलकर अच्छा लगा।</button></div>
+        </div>
+        <div class="translation-middle"><span>→</span></div>
+        <div class="translation-column output-column">
+          <div class="translation-label"><span>ENGLISH</span><span>EN</span></div>
+          <div id="englishOutput" class="translation-output" aria-live="polite">Your English phrase will appear here.</div>
+          <button id="copyTranslation" class="copy-button" type="button">Copy English</button>
+        </div>
+        <div class="translation-footer"><p id="translationStatus">Try one of the example phrases to see a sample translation.</p><span>Sample phrase guide · Not a live translator</span></div>
+      </div>
+    </section>
+    <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>
