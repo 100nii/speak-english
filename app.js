@@ -232,11 +232,25 @@ const phraseGuide = new Map([
   ["क्या आप मेरी मदद कर सकते हैं?", "Could you help me?"],
   ["मैं समझने की कोशिश कर रहा हूँ।", "I am trying to understand."],
   ["कोई बात नहीं।", "No problem."],
-  ["आप सही कह रहे हैं।", "You are right."]
+  ["आप सही कह रहे हैं।", "You are right."],
+  ["मेरा होमवर्क पूरा नहीं हुआ है।", "I haven't finished my homework yet."],
+  ["मेरा होमवर्क अभी अधूरा है।", "My homework is still unfinished."],
+  ["मुझे अपना होमवर्क पूरा करना है।", "I have to finish my homework."],
+  ["मुझे उस पर थोड़ा समय देना है।", "I need to spend some time on it."],
+  ["मुझे उस पर काम करने के लिए समय चाहिए।", "I need time to work on it."],
+  ["मैं अपना होमवर्क कर रहा हूँ।", "I am doing my homework."],
+  ["मैं अपना होमवर्क कर रही हूँ।", "I am doing my homework."],
+  ["मुझे थोड़ी देर चाहिए।", "I need a little time."],
+  ["मैं बाद में बात करूँगा।", "I'll talk to you later."],
+  ["मैं बाद में बात करूँगी।", "I'll talk to you later."]
 ]);
 const hindiInput = $("#hindiInput");
 function normalizeHindi(value) {
-  return value.toLowerCase().trim().replace(/[!?.,।]+$/u, "").replace(/[’']/g, "").replace(/\s+/g, "");
+  return value.toLowerCase().normalize("NFKC")
+    .replace(/[़॒॑]/gu, "")
+    .replace(/[!?.,;:।॥]+/gu, "")
+    .replace(/[’']/g, "")
+    .replace(/\s+/g, "");
 }
 function translateSample(value) {
   const cleaned = normalizeHindi(value);
@@ -247,7 +261,7 @@ function translateSample(value) {
     ? "This sentence is not in the sample guide yet. Try one of the example phrases below."
     : "Your English phrase will appear here.");
   $("#translationStatus").textContent = result
-    ? (romanResult.matched ? "Hinglish sample matched. Read the natural English sentence aloud." : "Sample translation ready. Read it aloud to practise.")
+    ? (romanResult.matched ? "Hinglish sample matched. Read the natural English sentence aloud." : "Hindi sample matched. Read the natural English sentence aloud.")
     : (value.trim() ? "No sample match found yet. This version supports selected Hindi and Hinglish phrases, not every free-text sentence." : "Try one of the example phrases to see a sample translation.");
 }
 hindiInput.addEventListener("input", () => translateSample(hindiInput.value));
