@@ -88,4 +88,10 @@ assert.equal(language.translateHinglish("Mujhe samajh nahi aaya").text, "I didn'
 assert.equal(language.translateHinglish("A completely unknown sentence").matched, false);
 assert.equal(language.buildSentenceHelp("hello").natural, "hello");
 
+assert.equal(language.buildSentenceHelp("Yes and my homework not complete i want to have time spend on it").natural, "Yes, and I haven't finished my homework yet. I want to spend some time on it.");
+assert.equal(language.buildSentenceHelp("My homework is not complete").natural, "I haven't finished my homework yet.");
+assert.equal(language.translateHinglish("Mujhe thodi madad chahiye").text, "I need a little help.");
+assert.equal(language.translateHinglish("Mera homework pura nahi hua").text, "I haven't finished my homework.");
+
+
 console.log("100NI checks passed: JavaScript syntax, section order, one wordmark, pronunciation speed and phrases, tutor/translation safeguards, responsive breakpoints, and README disclosures.");
