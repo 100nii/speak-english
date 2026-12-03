@@ -214,7 +214,7 @@
       },
       {
         test: /^i am (work|study|live) in (.+)$/,
-        make: match => "I " + match[1] + " in " + match[2] + ".",
+        make: match => "I " + match[1] + " in " + match[2].replace(/\b[a-z]/g, letter => letter.toUpperCase()) + ".",
         explanation: "For a regular fact or routine, use the simple present: “I work”, “I study” or “I live”.",
         hindi: "मैं वहाँ काम करता/करती हूँ, पढ़ता/पढ़ती हूँ या रहता/रहती हूँ।",
         alternative: "I currently " + "$1" + " in " + "$2" + "."
