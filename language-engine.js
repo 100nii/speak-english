@@ -63,8 +63,7 @@
     ["aap dobara bol sakte ho", "Could you say that again?"],
     ["samajh gaya", "I understand."],
     ["samajh gayi", "I understand."],
-    ["koi dikkat nahi", "No problem."]
-
+    ["koi dikkat nahi", "No problem."],
     ["mgharjaharahu", "I'm going home."],
     ["maingharjaharahu", "I'm going home."],
     ["maingharjarahahu", "I'm going home."],
@@ -187,7 +186,7 @@
       },
       {
         test: /^i am agree(?: with (.+))?$/,
-        natural: "I agree.",
+        make: match => match[1] ? "I agree with " + match[1] + "." : "I agree.",
         explanation: "In English, “agree” is a verb, so you do not need “am” before it. If you want to name the person, say “I agree with you.”",
         hindi: "मैं सहमत हूँ।",
         alternative: "That makes sense to me."
@@ -258,7 +257,7 @@
           natural: natural.charAt(0).toUpperCase() + natural.slice(1),
           explanation: rule.explanation,
           hindi: rule.hindi,
-          alternative: rule.alternative,
+          alternative: rule.makeAlternative ? rule.makeAlternative(match) : rule.alternative,
           source: "english"
         };
       }
