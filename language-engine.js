@@ -61,7 +61,7 @@
     ["mainkaamparjarahahu", "I'm going to work."],
     ["maingharparhu", "I'm at home."],
     ["mainofficejarahahu", "I'm going to the office."],
-    ["mainkaamparjarahahu", "I'm going to work."],,
+    ["mainkaamparjarahahu", "I'm going to work."],
     ["mainthikhu", "I'm fine."],
     ["aapkaiseho", "How are you?"],
     ["kyakarraheho", "What are you doing?"],
