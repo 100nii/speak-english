@@ -4,9 +4,11 @@ const assert = require("node:assert/strict");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const js = fs.readFileSync("app.js", "utf8");
+const languageEngineSource = fs.readFileSync("language-engine.js", "utf8");
 const readme = fs.readFileSync("README.md", "utf8");
 
 new Function(js);
+new Function(languageEngineSource);
 
 const sectionOrder = ["pronunciation", "tutor", "translation"];
 const positions = sectionOrder.map((id) => html.indexOf(`id="${id}"`));
@@ -24,11 +26,11 @@ assert(js.includes("not-allowed"), "Microphone permission guidance must remain a
 assert(js.includes("function buildSentenceHelp"), "Tutor must generate sentence-focused help");
 assert(js.includes("A NATURAL WAY TO SAY IT"), "Tutor must show a natural version of the user sentence");
 assert(js.includes("WHAT COULD BE IMPROVED"), "Tutor must include a short explanation");
-assert(js.includes("const hinglishGuide = new Map"), "Hinglish phrase matching must exist");
-assert(html.includes("M ghar ja raha hu"), "Hinglish examples must be visible");
+assert(languageEngineSource.includes("const romanPhrases = new Map"), "Hinglish phrase matching must exist");
+assert(html.includes("M ghar ja rha hu"), "Hinglish examples must be visible");
 assert(css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"), "Mobile navigation must show three clear tabs");
 assert(js.includes("YOU CAN ALSO SAY"), "Tutor must offer an alternative everyday expression");
-assert(js.includes("I'll try saying this next time."), "Tutor must handle the tested everyday sentence directly");
+assert(languageEngineSource.includes("I'll try saying this next time."), "Tutor must handle the tested everyday sentence directly");
 assert(!js.includes("PRACTICE TIP"), "Tutor must not fall back to generic grammar tips");
 assert(js.includes("No sample match found yet"), "Translation must clearly handle unsupported free text");
 assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
@@ -37,7 +39,7 @@ assert(readme.includes("not connected AI services"), "Demo limitations must rema
 
 
 const vm = require("node:vm");
-const engineSource = fs.readFileSync("language-engine.js", "utf8");
+const engineSource = languageEngineSource;
 const engineWindow = {};
 vm.runInNewContext(engineSource, { window: engineWindow });
 const language = engineWindow.LanguageEngine;
