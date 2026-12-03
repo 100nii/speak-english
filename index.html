@@ -98,7 +98,7 @@
           </div>
         </div>
         <div class="chat-panel">
-          <div class="chat-header"><div class="tutor-avatar">T</div><div><strong>English practice</strong><small>Sample conversation</small></div><span class="chat-status">PRACTICE MODE</span></div>
+          <div class="chat-header"><div class="tutor-avatar">T</div><div><strong>English practice</strong><small>Sample conversation</small></div><button id="tutorReset" class="reset-chat" type="button">Reset chat</button><span class="chat-status">PRACTICE MODE</span></div>
           <div id="chatMessages" class="chat-messages" aria-live="polite">
             <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>Hi! How is your day going at work?</p><small>नमस्ते! काम पर आपका दिन कैसा जा रहा है?</small></div>
             <div class="message user-message"><span class="message-speaker">YOU</span><p>It’s going well, thank you. How about yours?</p></div>
@@ -136,7 +136,7 @@
         <div class="translation-column output-column">
           <div class="translation-label"><span>ENGLISH</span><span>EN</span></div>
           <div id="englishOutput" class="translation-output" aria-live="polite">Your English phrase will appear here.</div>
-          <button id="copyTranslation" class="copy-button" type="button">Copy English</button>
+          <div class="translation-actions"><button id="speakTranslation" class="copy-button" type="button">Listen to English</button><button id="copyTranslation" class="copy-button" type="button">Copy English</button></div>
         </div>
         <div class="translation-footer"><p id="translationStatus">Try one of the example phrases to see a sample translation.</p><span>Sample phrase guide · Not a live translator</span></div>
       </div>
