@@ -145,155 +145,74 @@ const scenarioFollowupHindi = {
 };
 const scenarioTurns = { work: 0, shop: 0, daily: 0 };
 
-$("#chatForm").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const input = $("#chatInput");
-  const value = input.value.trim();
+const tutorHistory = [];
+const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
+
+async function callLearningAPI(action, input, extra = {}) {
+  if (!AI_API_URL) throw new Error("The AI backend is not connected yet. The secure AI service URL must be configured first.");
+  const response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The AI service could not complete this request.");
+  return data.result;
+}
+
+function addChatMessage(speaker, text, className = "") {
+  const item = document.createElement("div");
+  item.className = "message " + (speaker === "YOU" ? "user-message" : "tutor-message") + (className ? " " + className : "");
+  const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = speaker;
+  const p = document.createElement("p"); p.textContent = text;
+  item.append(label, p); $("#chatMessages").append(item); $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
+  return item;
+}
+
+function addTutorDetail(parent, labelText, value, className = "") {
   if (!value) return;
-
-  const message = document.createElement("div");
-  message.className = "message user-message";
-  const label = document.createElement("span");
-  label.className = "message-speaker";
-  label.textContent = "YOU";
-  const p = document.createElement("p");
-  p.textContent = value;
-  message.append(label, p);
-  $("#chatMessages").append(message);
-
-  const help = buildSentenceHelp(value);
-  const reply = document.createElement("div");
-  reply.className = "message tutor-message sentence-help";
-  const replyLabel = document.createElement("span");
-  replyLabel.className = "message-speaker";
-  replyLabel.textContent = "SAY IT NATURALLY";
-  const naturalLabel = document.createElement("small");
-  naturalLabel.textContent = "A NATURAL WAY TO SAY IT";
-  const naturalText = document.createElement("p");
-  naturalText.className = "natural-sentence";
-  naturalText.textContent = help.natural;
-  const hindiText = document.createElement("small");
-  hindiText.textContent = help.hindi;
-  const explanationLabel = document.createElement("small");
-  explanationLabel.textContent = "WHAT COULD BE IMPROVED";
-  const explanationText = document.createElement("p");
-  explanationText.textContent = help.explanation;
-  const alternativeLabel = document.createElement("small");
-  alternativeLabel.textContent = "YOU CAN ALSO SAY";
-  const alternativeText = document.createElement("p");
-  alternativeText.textContent = help.alternative;
-  reply.append(replyLabel, naturalLabel, naturalText, hindiText, explanationLabel, explanationText, alternativeLabel, alternativeText);
-  $("#chatMessages").append(reply);
-
-  const selectedScenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "work";
-  const followups = scenarioFollowups[selectedScenario];
-  const index = scenarioTurns[selectedScenario] % followups.length;
-  scenarioTurns[selectedScenario] += 1;
-  const next = document.createElement("div");
-  next.className = "message tutor-message guided-followup";
-  const nextLabel = document.createElement("span");
-  nextLabel.className = "message-speaker";
-  nextLabel.textContent = "KEEP THE CONVERSATION GOING";
-  const nextQuestion = document.createElement("p");
-  nextQuestion.textContent = followups[index];
-  const nextHindi = document.createElement("small");
-  nextHindi.textContent = scenarioFollowupHindi[selectedScenario][index];
-  next.append(nextLabel, nextQuestion, nextHindi);
-  $("#chatMessages").append(next);
-  $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
-  input.value = "";
-});
-
-const phraseGuide = new Map([
-  ["मुझे थोड़ी मदद चाहिए।", "I need a little help."],
-  ["आपसे मिलकर अच्छा लगा।", "It was nice meeting you."],
-  ["आप कैसे हैं?", "How are you?"],
-  ["मुझे समझ नहीं आया।", "I didn’t understand."],
-  ["क्या आप धीरे बोल सकते हैं?", "Could you speak slowly?"],
-  ["मुझे यह पसंद है।", "I like this."],
-  ["आपका नाम क्या है?", "What is your name?"],
-  ["मेरा नाम राहुल है।", "My name is Rahul."],
-  ["मुझे अंग्रेज़ी सीखनी है।", "I want to learn English."],
-  ["कृपया मेरी मदद कीजिए।", "Please help me."],
-  ["यह कितने का है?", "How much is this?"],
-  ["मुझे थोड़ा समय चाहिए।", "I need a little time."],
-  ["मैं रास्ता भूल गया हूँ।", "I have lost my way."],
-  ["क्या आप मेरी बात समझ रहे हैं?", "Do you understand what I am saying?"],
-  ["मैं काम पर जा रहा हूँ।", "I am going to work."],
-  ["आज मौसम अच्छा है।", "The weather is nice today."],
-  ["फिर मिलते हैं।", "See you again."],
-  ["माफ़ कीजिए, मुझे देर हो गई।", "Sorry, I am late."],
-  ["मैं रास्ते में हूँ।", "I am on my way."],
-  ["मैं आपको बाद में फ़ोन करूँगा।", "I will call you later."],
-  ["मुझे थोड़ा समय दीजिए।", "Please give me a little time."],
-  ["क्या आप मेरी बात दोहरा सकते हैं?", "Could you repeat what you said?"],
-  ["मुझे अभी जाना होगा।", "I have to leave now."],
-  ["मैं अभी व्यस्त हूँ।", "I am busy right now."],
-  ["क्या आप मेरी मदद कर सकते हैं?", "Could you help me?"],
-  ["मैं समझने की कोशिश कर रहा हूँ।", "I am trying to understand."],
-  ["कोई बात नहीं।", "No problem."],
-  ["आप सही कह रहे हैं।", "You are right."],
-  ["मेरा होमवर्क पूरा नहीं हुआ है।", "I haven't finished my homework yet."],
-  ["मेरा होमवर्क अभी अधूरा है।", "My homework is still unfinished."],
-  ["मुझे अपना होमवर्क पूरा करना है।", "I have to finish my homework."],
-  ["मुझे उस पर थोड़ा समय देना है।", "I need to spend some time on it."],
-  ["मुझे उस पर काम करने के लिए समय चाहिए।", "I need time to work on it."],
-  ["मैं अपना होमवर्क कर रहा हूँ।", "I am doing my homework."],
-  ["मैं अपना होमवर्क कर रही हूँ।", "I am doing my homework."],
-  ["मुझे थोड़ी देर चाहिए।", "I need a little time."],
-  ["मैं बाद में बात करूँगा।", "I'll talk to you later."],
-  ["मैं बाद में बात करूँगी।", "I'll talk to you later."]
-]);
-const hindiInput = $("#hindiInput");
-function normalizeHindi(value) {
-  return value.toLowerCase().normalize("NFKC")
-    .replace(/[़॒॑]/gu, "")
-    .replace(/[!?.,;:।॥]+/gu, "")
-    .replace(/[’']/g, "")
-    .replace(/\s+/g, "");
+  const label = document.createElement("small"); label.textContent = labelText;
+  const text = document.createElement("p"); if (className) text.className = className; text.textContent = value;
+  parent.append(label, text);
 }
-function translateSample(value) {
-  const cleaned = normalizeHindi(value);
-  const romanResult = window.LanguageEngine.translateHinglish(value);
-  const match = [...phraseGuide.entries()].find(([hindi]) => normalizeHindi(hindi) === cleaned);
-  const result = romanResult.text || match?.[1];
-  $("#englishOutput").textContent = result || (value.trim()
-    ? "This sentence is not in the sample guide yet. Try one of the example phrases below."
-    : "Your English phrase will appear here.");
-  $("#translationStatus").textContent = result
-    ? (romanResult.matched ? "Hinglish sample matched. Read the natural English sentence aloud." : "Hindi sample matched. Read the natural English sentence aloud.")
-    : (value.trim() ? "No sample match found yet. This version supports selected Hindi and Hinglish phrases, not every free-text sentence." : "Try one of the example phrases to see a sample translation.");
-}
-hindiInput.addEventListener("input", () => translateSample(hindiInput.value));
-document.querySelectorAll("[data-hindi]").forEach((button) => {
-  button.addEventListener("click", () => {
-    hindiInput.value = button.dataset.hindi;
-    translateSample(button.dataset.hindi);
-  });
-});
-$("#speakTranslation").addEventListener("click", () => {
-  const value = $("#englishOutput").textContent;
-  if (!value || value === "Your English phrase will appear here." || value.startsWith("This sentence is not in the sample guide")) {
-    $("#translationStatus").textContent = "Choose a sample phrase before listening.";
-    return;
-  }
-  speak(value);
-});
 
-$("#copyTranslation").addEventListener("click", async () => {
-  const value = $("#englishOutput").textContent;
-  if (!value || value === "Your English phrase will appear here." || value.startsWith("This sentence is not in the sample guide")) {
-    $("#translationStatus").textContent = "There is no sample translation to copy yet.";
-    return;
-  }
+$("#chatForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("#chatInput"), value = input.value.trim();
+  if (!value) return;
+  const sendButton = $("#chatForm button[type=submit]");
+  const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
+  sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
+  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that…", "ai-loading");
   try {
-    await navigator.clipboard.writeText(value);
-    $("#translationStatus").textContent = "Copied to clipboard.";
-  } catch {
-    $("#translationStatus").textContent = "Clipboard access is unavailable. Select the English text to copy it.";
-  }
+    const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory });
+    loading.remove();
+    const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
+    const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
+    addTutorDetail(card, "A NATURAL WAY TO SAY IT", result.natural, "natural-sentence");
+    addTutorDetail(card, result.hindi || "", result.explanation || "");
+    addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
+    $("#chatMessages").append(card);
+    if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
+    if (result.followup) { const follow = addChatMessage("KEEP THE CONVERSATION GOING", result.followup, "guided-followup"); if (result.followupHindi) { const hindi = document.createElement("small"); hindi.textContent = result.followupHindi; follow.append(hindi); } }
+    tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
+    if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
+    $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
+  } catch (error) { loading.querySelector("p").textContent = error.message; loading.classList.add("ai-error"); }
+  finally { sendButton.disabled = false; input.disabled = false; input.focus(); }
 });
 
+const hindiInput = $("#hindiInput");
+async function translateInput() {
+  const value = hindiInput.value.trim();
+  if (!value) { $("#englishOutput").textContent = "Your English translation will appear here."; $("#translationStatus").textContent = "Enter a sentence first."; return; }
+  const button = $("#translateButton"); button.disabled = true; button.textContent = "Translating…";
+  $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning…";
+  try {
+    const result = await callLearningAPI("translate", value);
+    $("#englishOutput").textContent = result.translation || "No translation was returned.";
+    $("#translationStatus").textContent = [result.note, result.alternative ? "You can also say: " + result.alternative : ""].filter(Boolean).join(" ");
+  } catch (error) { $("#englishOutput").textContent = "Translation service is not connected."; $("#translationStatus").textContent = error.message; }
+  finally { button.disabled = false; button.textContent = "Translate sentence"; }
+}
+$("#translateButton").addEventListener("click", translateInput);
+document.querySelectorAll("[data-hindi]").forEach((button) => { button.addEventListener("click", () => { hindiInput.value = button.dataset.hindi; translateInput(); }); });
 // Keep the navigation highlight in sync with the section currently in view.
 const navLinks = [...document.querySelectorAll(".main-nav a")];
 if ("IntersectionObserver" in window) {
