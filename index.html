@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="language-engine.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -129,7 +130,8 @@
       <div class="translation-panel panel">
         <div class="translation-column">
           <div class="translation-label"><span>HINDI / HINGLISH</span><span>हिंदी · Hinglish</span></div>
-          <textarea id="hindiInput" rows="4" maxlength="300" placeholder="Hindi ya Hinglish mein likhein... (e.g. M ghar ja raha hu)"></textarea>
+          <p class="field-hint">Roman Hindi bilkul waise likhein jaise aap WhatsApp par likhte hain. Example: “M ghar ja rha hu”.</p>
+          <textarea id="hindiInput" rows="4" maxlength="300" placeholder="Hindi ya Hinglish mein likhein... (e.g. M ghar ja rha hu)"></textarea>
           <div class="translation-examples">
             <button type="button" data-hindi="मुझे थोड़ी मदद चाहिए।">मुझे थोड़ी मदद चाहिए।</button>
             <button type="button" data-hindi="आपसे मिलकर अच्छा लगा।">आपसे मिलकर अच्छा लगा।</button>
@@ -137,10 +139,11 @@
             <button type="button" data-hindi="यह कितने का है?">यह कितने का है?</button>
             <button type="button" data-hindi="कृपया मेरी मदद कीजिए।">कृपया मेरी मदद कीजिए।</button>
             <button type="button" data-hindi="मैं रास्ते में हूँ।">मैं रास्ते में हूँ।</button>
-            <button type="button" data-hindi="M ghar ja raha hu">M ghar ja raha hu</button>
+            <button type="button" data-hindi="M ghar ja rha hu">M ghar ja rha hu</button>
             <button type="button" data-hindi="Tum kaha ho">Tum kaha ho</button>
             <button type="button" data-hindi="Mujhe bhook lagi hai">Mujhe bhook lagi hai</button>
             <button type="button" data-hindi="Kal milte hain">Kal milte hain</button>
+            <button type="button" data-hindi="Agli bar aise likhne ki koshish karunga">Agli bar aise likhne ki koshish karunga</button>
             <button type="button" data-hindi="मैं आपको बाद में फ़ोन करूँगा।">मैं आपको बाद में फ़ोन करूँगा।</button>
             <button type="button" data-hindi="मुझे थोड़ा समय दीजिए।">मुझे थोड़ा समय दीजिए।</button>
             <button type="button" data-hindi="क्या आप मेरी बात दोहरा सकते हैं?">क्या आप मेरी बात दोहरा सकते हैं?</button>
