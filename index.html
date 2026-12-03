@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="language-engine.js" defer></script>
+  <script src="config.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -117,7 +118,7 @@
             <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>That sounds natural! You could also say, “Pretty good so far.”</p><small>यह भी कह सकते हैं: अभी तक बहुत अच्छा।</small></div>
           </div>
           <form id="chatForm" class="chat-compose"><input id="chatInput" type="text" placeholder="Reply in English or Hinglish..." maxlength="240" aria-label="Your practice reply"><button type="submit" aria-label="Send reply">Send <span>→</span></button></form>
-          <p class="demo-note">Practise with English or supported Hinglish sentences. This is a guided demo, not a live AI tutor.</p>
+          <p class="demo-note">AI tutor: practise freely in Hindi, Hinglish or English. Replies use the configured secure AI service.</p>
         </div>
       </div>
     </section>
@@ -130,8 +131,9 @@
       <div class="translation-panel panel">
         <div class="translation-column">
           <div class="translation-label"><span>HINDI / HINGLISH</span><span>हिंदी · Hinglish</span></div>
-          <p class="field-hint">Roman Hindi bilkul waise likhein jaise aap WhatsApp par likhte hain. Example: “M ghar ja rha hu”.</p>
-          <textarea id="hindiInput" rows="4" maxlength="300" placeholder="Hindi ya Hinglish mein likhein... (e.g. M ghar ja rha hu)"></textarea>
+          <p class="field-hint">Write a complete sentence in Hindi, Hinglish or English. The AI translates the meaning naturally, not just saved phrases.</p>
+          <textarea id="hindiInput" rows="4" maxlength="1200" placeholder="Hindi, Hinglish or English mein apna sentence likhein..."></textarea>
+          <button id="translateButton" class="button button-primary translate-now" type="button">Translate sentence</button>
           <div class="translation-examples">
             <button type="button" data-hindi="मुझे थोड़ी मदद चाहिए।">मुझे थोड़ी मदद चाहिए।</button>
             <button type="button" data-hindi="आपसे मिलकर अच्छा लगा।">आपसे मिलकर अच्छा लगा।</button>
@@ -156,7 +158,7 @@
           <div id="englishOutput" class="translation-output" aria-live="polite">Your English phrase will appear here.</div>
           <div class="translation-actions"><button id="speakTranslation" class="copy-button" type="button">Listen to English</button><button id="copyTranslation" class="copy-button" type="button">Copy English</button></div>
         </div>
-        <div class="translation-footer"><p id="translationStatus">Try one of the example phrases to see a sample translation.</p><span>Hindi + Hinglish sample guide · Not a live AI translator</span></div>
+        <div class="translation-footer"><p id="translationStatus">Write any sentence and select Translate sentence.</p><span>AI-powered Hindi · Hinglish · English translation</span></div>
       </div>
     </section>
     <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
