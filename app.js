@@ -117,14 +117,14 @@ function renderScenario(key) {
 document.querySelectorAll("[data-scenario]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("selected", b === button));
-    scenarioTurns[button.dataset.scenario] = 0;
+    tutorHistory.length = 0;
     renderScenario(button.dataset.scenario);
   });
 });
 $("#tutorReset").addEventListener("click", () => {
   const selected = document.querySelector("[data-scenario].selected");
   const key = selected?.dataset.scenario || "work";
-  scenarioTurns[key] = 0;
+  tutorHistory.length = 0;
   renderScenario(key);
   $("#chatInput").value = "";
 });
