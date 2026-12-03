@@ -13,7 +13,8 @@ function speak(text) {
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-US";
-  utterance.rate = 0.86;
+  const rateControl = $("#speechRate");
+  utterance.rate = rateControl ? Number(rateControl.value) : 0.86;
   utterance.onstart = () => { speechStatus.textContent = "Listen carefully to the pronunciation…"; };
   utterance.onend = () => { speechStatus.textContent = "Your turn — try saying the sentence aloud."; };
   utterance.onerror = () => { speechStatus.textContent = "Could not play audio. Please try again."; };
