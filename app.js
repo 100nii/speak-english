@@ -126,36 +126,94 @@ $("#tutorReset").addEventListener("click", () => {
   $("#chatInput").value = "";
 });
 
+function buildSentenceHelp(input) {
+  const original = input.trim();
+  const normalized = original.toLowerCase().replace(/[.!?]+$/g, "").replace(/\\s+/g, " ");
+  const examples = [
+    {
+      match: /^(ok|okay),? got it(,? next time i try say this)?$/,
+      natural: "Okay, got it! I'll try saying this next time.",
+      hindi: "ठीक है, समझ गया! अगली बार मैं इसे बोलने की कोशिश करूँगा।",
+      alternative: "Got it! I'll use this next time."
+    },
+    {
+      match: /^i want learn (.+)$/,
+      natural: "I want to learn $1.",
+      hindi: "मैं $1 सीखना चाहता/चाहती हूँ।",
+      alternative: "I'd like to learn $1."
+    },
+    {
+      match: /^i am go(ing)? to (.+)$/,
+      natural: "I'm going to $2.",
+      hindi: "मैं $2 जा रहा/रही हूँ।",
+      alternative: "I'm on my way to $2."
+    },
+    {
+      match: /^i don't know what (.+) mean$/,
+      natural: "I don't know what $1 means.",
+      hindi: "मुझे नहीं पता कि $1 का क्या मतलब है।",
+      alternative: "What does $1 mean?"
+    },
+    {
+      match: /^can you tell me (.+)$/,
+      natural: "Could you tell me $1?",
+      hindi: "क्या आप मुझे $1 बता सकते हैं?",
+      alternative: "Do you know $1?"
+    }
+  ];
+  for (const item of examples) {
+    if (item.match.test(normalized)) {
+      return {
+        natural: normalized.replace(item.match, item.natural).replace(/^./, c => c.toUpperCase()),
+        hindi: item.hindi.replace(/^./, c => c),
+        alternative: item.alternative.replace(/^./, c => c.toUpperCase())
+      };
+    }
+  }
+  if (/^(hi|hello|hey|thanks|thank you|good morning|good night)$/.test(normalized)) {
+    return { natural: original, hindi: "यह वाक्य बातचीत में स्वाभाविक लगता है।", alternative: "You can use this in everyday conversation." };
+  }
+  return {
+    natural: original,
+    hindi: "आपका मतलब समझ आ रहा है।",
+    alternative: "अगर आप यही बात हिंदी में लिखेंगे, तो मैं इसे और स्वाभाविक अंग्रेज़ी में कहने में मदद कर सकता हूँ।"
+  };
+}
+
 $("#chatForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const input = $("#chatInput");
   const value = input.value.trim();
   if (!value) return;
+
   const message = document.createElement("div");
   message.className = "message user-message";
-  const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOU";
-  const p = document.createElement("p"); p.textContent = value;
+  const label = document.createElement("span");
+  label.className = "message-speaker";
+  label.textContent = "YOU";
+  const p = document.createElement("p");
+  p.textContent = value;
   message.append(label, p);
   $("#chatMessages").append(message);
+
+  const help = buildSentenceHelp(value);
   const reply = document.createElement("div");
-  reply.className = "message tutor-message";
-  const replyLabel = document.createElement("span"); replyLabel.className = "message-speaker"; replyLabel.textContent = "PRACTICE TIP";
-  const replyText = document.createElement("p");
-  const lowerReply = value.toLowerCase();
-  const wordCount = value.split(/\\s+/).filter(Boolean).length;
-  const tip = lowerReply.includes("i am") || lowerReply.includes("i'm")
-    ? "Good use of “I am”. To make the answer more complete, add what you are doing or how you feel."
-    : lowerReply.includes("yesterday") || lowerReply.includes("last week") || lowerReply.includes("ago")
-      ? "You are talking about the past. Check that the main verb is in its past form, for example “went” instead of “go”."
-      : lowerReply.includes("please") || lowerReply.includes("thank")
-        ? "Good use of polite language. That makes your reply sound friendly. Try adding a complete sentence after it."
-        : lowerReply.endsWith("?")
-          ? "You made a question. Check the word order: “Could you help me?” sounds more natural than “You can help me?”"
-          : wordCount < 4
-            ? "Good start. Try making this a complete sentence with a subject and a verb, then add one detail."
-            : "Nice practice. Read your sentence aloud once, pause naturally between ideas, and notice whether each verb matches the time you mean.";
-  replyText.textContent = tip;
-  reply.append(replyLabel, replyText);
+  reply.className = "message tutor-message sentence-help";
+  const replyLabel = document.createElement("span");
+  replyLabel.className = "message-speaker";
+  replyLabel.textContent = "SAY IT NATURALLY";
+  const naturalLabel = document.createElement("small");
+  naturalLabel.textContent = "A NATURAL WAY TO SAY IT";
+  const naturalText = document.createElement("p");
+  naturalText.className = "natural-sentence";
+  naturalText.textContent = help.natural;
+  const hindiText = document.createElement("small");
+  hindiText.textContent = help.hindi;
+  const alternativeLabel = document.createElement("small");
+  alternativeLabel.textContent = "YOU CAN ALSO SAY";
+  const alternativeText = document.createElement("p");
+  alternativeText.textContent = help.alternative;
+  reply.append(replyLabel, naturalLabel, naturalText, hindiText, alternativeLabel, alternativeText);
   $("#chatMessages").append(reply);
   $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   input.value = "";
