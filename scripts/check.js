@@ -29,7 +29,7 @@ assert(css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"), "Mobile na
 assert(js.includes("YOU CAN ALSO SAY"), "Tutor must offer an alternative everyday expression");
 assert(js.includes("I'll try saying this next time."), "Tutor must handle the tested everyday sentence directly");
 assert(!js.includes("PRACTICE TIP"), "Tutor must not fall back to generic grammar tips");
-assert(js.includes("No exact sample match found"), "Translation must clearly handle unsupported free text");
+assert(js.includes("No sample match found yet"), "Translation must clearly handle unsupported free text");
 assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
 assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
 assert(readme.includes("not connected AI services"), "Demo limitations must remain documented");
