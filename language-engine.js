@@ -1,0 +1,204 @@
+(function (root) {
+  "use strict";
+
+  function cleanEnglish(value) {
+    return String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[.!?]+$/g, "")
+      .replace(/\s+/g, " ");
+  }
+
+  function normalizeRomanHindi(value) {
+    return String(value || "")
+      .toLowerCase()
+      .normalize("NFKC")
+      .replace(/[’‘']/g, "")
+      .replace(/iikhne/g, "likhne")
+      .replace(/\b(m|mai|mein)\b/g, "main")
+      .replace(/\b(rha)\b/g, "raha")
+      .replace(/\b(rhi)\b/g, "rahi")
+      .replace(/\b(hu|hun|hoon)\b/g, "hu")
+      .replace(/\b(kaha)\b/g, "kahan")
+      .replace(/\b(nhi|nahin|ni)\b/g, "nahi")
+      .replace(/\b(h)\b/g, "hai")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function compact(value) {
+    return normalizeRomanHindi(value).replace(/[^a-z]/g, "");
+  }
+
+  const romanPhrases = new Map([
+    ["maingharjaharahu", "I'm going home."],
+    ["mgharjaharahu", "I'm going home."],
+    ["maingharjaharahu", "I'm going home."],
+    ["maingharjarahahu", "I'm going home."],
+    ["mgharjarahahu", "I'm going home."],
+    ["maingharjarahahu", "I'm going home."],
+    ["tumkahanho", "Where are you?"],
+    ["aapkahanho", "Where are you?"],
+    ["tumkahaho", "Where are you?"],
+    ["aapkahaho", "Where are you?"],
+    ["mujhebhooklagihai", "I'm hungry."],
+    ["kalmiltehain", "See you tomorrow."],
+    ["mkalofficenahiaapaunga", "I won't be able to come to the office tomorrow."],
+    ["mainkalofficenahiaapaunga", "I won't be able to come to the office tomorrow."],
+    ["mujhesamajhnahiaaya", "I didn't understand."],
+    ["thodawaitkaro", "Please wait a little."],
+    ["mujhegharjanahai", "I want to go home."],
+    ["aapkyakarraheho", "What are you doing?"],
+    ["aglibaraaiselikhnekikoshishkarunga", "I'll try writing it this way next time."],
+    ["aglibaraaiselikhnekikoshishkarungi", "I'll try writing it this way next time."],
+    ["aglibaraaiselikhnkikoshishkarunga", "I'll try writing it this way next time."],
+    ["aglibaraaiselikhnkikoshishkarungi", "I'll try writing it this way next time."],
+    ["mainabhinikalpaunga", "I won't be able to come today."],
+    ["mujheenglishbolnimushkillagti", "I find speaking English difficult."],
+    ["merinaam", "My name is"],
+    ["maikamparjaarahahu", "I'm going to work."],
+    ["mainkamparj arahahu", "I'm going to work."]
+  ]);
+
+  const romanTutor = new Map([
+    ["aglibaraaiselikhnekikoshishkarunga", {
+      natural: "I'll try writing it this way next time.",
+      explanation: "“Koshish karunga” means “I'll try”. Because you mean writing, the natural phrase is “try writing”. For speaking, say “try saying”.",
+      hindi: "अगली बार मैं इसे ऐसे लिखने की कोशिश करूँगा।",
+      alternative: "I'll do my best to write it this way next time."
+    }],
+    ["aglibaraaiselikhnekikoshishkarungi", {
+      natural: "I'll try writing it this way next time.",
+      explanation: "“Koshish karungi” means “I'll try”. Because you mean writing, the natural phrase is “try writing”.",
+      hindi: "अगली बार मैं इसे ऐसे लिखने की कोशिश करूँगी।",
+      alternative: "I'll do my best to write it this way next time."
+    }],
+    ["mgharjaharahu", {
+      natural: "I'm going home.",
+      explanation: "“Ghar ja raha hoon” describes something happening now, so “I'm going” is the natural English form.",
+      hindi: "मैं घर जा रहा हूँ।",
+      alternative: "I'm heading home."
+    }],
+    ["maingharjaharahu", {
+      natural: "I'm going home.",
+      explanation: "“Ghar ja raha hoon” describes something happening now, so “I'm going” is the natural English form.",
+      hindi: "मैं घर जा रहा हूँ।",
+      alternative: "I'm heading home."
+    }]
+  ]);
+
+  function buildSentenceHelp(input) {
+    const original = String(input || "").trim();
+    const english = cleanEnglish(original);
+    const romanKey = compact(original);
+    if (romanTutor.has(romanKey)) return { ...romanTutor.get(romanKey), source: "hinglish" };
+
+    const rules = [
+      {
+        test: /^(ok|okay),? got it(,? next time i try (to )?say this)?$/,
+        natural: "Okay, got it! I'll try saying this next time.",
+        explanation: "You are talking about a future attempt, so “I'll try” sounds right. When practising spoken words, say “try saying”, not “try say”.",
+        hindi: "ठीक है, समझ गया! अगली बार मैं इसे बोलने की कोशिश करूँगा।",
+        alternative: "Got it! I'll use this next time."
+      },
+      {
+        test: /^i try (to )?say (this )?next time$/,
+        natural: "I'll try saying this next time.",
+        explanation: "Use “I'll try” for a future action. After “try”, “saying” is the natural form when you mean spoken words.",
+        hindi: "अगली बार मैं इसे बोलने की कोशिश करूँगा।",
+        alternative: "I'll say it this way next time."
+      },
+      {
+        test: /^i try (to )?write (it )?this way next time$/,
+        natural: "I'll try writing it this way next time.",
+        explanation: "Because you mean a future attempt, use “I'll try”. “Try writing” is the natural phrase for written words.",
+        hindi: "अगली बार मैं इसे ऐसे लिखने की कोशिश करूँगा।",
+        alternative: "I'll do my best to write it this way next time."
+      },
+      {
+        test: /^i want learn (.+)$/,
+        make: match => "I want to learn " + match[1] + ".",
+        explanation: "In everyday English, say “want to learn”. The small word “to” is needed after “want”.",
+        hindi: "मैं इसे सीखना चाहता/चाहती हूँ।",
+        alternative: "I'd like to learn this."
+      },
+      {
+        test: /^i am go(ing)? to (.+)$/,
+        make: match => "I'm going to " + match[2] + ".",
+        explanation: "Say “I'm going to” when talking about a plan or movement. “I am go” is not natural English.",
+        hindi: "मैं वहाँ जा रहा/रही हूँ।",
+        alternative: "I'm on my way."
+      },
+      {
+        test: /^i don't know what (.+) mean$/,
+        make: match => "I don't know what " + match[1] + " means.",
+        explanation: "The natural expression is “what ... means”. This is a common way to say you do not understand a word or phrase.",
+        hindi: "मुझे नहीं पता कि इसका क्या मतलब है।",
+        alternative: "What does that mean?"
+      },
+      {
+        test: /^can you tell me (.+)$/,
+        make: match => "Could you tell me " + match[1] + "?",
+        explanation: "“Could you tell me...?” sounds a little softer and more polite in everyday conversation.",
+        hindi: "क्या आप मुझे बता सकते हैं?",
+        alternative: "Do you know...?"
+      }
+    ];
+
+    for (const rule of rules) {
+      const match = english.match(rule.test);
+      if (match) {
+        const natural = rule.make ? rule.make(match) : rule.natural;
+        return {
+          natural: natural.charAt(0).toUpperCase() + natural.slice(1),
+          explanation: rule.explanation,
+          hindi: rule.hindi,
+          alternative: rule.alternative,
+          source: "english"
+        };
+      }
+    }
+
+    if (/^(hi|hello|hey|thanks|thank you|good morning|good afternoon|good evening|good night)$/.test(english)) {
+      return {
+        natural: original,
+        explanation: "This is already a natural everyday expression. You can use it as it is.",
+        hindi: "यह वाक्य बातचीत में स्वाभाविक है।",
+        alternative: "You can use this in everyday conversation.",
+        source: "english"
+      };
+    }
+
+    const translated = romanPhrases.get(romanKey);
+    if (translated) {
+      return {
+        natural: translated,
+        explanation: "I understood your Hinglish sentence and changed it into a natural everyday English expression.",
+        hindi: original,
+        alternative: "Try saying this sentence aloud once or twice.",
+        source: "hinglish"
+      };
+    }
+
+    return {
+      natural: original,
+      explanation: "I couldn't confidently correct this sentence yet. I don't want to guess and teach you the wrong English. Try a shorter sentence or add a little context.",
+      hindi: "आपका मतलब समझने की कोशिश की, लेकिन सही अंग्रेज़ी बताने के लिए थोड़ा और संदर्भ चाहिए।",
+      alternative: "You can also write the thought in Hindi or Hinglish.",
+      source: "unknown"
+    };
+  }
+
+  function translateHinglish(input) {
+    const key = compact(input);
+    const text = romanPhrases.get(key) || null;
+    return text ? { text, matched: true } : { text: null, matched: false };
+  }
+
+  root.LanguageEngine = {
+    normalizeRomanHindi,
+    buildSentenceHelp,
+    translateHinglish
+  };
+})(window);
