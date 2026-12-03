@@ -129,22 +129,6 @@ $("#tutorReset").addEventListener("click", () => {
   $("#chatInput").value = "";
 });
 
-function buildSentenceHelp(input) {
-  return window.LanguageEngine.buildSentenceHelp(input);
-}
-
-const scenarioFollowups = {
-  work: ["What are you working on today?", "Do you need any help with your work?", "What time do you usually finish?"],
-  shop: ["What size are you looking for?", "Would you like to try it on?", "Are you looking for anything else?"],
-  daily: ["What do you usually do after work?", "What did you enjoy most today?", "Do you have any plans for tomorrow?"]
-};
-const scenarioFollowupHindi = {
-  work: ["आज आप किस काम पर काम कर रहे हैं?", "क्या आपको अपने काम में मदद चाहिए?", "आप आमतौर पर कितने बजे काम खत्म करते हैं?"],
-  shop: ["आपको कौन सा साइज़ चाहिए?", "क्या आप इसे पहनकर देखना चाहेंगे?", "क्या आपको कुछ और चाहिए?"],
-  daily: ["काम के बाद आप आमतौर पर क्या करते हैं?", "आज आपको सबसे अच्छा क्या लगा?", "क्या कल के लिए आपकी कोई योजना है?"]
-};
-const scenarioTurns = { work: 0, shop: 0, daily: 0 };
-
 const tutorHistory = [];
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
@@ -186,7 +170,8 @@ $("#chatForm").addEventListener("submit", async (event) => {
     const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
     const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
     addTutorDetail(card, "A NATURAL WAY TO SAY IT", result.natural, "natural-sentence");
-    addTutorDetail(card, result.hindi || "", result.explanation || "");
+    addTutorDetail(card, "HINDI MEANING", result.hindi || "");
+    addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
     addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
