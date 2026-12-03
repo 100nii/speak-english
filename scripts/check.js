@@ -57,6 +57,11 @@ assert.equal(language.translateHinglish("M ghar ja raha hu").text, "I'm going ho
 assert.equal(language.translateHinglish("Tum kaha ho").text, "Where are you?");
 assert.equal(language.translateHinglish("Mujhe bhook lagi hai").text, "I'm hungry.");
 assert.equal(language.translateHinglish("Kal milte hain").text, "See you tomorrow.");
+assert.equal(language.translateHinglish("Aap kaise ho").text, "How are you?");
+assert.equal(language.translateHinglish("M office ja raha hu").text, "I'm going to the office.");
+assert.equal(language.translateHinglish("Main baad me call karunga").text, "I'll call you later.");
+assert.equal(language.translateHinglish("Mujhe help chahiye").text, "I need help.");
+assert.equal(language.translateHinglish("Mujhe English seekhni hai").text, "I want to learn English.");
 assert.equal(language.translateHinglish("Mujhe samajh nahi aaya").text, "I didn't understand.");
 assert.equal(language.translateHinglish("A completely unknown sentence").matched, false);
 assert.equal(language.buildSentenceHelp("hello").natural, "hello");
