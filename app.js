@@ -190,7 +190,7 @@ const phraseGuide = new Map([
 ]);
 const hindiInput = $("#hindiInput");
 function normalizeHindi(value) {
-  return value.trim().replace(/[!?.,।]+$/u, "").replace(/s+/g, "");
+  return value.trim().replace(/[!?.,।]+$/u, "").replace(/\s+/g, "");
 }
 function translateSample(value) {
   const cleaned = normalizeHindi(value);
