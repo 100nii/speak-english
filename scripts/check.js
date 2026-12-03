@@ -22,6 +22,10 @@ assert(js.includes("This demo does not assign an accuracy score"), "Pronunciatio
 assert(js.includes("not-allowed"), "Microphone permission guidance must remain available");
 assert(js.includes("function buildSentenceHelp"), "Tutor must generate sentence-focused help");
 assert(js.includes("A NATURAL WAY TO SAY IT"), "Tutor must show a natural version of the user sentence");
+assert(js.includes("WHAT COULD BE IMPROVED"), "Tutor must include a short explanation");
+assert(js.includes("const hinglishGuide = new Map"), "Hinglish phrase matching must exist");
+assert(html.includes("M ghar ja raha hu"), "Hinglish examples must be visible");
+assert(css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"), "Mobile navigation must show three clear tabs");
 assert(js.includes("YOU CAN ALSO SAY"), "Tutor must offer an alternative everyday expression");
 assert(js.includes("I'll try saying this next time."), "Tutor must handle the tested everyday sentence directly");
 assert(!js.includes("PRACTICE TIP"), "Tutor must not fall back to generic grammar tips");
