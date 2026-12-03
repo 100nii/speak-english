@@ -35,4 +35,25 @@ assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must r
 assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
 assert(readme.includes("not connected AI services"), "Demo limitations must remain documented");
 
+
+const vm = require("node:vm");
+const engineSource = fs.readFileSync("language-engine.js", "utf8");
+const engineWindow = {};
+vm.runInNewContext(engineSource, { window: engineWindow });
+const language = engineWindow.LanguageEngine;
+
+assert.equal(language.buildSentenceHelp("I try to say this next time").natural, "I'll try saying this next time.");
+assert.match(language.buildSentenceHelp("I try to say this next time").explanation, /future action/i);
+assert.equal(language.buildSentenceHelp("Ok got it next time I try say this").natural, "Okay, got it! I'll try saying this next time.");
+assert.equal(language.buildSentenceHelp("Agli bar aise Iikhne ki koshish karunga").natural, "I'll try writing it this way next time.");
+assert.equal(language.buildSentenceHelp("Agli bar aise likhne ki koshish karunga").natural, "I'll try writing it this way next time.");
+assert.equal(language.translateHinglish("M ghar ja rha hu").text, "I'm going home.");
+assert.equal(language.translateHinglish("M ghar ja raha hu").text, "I'm going home.");
+assert.equal(language.translateHinglish("Tum kaha ho").text, "Where are you?");
+assert.equal(language.translateHinglish("Mujhe bhook lagi hai").text, "I'm hungry.");
+assert.equal(language.translateHinglish("Kal milte hain").text, "See you tomorrow.");
+assert.equal(language.translateHinglish("Mujhe samajh nahi aaya").text, "I didn't understand.");
+assert.equal(language.translateHinglish("A completely unknown sentence").matched, false);
+assert.equal(language.buildSentenceHelp("hello").natural, "hello");
+
 console.log("100NI checks passed: JavaScript syntax, section order, one wordmark, pronunciation speed and phrases, tutor/translation safeguards, responsive breakpoints, and README disclosures.");
