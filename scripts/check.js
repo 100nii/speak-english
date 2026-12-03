@@ -78,7 +78,7 @@ assert.equal(language.buildSentenceHelp("I am agree with you").natural, "I agree
 assert.equal(language.buildSentenceHelp("I am not understand").natural, "I don't understand.");
 assert.equal(language.buildSentenceHelp("I didn't went").natural, "I didn't go.");
 assert.equal(language.buildSentenceHelp("I have 23 years").natural, "I'm 23 years old.");
-assert.equal(language.buildSentenceHelp("I am work in Canada").natural, "I work in canada.");
+assert.equal(language.buildSentenceHelp("I am work in Canada").natural, "I work in Canada.");
 assert.equal(language.translateHinglish("Main ghar ja rahi hu").text, "I'm going home.");
 assert.equal(language.translateHinglish("Main thak gaya hu").text, "I'm tired.");
 assert.equal(language.translateHinglish("Mujhe samay chahiye").text, "I need some time.");
