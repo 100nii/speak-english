@@ -114,7 +114,17 @@
     ["koibaatnahi", "No problem."],
     ["maafkaro", "I'm sorry."],
     ["mujhebhisikhnahai", "I want to learn too."],
-    ["mujheenglishbolnimushkillagti", "I find speaking English difficult."]
+    ["mujheenglishbolnimushkillagti", "I find speaking English difficult."],
+    ["mujhethodimadadchahiye", "I need a little help."],
+    ["aapsemilkarachhalaga", "It was nice meeting you."],
+    ["mujhesamaynahi", "I don't have time."],
+    ["mujhekamkarnahai", "I have to work."],
+    ["merahomeworkadhurahai", "My homework is unfinished."],
+    ["merahomeworkpuranahihua", "I haven't finished my homework."],
+    ["mujhehomeworkkarnahai", "I have to do my homework."],
+    ["mainbaadmebaatkarunga", "I'll talk to you later."],
+    ["mainbaadmebaatkarungi", "I'll talk to you later."],
+    ["kyaaapmerimadadkarsaktehain", "Could you help me?"]
   ]);
 
   const romanTutor = new Map([
@@ -163,6 +173,21 @@
     if (romanTutor.has(romanKey)) return { ...romanTutor.get(romanKey), source: "hinglish" };
 
     const rules = [
+      {
+        test: /^(yes[, ]*)?(and )?(my )?homework (is )?(not )?(complete|completed|finished)( yet)?[, ]*(i want|i need) to (have )?(some )?time (to )?(spend|work) on it$/,
+        natural: "Yes, and I haven't finished my homework yet. I want to spend some time on it.",
+        explanation: "For something that is still unfinished, say “I haven't finished ... yet”. We say “spend time on” a task, or “spend time working on” it.",
+        hindi: "हाँ, मेरा होमवर्क अभी पूरा नहीं हुआ है। मैं उस पर थोड़ा समय देना चाहता/चाहती हूँ।",
+        alternative: "Yeah, I still have homework to finish, so I need some time to work on it."
+      },
+      {
+        test: /^(my )?homework (is )?(not )?(complete|completed|finished)( yet)?$/,
+        natural: "I haven't finished my homework yet.",
+        explanation: "For unfinished work, “I haven't finished ... yet” sounds more natural than “my homework is not complete”.",
+        hindi: "मेरा होमवर्क अभी पूरा नहीं हुआ है।",
+        alternative: "I still have some homework to do."
+      },
+
       {
         test: /^(ok|okay),? got it(,? next time i try (to )?say this)?$/,
         natural: "Okay, got it! I'll try saying this next time.",
