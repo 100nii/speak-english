@@ -117,6 +117,12 @@ document.querySelectorAll("[data-scenario]").forEach((button) => {
     renderScenario(button.dataset.scenario);
   });
 });
+$("#tutorReset").addEventListener("click", () => {
+  const selected = document.querySelector("[data-scenario].selected");
+  renderScenario(selected?.dataset.scenario || "work");
+  $("#chatInput").value = "";
+});
+
 $("#chatForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const input = $("#chatInput");
@@ -133,13 +139,18 @@ $("#chatForm").addEventListener("submit", (event) => {
   const replyLabel = document.createElement("span"); replyLabel.className = "message-speaker"; replyLabel.textContent = "PRACTICE TIP";
   const replyText = document.createElement("p");
   const lowerReply = value.toLowerCase();
+  const wordCount = value.split(/\\s+/).filter(Boolean).length;
   const tip = lowerReply.includes("i am") || lowerReply.includes("i'm")
-    ? "Good start. Your sentence uses “I am” correctly. Try adding one detail to make your answer more complete."
-    : lowerReply.includes("please") || lowerReply.includes("thank")
-      ? "Good use of polite language. That makes your reply sound friendly and natural."
-      : lowerReply.endsWith("?")
-        ? "You asked a question — nice practice. Remember to use a clear, rising tone at the end."
-        : "Good effort! Try reading your sentence aloud once more. Keep the sentence clear, then add one useful detail.";
+    ? "Good use of “I am”. To make the answer more complete, add what you are doing or how you feel."
+    : lowerReply.includes("yesterday") || lowerReply.includes("last week") || lowerReply.includes("ago")
+      ? "You are talking about the past. Check that the main verb is in its past form, for example “went” instead of “go”."
+      : lowerReply.includes("please") || lowerReply.includes("thank")
+        ? "Good use of polite language. That makes your reply sound friendly. Try adding a complete sentence after it."
+        : lowerReply.endsWith("?")
+          ? "You made a question. Check the word order: “Could you help me?” sounds more natural than “You can help me?”"
+          : wordCount < 4
+            ? "Good start. Try making this a complete sentence with a subject and a verb, then add one detail."
+            : "Nice practice. Read your sentence aloud once, pause naturally between ideas, and notice whether each verb matches the time you mean.";
   replyText.textContent = tip;
   reply.append(replyLabel, replyText);
   $("#chatMessages").append(reply);
@@ -199,6 +210,15 @@ document.querySelectorAll("[data-hindi]").forEach((button) => {
     translateSample(button.dataset.hindi);
   });
 });
+$("#speakTranslation").addEventListener("click", () => {
+  const value = $("#englishOutput").textContent;
+  if (!value || value === "Your English phrase will appear here." || value.startsWith("This sentence is not in the sample guide")) {
+    $("#translationStatus").textContent = "Choose a sample phrase before listening.";
+    return;
+  }
+  speak(value);
+});
+
 $("#copyTranslation").addEventListener("click", async () => {
   const value = $("#englishOutput").textContent;
   if (!value || value === "Your English phrase will appear here." || value.startsWith("This sentence is not in the sample guide")) {
