@@ -50,10 +50,10 @@
     ["thodawaitkaro", "Please wait a little."],
     ["mujhegharjanahai", "I want to go home."],
     ["aapkyakarraheho", "What are you doing?"],
-    ["aglibaraaiselikhnekikoshishkarunga", "I'll try writing it this way next time."],
-    ["aglibaraaiselikhnekikoshishkarungi", "I'll try writing it this way next time."],
-    ["aglibaraaiselikhnkikoshishkarunga", "I'll try writing it this way next time."],
-    ["aglibaraaiselikhnkikoshishkarungi", "I'll try writing it this way next time."],
+    ["aglibaraiselikhnekikoshishkarunga", "I'll try writing it this way next time."],
+    ["aglibaraiselikhnekikoshishkarungi", "I'll try writing it this way next time."],
+    ["aglibaraiselikhnkikoshishkarunga", "I'll try writing it this way next time."],
+    ["aglibaraiselikhnkikoshishkarungi", "I'll try writing it this way next time."],
     ["mainabhinikalpaunga", "I won't be able to come today."],
     ["mujheenglishbolnimushkillagti", "I find speaking English difficult."],
     ["merinaam", "My name is"],
@@ -62,13 +62,13 @@
   ]);
 
   const romanTutor = new Map([
-    ["aglibaraaiselikhnekikoshishkarunga", {
+    ["aglibaraiselikhnekikoshishkarunga", {
       natural: "I'll try writing it this way next time.",
       explanation: "“Koshish karunga” means “I'll try”. Because you mean writing, the natural phrase is “try writing”. For speaking, say “try saying”.",
       hindi: "अगली बार मैं इसे ऐसे लिखने की कोशिश करूँगा।",
       alternative: "I'll do my best to write it this way next time."
     }],
-    ["aglibaraaiselikhnekikoshishkarungi", {
+    ["aglibaraiselikhnekikoshishkarungi", {
       natural: "I'll try writing it this way next time.",
       explanation: "“Koshish karungi” means “I'll try”. Because you mean writing, the natural phrase is “try writing”.",
       hindi: "अगली बार मैं इसे ऐसे लिखने की कोशिश करूँगी।",
