@@ -23,7 +23,7 @@ There is no npm install, compilation or environment file.
 - Pronunciation playback uses the browser's Web Speech synthesis feature, with selectable slow, comfortable and normal playback speeds and six quick practice phrases.
 - Speech recognition uses the browser's Web Speech recognition feature when available. Support varies by browser and device; the interface provides a fallback.
 - The website does not claim to grade pronunciation or calculate an accuracy score.
-- The tutor and translation sections are demo experiences, not connected AI services. The tutor uses local scenario conversations, context-sensitive practice tips and a reset control; the translation guide contains exact Hindi phrase matches and can read a matched English phrase aloud or copy it. Typing a phrase checks that local guide, but free-text translation is not available yet.
+- The tutor and translation sections are guided local demos, not connected AI services. `language-engine.js` contains reusable sentence-coaching rules and a phrase matcher for common English and Hinglish inputs. The tutor shows a natural sentence, a short explanation, a Hindi meaning and an alternative expression when a supported pattern matches. The translation section accepts both Devanagari Hindi and common Roman-Hindi spellings (for example, `M ghar ja rha hu`) and can read or copy the matched English phrase. It is not an unrestricted translator: unsupported or ambiguous sentences are not guessed, and a real AI tutor/translator would require an approved backend service.
 
 ## Free deployment option
 
@@ -45,4 +45,5 @@ A real AI tutor or unrestricted translation service would need a trusted backend
 
 - `index.html` — page structure and content
 - `styles.css` — responsive visual design
-- `app.js` — browser interactions and sample learning data
+- `app.js` — browser interactions and conversation UI
+- `language-engine.js` — shared sentence coaching, Hinglish normalization and phrase matching
