@@ -9,3 +9,12 @@ button:disabled{opacity:.55;cursor:not-allowed}a{color:inherit;text-decoration:n
 .speech-settings select:focus-visible{outline:3px solid rgba(115,88,200,.35);outline-offset:2px}
 
 .field-hint{margin:7px 0 12px;color:#8a8799;font-size:12px;line-height:1.5}.translation-examples button:focus-visible{outline-offset:2px}
+
+.guided-followup{border-left:3px solid #c9b8f0;padding-left:10px;margin-top:18px}
+.guided-followup .message-speaker{color:#7660b4}
+.guided-followup p{background:#f8f6fd}
+.sentence-help{border:1px solid #eee9f7;border-radius:10px;padding:12px;background:#fff}
+.sentence-help .natural-sentence{font-weight:700;color:#4c3b7e;font-size:14px}
+.sentence-help>small{line-height:1.6}
+.chat-messages{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){.chat-messages{scroll-behavior:auto}}
