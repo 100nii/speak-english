@@ -8,7 +8,7 @@ The page follows the approved order:
 
 1. **Pronunciation** — browser text-to-speech playback and optional speech recognition where supported.
 2. **Tutor** — guided sample conversations for work, shopping and everyday situations.
-3. **Translation** — a small, clearly labelled Hindi-English sample phrase guide.
+3. **Translation** — a Hindi and Roman-Hindi (Hinglish) phrase guide for common everyday sentences.
 
 The visual theme uses white, purple and soft grey. The 100NI wordmark appears once in the page header, in a light-blue shimmer treatment. The layout adapts to mobile and desktop.
 
