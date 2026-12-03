@@ -117,18 +117,33 @@ function renderScenario(key) {
 document.querySelectorAll("[data-scenario]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("selected", b === button));
+    scenarioTurns[button.dataset.scenario] = 0;
     renderScenario(button.dataset.scenario);
   });
 });
 $("#tutorReset").addEventListener("click", () => {
   const selected = document.querySelector("[data-scenario].selected");
-  renderScenario(selected?.dataset.scenario || "work");
+  const key = selected?.dataset.scenario || "work";
+  scenarioTurns[key] = 0;
+  renderScenario(key);
   $("#chatInput").value = "";
 });
 
 function buildSentenceHelp(input) {
   return window.LanguageEngine.buildSentenceHelp(input);
 }
+
+const scenarioFollowups = {
+  work: ["What are you working on today?", "Do you need any help with your work?", "What time do you usually finish?"],
+  shop: ["What size are you looking for?", "Would you like to try it on?", "Are you looking for anything else?"],
+  daily: ["What do you usually do after work?", "What did you enjoy most today?", "Do you have any plans for tomorrow?"]
+};
+const scenarioFollowupHindi = {
+  work: ["आज आप किस काम पर काम कर रहे हैं?", "क्या आपको अपने काम में मदद चाहिए?", "आप आमतौर पर कितने बजे काम खत्म करते हैं?"],
+  shop: ["आपको कौन सा साइज़ चाहिए?", "क्या आप इसे पहनकर देखना चाहेंगे?", "क्या आपको कुछ और चाहिए?"],
+  daily: ["काम के बाद आप आमतौर पर क्या करते हैं?", "आज आपको सबसे अच्छा क्या लगा?", "क्या कल के लिए आपकी कोई योजना है?"]
+};
+const scenarioTurns = { work: 0, shop: 0, daily: 0 };
 
 $("#chatForm").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -169,6 +184,22 @@ $("#chatForm").addEventListener("submit", (event) => {
   alternativeText.textContent = help.alternative;
   reply.append(replyLabel, naturalLabel, naturalText, hindiText, explanationLabel, explanationText, alternativeLabel, alternativeText);
   $("#chatMessages").append(reply);
+
+  const selectedScenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "work";
+  const followups = scenarioFollowups[selectedScenario];
+  const index = scenarioTurns[selectedScenario] % followups.length;
+  scenarioTurns[selectedScenario] += 1;
+  const next = document.createElement("div");
+  next.className = "message tutor-message guided-followup";
+  const nextLabel = document.createElement("span");
+  nextLabel.className = "message-speaker";
+  nextLabel.textContent = "KEEP THE CONVERSATION GOING";
+  const nextQuestion = document.createElement("p");
+  nextQuestion.textContent = followups[index];
+  const nextHindi = document.createElement("small");
+  nextHindi.textContent = scenarioFollowupHindi[selectedScenario][index];
+  next.append(nextLabel, nextQuestion, nextHindi);
+  $("#chatMessages").append(next);
   $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   input.value = "";
 });
