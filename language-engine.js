@@ -81,7 +81,7 @@
     ["mainabhiaarahahu", "I'm coming right now."],
     ["koibaatnahi", "No problem."],
     ["maafkaro", "I'm sorry."],
-    ["mujhebhisikh nahai", "I want to learn too."],
+    ["mujhebhisikhnahai", "I want to learn too."],
     ["mujheenglishbolnimushkillagti", "I find speaking English difficult."]
   ]);
 
