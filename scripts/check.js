@@ -20,7 +20,11 @@ assert(js.includes('Number(rateControl.value)'), "Speech playback must use the s
 assert(js.includes("function normalizeHindi"), "Hindi phrase normalization must remain available");
 assert(js.includes("This demo does not assign an accuracy score"), "Pronunciation must not claim an accuracy score");
 assert(js.includes("not-allowed"), "Microphone permission guidance must remain available");
-assert(js.includes("PRACTICE TIP"), "Tutor practice feedback must remain available");
+assert(js.includes("function buildSentenceHelp"), "Tutor must generate sentence-focused help");
+assert(js.includes("A NATURAL WAY TO SAY IT"), "Tutor must show a natural version of the user sentence");
+assert(js.includes("YOU CAN ALSO SAY"), "Tutor must offer an alternative everyday expression");
+assert(js.includes("I'll try saying this next time."), "Tutor must handle the tested everyday sentence directly");
+assert(!js.includes("PRACTICE TIP"), "Tutor must not fall back to generic grammar tips");
 assert(js.includes("No exact sample match found"), "Translation must clearly handle unsupported free text");
 assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
 assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
