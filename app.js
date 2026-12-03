@@ -133,30 +133,35 @@ function buildSentenceHelp(input) {
     {
       match: /^(ok|okay),? got it(,? next time i try say this)?$/,
       natural: "Okay, got it! I'll try saying this next time.",
+      explanation: "“I try say” sounds unnatural here. After “try”, use “saying”; “I’ll” makes it clear you mean the next time.",
       hindi: "ठीक है, समझ गया! अगली बार मैं इसे बोलने की कोशिश करूँगा।",
       alternative: "Got it! I'll use this next time."
     },
     {
       match: /^i want learn (.+)$/,
       natural: "I want to learn $1.",
+      explanation: "Add “to” after “want”. In everyday English, we say “want to learn”.",
       hindi: "मैं $1 सीखना चाहता/चाहती हूँ।",
       alternative: "I'd like to learn $1."
     },
     {
       match: /^i am go(ing)? to (.+)$/,
       natural: "I'm going to $2.",
+      explanation: "Use “am going” rather than “am go” when talking about an action happening or planned.",
       hindi: "मैं $2 जा रहा/रही हूँ।",
       alternative: "I'm on my way to $2."
     },
     {
       match: /^i don't know what (.+) mean$/,
       natural: "I don't know what $1 means.",
+      explanation: "In this sentence, “mean” changes to “means” because the subject is “what”.",
       hindi: "मुझे नहीं पता कि $1 का क्या मतलब है।",
       alternative: "What does $1 mean?"
     },
     {
       match: /^can you tell me (.+)$/,
       natural: "Could you tell me $1?",
+      explanation: "“Could you” sounds a little more polite and natural when asking someone for information.",
       hindi: "क्या आप मुझे $1 बता सकते हैं?",
       alternative: "Do you know $1?"
     }
@@ -171,11 +176,12 @@ function buildSentenceHelp(input) {
     }
   }
   if (/^(hi|hello|hey|thanks|thank you|good morning|good night)$/.test(normalized)) {
-    return { natural: original, hindi: "यह वाक्य बातचीत में स्वाभाविक लगता है।", alternative: "You can use this in everyday conversation." };
+    return { natural: original, explanation: "This is already a natural everyday expression. No correction is needed.", hindi: "यह वाक्य बातचीत में स्वाभाविक है।", alternative: "You can use this in everyday conversation." };
   }
   return {
     natural: original,
-    hindi: "आपका मतलब समझ आ रहा है।",
+    explanation: "I need a little more context to correct this accurately. Try writing the same thought in Hindi or adding what you want to say.",
+    hindi: "आपका मतलब समझ आ रहा है, लेकिन सही सुधार के लिए थोड़ा और संदर्भ चाहिए।",
     alternative: "अगर आप यही बात हिंदी में लिखेंगे, तो मैं इसे और स्वाभाविक अंग्रेज़ी में कहने में मदद कर सकता हूँ।"
   };
 }
@@ -209,11 +215,15 @@ $("#chatForm").addEventListener("submit", (event) => {
   naturalText.textContent = help.natural;
   const hindiText = document.createElement("small");
   hindiText.textContent = help.hindi;
+  const explanationLabel = document.createElement("small");
+  explanationLabel.textContent = "WHAT COULD BE IMPROVED";
+  const explanationText = document.createElement("p");
+  explanationText.textContent = help.explanation;
   const alternativeLabel = document.createElement("small");
   alternativeLabel.textContent = "YOU CAN ALSO SAY";
   const alternativeText = document.createElement("p");
   alternativeText.textContent = help.alternative;
-  reply.append(replyLabel, naturalLabel, naturalText, hindiText, alternativeLabel, alternativeText);
+  reply.append(replyLabel, naturalLabel, naturalText, hindiText, explanationLabel, explanationText, alternativeLabel, alternativeText);
   $("#chatMessages").append(reply);
   $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   input.value = "";
@@ -251,18 +261,28 @@ const phraseGuide = new Map([
 ]);
 const hindiInput = $("#hindiInput");
 function normalizeHindi(value) {
-  return value.trim().replace(/[!?.,।]+$/u, "").replace(/\s+/g, "");
+  return value.toLowerCase().trim().replace(/[!?.,।]+$/u, "").replace(/[’']/g, "").replace(/\s+/g, "").replace(/mai(n)?|mein/g, "main").replace(/hu(n)?|hoon/g, "hu").replace(/kaha(n)?/g, "kaha").replace(/nahi|nahin|ni/g, "nahi");
 }
+const hinglishGuide = new Map([
+  ["mgharjaharahu", "I'm going home."], ["maingharjaharahu", "I'm going home."],
+  ["tumkahaho", "Where are you?"], ["aapkahaho", "Where are you?"],
+  ["mujhebhooklagihai", "I'm hungry."], ["kalmiltehain", "See you tomorrow."],
+  ["mkalofficenahiaapaunga", "I won't be able to come to the office tomorrow."],
+  ["mainkalofficenahiaapaunga", "I won't be able to come to the office tomorrow."],
+  ["mujhesamajhnahiaaya", "I didn't understand."], ["thodawaitkaro", "Please wait a little."],
+  ["mujhegharjanahai", "I want to go home."], ["aapkyakarraheho", "What are you doing?"]
+]);
 function translateSample(value) {
   const cleaned = normalizeHindi(value);
+  const hinglishResult = hinglishGuide.get(cleaned);
   const match = [...phraseGuide.entries()].find(([hindi]) => normalizeHindi(hindi) === cleaned);
-  const result = match?.[1];
+  const result = hinglishResult || match?.[1];
   $("#englishOutput").textContent = result || (value.trim()
     ? "This sentence is not in the sample guide yet. Try one of the example phrases below."
     : "Your English phrase will appear here.");
   $("#translationStatus").textContent = result
-    ? "Sample translation ready. Read it aloud to practise."
-    : (value.trim() ? "No exact sample match found — this demo does not translate free text yet." : "Try one of the example phrases to see a sample translation.");
+    ? (hinglishResult ? "Hinglish sample matched. Read the natural English sentence aloud." : "Sample translation ready. Read it aloud to practise.")
+    : (value.trim() ? "No sample match found yet. This version supports selected Hindi and Hinglish phrases, not every free-text sentence." : "Try one of the example phrases to see a sample translation.");
 }
 hindiInput.addEventListener("input", () => translateSample(hindiInput.value));
 document.querySelectorAll("[data-hindi]").forEach((button) => {
