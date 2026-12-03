@@ -58,7 +58,31 @@
     ["mujheenglishbolnimushkillagti", "I find speaking English difficult."],
     ["merinaam", "My name is"],
     ["maikamparjaarahahu", "I'm going to work."],
-    ["mainkamparj arahahu", "I'm going to work."]
+    ["mainkamparj arahahu", "I'm going to work."],
+    ["maingharparhu", "I'm at home."],
+    ["mainofficejarahahu", "I'm going to the office."],
+    ["mainthikhu", "I'm fine."],
+    ["aapkaiseho", "How are you?"],
+    ["kyakarraheho", "What are you doing?"],
+    ["mainbusyhu", "I'm busy right now."],
+    ["mujhecallkarna", "Please call me."],
+    ["mainbaad me callkarunga", "I'll call you later."],
+    ["mainbaad me callkarungi", "I'll call you later."],
+    ["mujhenahipata", "I don't know."],
+    ["mujhepatahai", "I know."],
+    ["mujheenglishseekhnihai", "I want to learn English."],
+    ["mujheyechahiye", "I want this."],
+    ["yekitnekahai", "How much does this cost?"],
+    ["thodarukjao", "Please wait a moment."],
+    ["mujhehelpchahiye", "I need help."],
+    ["mainlatehojaunga", "I'll be late."],
+    ["mainlatehojaungi", "I'll be late."],
+    ["mainrastemainhu", "I'm on my way."],
+    ["mainabhi aarahahu", "I'm coming right now."],
+    ["koibaatnahi", "No problem."],
+    ["maafkaro", "I'm sorry."],
+    ["mujhebhisikh nahai", "I want to learn too."],
+    ["mujheenglishbolnimushkillagti", "I find speaking English difficult."]
   ]);
 
   const romanTutor = new Map([
