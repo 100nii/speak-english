@@ -43,6 +43,9 @@ vm.runInNewContext(engineSource, { window: engineWindow });
 const language = engineWindow.LanguageEngine;
 
 assert.equal(language.buildSentenceHelp("I try to say this next time").natural, "I'll try saying this next time.");
+assert.equal(language.buildSentenceHelp("Agli bar aise Iikhne ki koshish karunga").natural, "I'll try writing it this way next time.");
+assert.equal(language.buildSentenceHelp("M ghar ja rha hu").natural, "I'm going home.");
+assert.equal(language.translateHinglish("M ghar ja rha hu").text, "I'm going home.");
 assert.match(language.buildSentenceHelp("I try to say this next time").explanation, /future action/i);
 assert.equal(language.buildSentenceHelp("Ok got it next time I try say this").natural, "Okay, got it! I'll try saying this next time.");
 assert.equal(language.buildSentenceHelp("Agli bar aise Iikhne ki koshish karunga").natural, "I'll try writing it this way next time.");
