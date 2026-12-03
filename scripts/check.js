@@ -30,6 +30,7 @@ assert(languageEngineSource.includes("const romanPhrases = new Map"), "Hinglish 
 assert(html.includes("M ghar ja rha hu"), "Hinglish examples must be visible");
 assert(css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"), "Mobile navigation must show three clear tabs");
 assert(js.includes("YOU CAN ALSO SAY"), "Tutor must offer an alternative everyday expression");
+assert(js.includes("KEEP THE CONVERSATION GOING"), "Tutor must offer a scenario-aware follow-up question");
 assert(languageEngineSource.includes("I'll try saying this next time."), "Tutor must handle the tested everyday sentence directly");
 assert(!js.includes("PRACTICE TIP"), "Tutor must not fall back to generic grammar tips");
 assert(js.includes("No sample match found yet"), "Translation must clearly handle unsupported free text");
@@ -45,6 +46,17 @@ vm.runInNewContext(engineSource, { window: engineWindow });
 const language = engineWindow.LanguageEngine;
 
 assert.equal(language.buildSentenceHelp("I try to say this next time").natural, "I'll try saying this next time.");
+assert.equal(language.buildSentenceHelp("I am agree").natural, "I agree.");
+assert.equal(language.buildSentenceHelp("I am not understand").natural, "I don't understand.");
+assert.equal(language.buildSentenceHelp("I didn't went").natural, "I didn't go.");
+assert.equal(language.buildSentenceHelp("I have 23 years").natural, "I'm 23 years old.");
+assert.equal(language.buildSentenceHelp("I am work in Canada").natural, "I work in Canada.");
+assert.equal(language.buildSentenceHelp("Main ghar ja rahi hu").natural, "I'm going home.");
+assert.equal(language.translateHinglish("Mujhe pyaas lagi hai").text, "I'm thirsty.");
+assert.equal(language.translateHinglish("Main thak gaya hu").text, "I'm tired.");
+assert.equal(language.translateHinglish("Kal main aaunga").text, "I'll come tomorrow.");
+assert.equal(language.translateHinglish("Kripya dheere boliye").text, "Please speak slowly.");
+
 assert.equal(language.buildSentenceHelp("Agli bar aise Iikhne ki koshish karunga").natural, "I'll try writing it this way next time.");
 assert.equal(language.buildSentenceHelp("M ghar ja rha hu").natural, "I'm going home.");
 assert.equal(language.translateHinglish("M ghar ja rha hu").text, "I'm going home.");
