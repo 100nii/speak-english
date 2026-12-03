@@ -23,7 +23,7 @@ There is no npm install, compilation or environment file.
 - Pronunciation playback uses the browser's Web Speech synthesis feature.
 - Speech recognition uses the browser's Web Speech recognition feature when available. Support varies by browser and device; the interface provides a fallback.
 - The website does not claim to grade pronunciation or calculate an accuracy score.
-- The tutor and translation sections are demo experiences, not connected AI services. The tutor uses local scenario conversations and simple practice tips; the translation guide contains a growing set of exact Hindi phrase matches. Typing a phrase checks that local guide, but free-text translation is not available yet.
+- The tutor and translation sections are demo experiences, not connected AI services. The tutor uses local scenario conversations, context-sensitive practice tips and a reset control; the translation guide contains exact Hindi phrase matches and can read a matched English phrase aloud or copy it. Typing a phrase checks that local guide, but free-text translation is not available yet.
 
 ## Free deployment option
 
