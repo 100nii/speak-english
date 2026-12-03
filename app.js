@@ -48,10 +48,12 @@ if (SpeechRecognition) {
   };
   recognition.onresult = (event) => {
     const heard = event.results[0][0].transcript;
+    $("#targetText").textContent = practiceText.value.trim() || "No target sentence was entered.";
     $("#transcriptText").textContent = heard;
     $("#transcriptBox").hidden = false;
     speechStatus.textContent = "Practice complete. Compare what you said with the sentence above. This demo does not assign an accuracy score.";
   };
+  recognition.onnomatch = () => { speechStatus.textContent = "We could not recognise those words. Try speaking a little more slowly."; };
   recognition.onerror = (event) => {
     const messages = {
       "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser settings to practise.",
