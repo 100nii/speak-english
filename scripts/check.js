@@ -18,6 +18,7 @@ assert(html.includes("id=\"speechRate\""), "Pronunciation speed control must exi
 assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must be available");
 assert(js.includes('Number(rateControl.value)'), "Speech playback must use the selected speed");
 assert(js.includes("function normalizeHindi"), "Hindi phrase normalization must remain available");
+assert(html.includes("language-engine.js"), "The shared language engine must load before the app");
 assert(js.includes("This demo does not assign an accuracy score"), "Pronunciation must not claim an accuracy score");
 assert(js.includes("not-allowed"), "Microphone permission guidance must remain available");
 assert(js.includes("function buildSentenceHelp"), "Tutor must generate sentence-focused help");
