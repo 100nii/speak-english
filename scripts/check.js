@@ -55,3 +55,7 @@ assert(html.includes('id="dailyQuizNext"'), "Daily quiz must support multiple qu
 assert(js.includes("dailyQuizQuestions") && js.includes("dailyQuizQuestions.length"), "Daily quiz must progress through a question bank");
 assert(js.includes('100ni-daily-quiz-best'), "Daily quiz best score must persist locally");
 assert(css.includes(".quiz-progress-track"), "Daily quiz progress must be styled");
+
+assert(html.includes('id="progressLessons"') && html.includes('id="progressWords"'), "Home must show saved learning progress");
+assert(js.includes("function renderDashboardProgress"), "Home progress summary must be driven by local learner data");
+assert(js.includes('100ni-daily-quiz-best'), "Progress summary must include the best daily quiz score");
