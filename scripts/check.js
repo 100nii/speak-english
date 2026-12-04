@@ -34,4 +34,13 @@ assert(readme.includes("Never paste keys into chat"), "Secret handling must be d
 assert(readme.includes("does not automatically switch to a paid plan"), "Zero-cost constraint must be documented");
 assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
 assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
+assert(html.includes('id="speechVoice"'), "English voice selector must be available");
+assert(js.includes("populateSpeechVoices"), "Available English voices must populate the selector");
+assert(js.includes('localStorage.setItem("100ni-speech-voice"'), "Selected voice must be remembered on the device");
+assert(js.includes('window.speechSynthesis.addEventListener?.("voiceschanged"'), "Voice list must refresh when browser voices become available");
+assert(js.includes("const cleanWords ="), "Speaking practice must compare recognised words with the target sentence");
+assert(js.includes("Words to practise again"), "Speaking feedback must identify words to practise again");
+assert(js.includes("not the exact quality of your pronunciation"), "Speaking feedback must not claim to grade pronunciation quality");
+assert(css.includes(".practice-feedback"), "Word-by-word feedback must have a styled feedback panel");
+assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must remain available");
 console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails and responsive layout.");
