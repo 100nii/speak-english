@@ -41,6 +41,10 @@ const makeRequest = (path, method = "GET", body) => new Request("https://worker.
   assert.equal(response.status, 200, "Allow status checks from the site origin");
   assert.equal((await response.json()).configuredProviders.length, 0, "Do not report providers that are not configured");
 
+  response = await worker.fetch(makeRequest("/api/learning", "OPTIONS"), env);
+  assert.equal(response.status, 204, "Allow browser CORS preflight requests");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), env.ALLOWED_ORIGIN, "Return the approved origin in preflight responses");
+
   response = await worker.fetch(makeRequest("/api/learning", "POST", "{"), env);
   assert.equal(response.status, 400, "Reject invalid JSON");
 
@@ -49,6 +53,9 @@ const makeRequest = (path, method = "GET", body) => new Request("https://worker.
 
   response = await worker.fetch(makeRequest("/api/learning", "POST", { action: "unknown", input: "hello" }), env);
   assert.equal(response.status, 400, "Reject unsupported actions");
+
+  response = await worker.fetch(makeRequest("/api/learning", "POST", { action: "tutor", input: "x".repeat(1201) }), env);
+  assert.equal(response.status, 400, "Reject input longer than the documented 1,200-character limit");
 
   response = await worker.fetch(makeRequest("/api/learning", "POST", { action: "tutor", input: "hello" }), env);
   assert.equal(response.status, 503, "Explain when no free AI provider is configured");
