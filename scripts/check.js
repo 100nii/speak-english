@@ -139,3 +139,5 @@ assert(html.includes('id="translationStyle"'), "Translator must let learners cho
 assert(js.includes('callLearningAPI("translate", value, { style })'), "Translator must send the selected style to the AI backend");
 assert(worker.includes("const translationStyle =") && worker.includes("Polite, professional English"), "AI translation must support natural, casual, polite and simple styles");
 assert(css.includes(".translation-style"), "Translator style selector must be styled");
+
+assert(js.includes('localStorage.setItem("100ni-translation-style"'), "Selected translation style must persist on the learner device");
