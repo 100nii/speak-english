@@ -137,7 +137,7 @@ assert.deepEqual(missingIds, [], "Every static app selector must point to an ele
 
 assert(html.includes('id="translationStyle"'), "Translator must let learners choose an English style");
 assert(js.includes('callLearningAPI("translate", value, { style })'), "Translator must send the selected style to the AI backend");
-assert(worker.includes("const translationStyle =") && worker.includes("Polite, professional English"), "AI translation must support natural, casual, polite and simple styles");
+assert(worker.includes("const translationStyle =") && worker.includes('polite: "Use respectful, professional English suitable for work or office situations."'), "AI translation must support natural, casual, polite and simple styles");
 assert(css.includes(".translation-style"), "Translator style selector must be styled");
 
 assert(js.includes('localStorage.setItem("100ni-translation-style"'), "Selected translation style must persist on the learner device");
