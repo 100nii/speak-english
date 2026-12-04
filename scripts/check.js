@@ -128,3 +128,9 @@ assert(worker.includes('const lessonContext = typeof body.lessonContext === "str
 assert(html.includes('id="courseProgressFill"'), "Course completion must include a visual progress bar");
 assert(js.includes('$("#courseProgressFill").style.width'), "Course progress bar must update from completed lessons");
 assert(css.includes(".course-progress-track"), "Course progress bar must be styled");
+
+const htmlIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+assert.equal(new Set(htmlIds).size, htmlIds.length, "HTML must not contain duplicate IDs");
+const referencedIds = [...js.matchAll(/\$\("#([^"]+)"\)/g)].map(match => match[1]).filter(id => !id.includes(" ") && !id.includes("[") && id !== "practiceFeedback");
+const missingIds = [...new Set(referencedIds.filter(id => !htmlIds.includes(id)))];
+assert.deepEqual(missingIds, [], "Every static app selector must point to an element in index.html");
