@@ -242,6 +242,7 @@ const scenarios = {
 };
 function renderScenario(key) {
   $("#chatMessages").innerHTML = "";
+  if(tutorHistory.length){tutorHistory.forEach(item=>addChatMessage(item.role==="user"?"YOU":"TUTOR",item.content));return;}
   scenarios[key].forEach(([speaker, english, hindi]) => {
     const item = document.createElement("div");
     item.className = "message " + (speaker === "YOU" ? "user-message" : "tutor-message");
@@ -256,6 +257,7 @@ document.querySelectorAll("[data-scenario]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("selected", b === button));
     tutorHistory.length = 0;
+    localStorage.removeItem("100ni-tutor-history");
     activeLessonContext = "";
     renderScenario(button.dataset.scenario);
   });
@@ -264,12 +266,13 @@ $("#tutorReset").addEventListener("click", () => {
   const selected = document.querySelector("[data-scenario].selected");
   const key = selected?.dataset.scenario || "work";
   tutorHistory.length = 0;
+  localStorage.removeItem("100ni-tutor-history");
   activeLessonContext = "";
   renderScenario(key);
   $("#chatInput").value = "";
 });
 
-const tutorHistory = [];
+const tutorHistory = (()=>{try{const saved=JSON.parse(localStorage.getItem("100ni-tutor-history")||"[]");return Array.isArray(saved)?saved.slice(-12):[];}catch{return [];}})();
 let activeLessonContext = "";
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
@@ -327,7 +330,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
   const sendButton = $("#chatForm button[type=submit]");
   const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
   sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
-  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that…", "ai-loading");
+  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that… This usually takes 8–20 seconds.", "ai-loading");
   try {
     const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
     loading.remove();
@@ -342,6 +345,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
     renderFollowupQuestions(result.followup, result.followupHindi || "");
     tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
+    try { localStorage.setItem("100ni-tutor-history", JSON.stringify(tutorHistory)); } catch {}
     if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
     $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   } catch (error) { loading.querySelector("p").textContent = error.message; loading.classList.add("ai-error"); }
@@ -893,19 +897,15 @@ function renderDashboardProgress() {
   $("#progressStreak").textContent=String(activity.streak);
   $("#progressWeek").textContent=activity.week+"/7";
   const todayActions = learningActivity.filter(item => item.date === localDateKey()).length;
-  $("#dailyGoalText").textContent = Math.min(todayActions,3) + "/3 learning actions" + (todayActions >= 3 ? " · Goal reached!" : "");
-  $("#dailyGoalFill").style.width = Math.min(todayActions / 3 * 100,100) + "%";
+  const dailyGoalCount = Math.min(todayActions,3);
+  $("#dailyGoalText").textContent = dailyGoalCount + "/3 learning actions" + (dailyGoalCount >= 3 ? " · Goal reached!" : "");
+  $("#dailyGoalFill").style.width = (dailyGoalCount / 3 * 100) + "%";
+  document.querySelectorAll("[data-daily-goal-count]").forEach(node => { node.textContent = dailyGoalCount + "/3"; });
   renderWeeklyActivity();
   renderActivityHistory();
   updateCourseProgress();
   updateContinueLearningCard();
 }
-const profileButton = $("#profileButton");
-profileButton?.addEventListener("click", () => {
-  const count = completedLessons.length;
-  const activity=getActivityStats();
-  window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\nLearning streak: " + activity.streak + " day(s)\nActive days this week: " + activity.week + "/7\n\nYour progress is saved on this device.");
-});
 document.querySelectorAll("[data-say]").forEach((button) => button.addEventListener("click", () => speak(button.dataset.say)));
 
 
@@ -1033,9 +1033,19 @@ $("#dailyQuizShare").addEventListener("click", async () => {
   }
 });
 $("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
+  dailyQuizIndex=0;dailyQuizScore=0;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
 });
 renderDailyQuizQuestion();
+try {
+  const savedDaily=JSON.parse(localStorage.getItem("100ni-daily-quiz-last")||"null");
+  if(savedDaily && savedDaily.date===localDateKey() && savedDaily.total===5){
+    dailyQuizScore=savedDaily.score;$("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+    $("#dailyQuizQuestion").textContent="You completed today’s challenge!";$("#dailyQuizOptions").innerHTML="";
+    $("#dailyQuizProgress").style.width="100%";$("#dailyQuizNext").hidden=true;$("#dailyQuizResult").hidden=false;
+    $("#dailyQuizResult").textContent="Your saved score today: "+dailyQuizScore+"/5. Come back tomorrow for a new challenge.";
+    $("#dailyQuizShare").hidden=false;$("#dailyQuizRestart").hidden=false;
+  }
+} catch {}
 const grammarNotes = {
   present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।","I work every day. · She works every day."],
   presentContinuous:["Present continuous","Use am/is/are + verb-ing for an action happening now or around the present time.","अभी हो रहे काम के लिए am/is/are + verb-ing का प्रयोग करें।","I am learning English. · They are waiting outside."],
@@ -1429,8 +1439,8 @@ async function checkAIServiceStatus() {
       status.textContent = "AI provider configured · free-tier availability may vary.";
       status.classList.remove("is-error");
     } else {
-      status.textContent = "AI tutor is temporarily unavailable because no provider is connected. Other lessons still work.";
-      status.classList.add("is-error");
+      status.textContent = "The tutor may use an available AI or local fallback. Replies can take 8–20 seconds; availability varies.";
+      status.classList.remove("is-error");
     }
   } catch {
     status.textContent = navigator.onLine ? "AI service status could not be checked. You can still try the tutor." : "AI tutor needs an internet connection. Your saved lessons still work offline.";
