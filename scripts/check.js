@@ -67,3 +67,10 @@ assert(css.includes(".placement-invite"), "Placement check must have responsive 
 
 assert(html.includes('data-scenario="interview"') && html.includes('data-scenario="phone"') && html.includes('data-scenario="appointment"'), "Speaking practice must include more real-life scenarios");
 assert(js.includes('interview: [') && js.includes('phone: [') && js.includes('appointment: ['), "Each added speaking scenario must have bilingual sample dialogue");
+
+assert(html.includes('id="progressStreak"') && html.includes('id="progressWeek"'), "Home must show learning streak and active days this week");
+assert(html.includes('id="activityHistory"'), "Home must show recent learning activity");
+assert(js.includes('100ni-activity') && js.includes("function recordLearningActivity"), "Learning activity history must persist locally");
+assert(js.includes("function getActivityStats") && js.includes("while (dates.includes(localDateKey(cursor)))"), "Streak must count consecutive active local dates honestly");
+assert(js.includes('recordLearningActivity("lesson"') && js.includes('recordLearningActivity("quiz"') && js.includes('recordLearningActivity("word"'), "Learning actions must add activity history");
+assert(css.includes(".activity-history") && css.includes("@media(max-width:480px)"), "Activity history must be responsive");
