@@ -552,14 +552,39 @@ document.querySelectorAll("[data-jump]").forEach((button) => button.addEventList
   const target = document.getElementById(button.dataset.jump);
   target?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
+const listeningLibrary = {
+  work: {title:"A quick chat at work",script:"Good morning, Ravi. Are you free for a minute? I need your help with the delivery schedule for today.",meaning:"सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।",question:"What does the speaker need?",options:["A day off","Help with the schedule","A new phone"],answer:1,explain:"The speaker needs help with the delivery schedule."},
+  store: {title:"Asking for help at a store",script:"Excuse me. Could you tell me where the milk is? I checked the drinks section, but I cannot find it.",meaning:"माफ़ कीजिए। क्या आप बता सकते हैं कि दूध कहाँ है? मैंने ड्रिंक्स वाला सेक्शन देख लिया है, लेकिन मुझे दूध नहीं मिला।",question:"What is the customer looking for?",options:["Milk","A new shirt","The checkout"],answer:0,explain:"The customer is looking for milk."},
+  appointment: {title:"Booking an appointment",script:"Hello, I would like to book an appointment for Friday afternoon. Do you have anything available after 2 PM?",meaning:"नमस्ते, मैं शुक्रवार दोपहर के लिए अपॉइंटमेंट बुक करना चाहता/चाहती हूँ। क्या दो बजे के बाद कोई समय उपलब्ध है?",question:"When would the caller like the appointment?",options:["Monday morning","Friday after 2 PM","Saturday evening"],answer:1,explain:"The caller asks for Friday after 2 PM."}
+};
+function renderListeningTask() {
+  const task = listeningLibrary[$("#listeningPicker").value] || listeningLibrary.work;
+  $("#listeningTitle").textContent = task.title;
+  $("#listeningScript").textContent = task.script;
+  $("#listeningMeaning").textContent = task.meaning;
+  $("#listeningMeaning").hidden = true;
+  $("#revealListening").textContent = "Show Hindi meaning";
+  $("#listeningQuestion").textContent = task.question;
+  $("#listeningFeedback").textContent = "";
+  $("#listeningOptions").innerHTML = "";
+  task.options.forEach((option,index) => {
+    const button = document.createElement("button"); button.type = "button"; button.textContent = option;
+    button.dataset.correct = String(index === task.answer);
+    button.addEventListener("click", () => {
+      $("#listeningFeedback").textContent = index === task.answer ? "✓ Correct! " + task.explain : "Not quite. Listen again and try once more.";
+      [...$("#listeningOptions").querySelectorAll("button")].forEach(choice => { choice.disabled = true; if (choice.dataset.correct === "true") choice.classList.add("answer-correct"); else if (choice === button) choice.classList.add("answer-wrong"); });
+      if (index === task.answer) recordLearningActivity("practice", "Listening: " + task.title);
+    });
+    $("#listeningOptions").append(button);
+  });
+}
+$("#listeningPicker").addEventListener("change", renderListeningTask);
 $("#listenStory").addEventListener("click", () => speak($("#listeningScript").textContent));
 $("#revealListening").addEventListener("click", () => {
   const meaning = $("#listeningMeaning"); meaning.hidden = !meaning.hidden;
   $("#revealListening").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
 });
-document.querySelectorAll("#listeningOptions button").forEach((button) => button.addEventListener("click", () => {
-  $("#listeningFeedback").textContent = button.dataset.correct === "true" ? "✓ Correct! The speaker needs help with today's schedule." : "Try again. Listen for the words “I need your help with today's delivery schedule.”";
-}));
+renderListeningTask();
 const dailyQuizQuestions = [
   { topic:"Grammar", question:"Choose the correct sentence.", options:["She go to work every day.","She goes to work every day.","She going to work every day."], answer:1, explanation:"With he, she or it in the simple present, add -s or -es: she goes." },
   { topic:"Sentence order", question:"Choose the natural English sentence for “मैं पानी पीता हूँ।”", options:["I water drink.","I drink water.","Drink water I."], answer:1, explanation:"English usually follows Subject + Verb + Object: I + drink + water." },
