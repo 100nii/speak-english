@@ -213,3 +213,6 @@ for (const task of Object.values(listeningTasks)) {
 assert(html.includes('id="installAppButton"') && html.includes('id="installHint"'), "Tools must explain how to install 100NI on a home screen");
 assert(js.includes('beforeinstallprompt') && js.includes('deferredInstallPrompt.prompt()'), "Install prompt must be shown only after the learner taps the install button");
 assert(css.includes(".install-card"), "Install instructions must be responsive");
+
+assert(js.includes("function readLocalArray(key)") && js.includes("return Array.isArray(value) ? value : []"), "Corrupted or non-array local progress data must not crash app startup");
+assert(js.includes('readLocalArray("100ni-vocabulary").filter') && js.includes('readLocalArray("100ni-mistakes").filter'), "Saved words and mistakes must be validated before rendering");
