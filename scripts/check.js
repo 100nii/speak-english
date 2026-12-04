@@ -59,3 +59,8 @@ assert(css.includes(".quiz-progress-track"), "Daily quiz progress must be styled
 assert(html.includes('id="progressLessons"') && html.includes('id="progressWords"'), "Home must show saved learning progress");
 assert(js.includes("function renderDashboardProgress"), "Home progress summary must be driven by local learner data");
 assert(js.includes('100ni-daily-quiz-best'), "Progress summary must include the best daily quiz score");
+
+assert(html.includes('id="startPlacement"') && html.includes('id="placementOptions"'), "Learn page must include a placement check");
+assert(js.includes("placementQuestions") && js.includes("showPlacementResult"), "Placement check must score questions and recommend a level");
+assert(js.includes("100ni-placement-result"), "Placement result must be saved locally");
+assert(css.includes(".placement-invite"), "Placement check must have responsive styling");
