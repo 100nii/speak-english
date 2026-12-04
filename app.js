@@ -730,10 +730,7 @@ document.querySelectorAll("[data-say]").forEach((button) => button.addEventListe
 
 
 // Listening practice, quick challenge, grammar lab and local vocabulary book.
-document.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => {
-  const target = document.getElementById(button.dataset.jump);
-  target?.scrollIntoView({behavior:"smooth",block:"start"});
-}));
+// Section shortcut clicks are handled by the shared navigation router above.
 const listeningLibrary = {
   work: {title:"A quick chat at work",script:"Good morning, Ravi. Are you free for a minute? I need your help with the delivery schedule for today.",meaning:"सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।",question:"What does the speaker need?",options:["A day off","Help with the schedule","A new phone"],answer:1,explain:"The speaker needs help with the delivery schedule."},
   store: {title:"Asking for help at a store",script:"Excuse me. Could you tell me where the milk is? I checked the drinks section, but I cannot find it.",meaning:"माफ़ कीजिए। क्या आप बता सकते हैं कि दूध कहाँ है? मैंने ड्रिंक्स वाला सेक्शन देख लिया है, लेकिन मुझे दूध नहीं मिला।",question:"What is the customer looking for?",options:["Milk","A new shirt","The checkout"],answer:0,explain:"The customer is looking for milk."},
