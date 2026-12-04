@@ -70,8 +70,8 @@ function populateSpeechVoices() {
     || voices[0];
   if (preferred) voiceSelect.value = preferred.name;
 }
+populateSpeechVoices();
 if ("speechSynthesis" in window) {
-  populateSpeechVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", populateSpeechVoices);
 }
 if (voiceSelect) {
