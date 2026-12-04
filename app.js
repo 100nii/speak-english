@@ -601,6 +601,34 @@ function renderActivityHistory() {
   });
 }
 
+function renderWeeklyActivity() {
+  const chart = $("#weeklyActivityChart");
+  if (!chart) return;
+  chart.replaceChildren();
+  const days = Array.from({length:7}, (_,index) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (6 - index));
+    const key = localDateKey(date);
+    return { key, label: date.toLocaleDateString(undefined, {weekday:"short"}), count: learningActivity.filter(item => item.date === key).length };
+  });
+  days.forEach(day => {
+    const column = document.createElement("div");
+    column.className = "weekly-day";
+    column.setAttribute("aria-label", day.label + ": " + day.count + " learning actions");
+    const count = document.createElement("small");
+    count.textContent = String(day.count);
+    const track = document.createElement("span");
+    track.className = "weekly-bar-track";
+    const fill = document.createElement("span");
+    fill.className = "weekly-bar-fill";
+    fill.style.height = Math.max(day.count ? Math.min(day.count / 3 * 100, 100) : 0, day.count ? 8 : 0) + "%";
+    track.append(fill);
+    const label = document.createElement("b");
+    label.textContent = day.label;
+    column.append(count, track, label);
+    chart.append(column);
+  });
+}
 function renderDashboardProgress() {
   const lessons=Array.isArray(completedLessons)?completedLessons.length:0;
   const words=Array.isArray(savedVocabulary)?savedVocabulary.length:0;
@@ -616,6 +644,7 @@ function renderDashboardProgress() {
   const todayActions = learningActivity.filter(item => item.date === localDateKey()).length;
   $("#dailyGoalText").textContent = Math.min(todayActions,3) + "/3 learning actions" + (todayActions >= 3 ? " · Goal reached!" : "");
   $("#dailyGoalFill").style.width = Math.min(todayActions / 3 * 100,100) + "%";
+  renderWeeklyActivity();
   renderActivityHistory();
   updateCourseProgress();
   updateContinueLearningCard();
