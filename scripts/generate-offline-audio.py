@@ -4,7 +4,18 @@ from pathlib import Path
 import json, re, shutil, subprocess, tempfile
 
 CLIPS = {
-"daily-help":"Could you help me, please?","daily-get-back":"I'll get back to you.","daily-check":"Let me check.","daily-appreciate":"I appreciate your help.","daily-explain":"Could you explain that again?","word-confident":"Confident.","home-i-agree":"I agree.",
+"daily-help":"Could you help me, please?","daily-get-back":"I'll get back to you.","daily-check":"Let me check.","daily-appreciate":"I appreciate your help.","daily-explain":"Could you explain that again?","word-confident":"Confident.",
+"word-reliable":"Reliable.",
+"word-improve":"Improve.",
+"word-appreciate":"Appreciate.",
+"word-available":"Available.",
+"word-convenient":"Convenient.",
+"word-hesitate":"Hesitate.",
+"word-opportunity":"Opportunity.",
+"word-patient":"Patient.",
+"word-schedule":"Schedule.",
+"word-comfortable":"Comfortable.",
+"word-recommend":"Recommend.","home-i-agree":"I agree.",
 "listen-work":"Good morning, Ravi. Are you free for a minute? I need your help with the delivery schedule for today.",
 "listen-store":"Excuse me. Could you tell me where the milk is? I checked the drinks section, but I cannot find it.",
 "listen-appointment":"Hello, I would like to book an appointment for Friday afternoon. Do you have anything available after 2 PM?",
