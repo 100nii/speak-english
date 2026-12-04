@@ -177,7 +177,7 @@ assert(html.includes('<option value="restaurant">Ordering at a café</option>'),
 
 assert(html.includes("Avoid sharing passwords, financial details or other private information"), "AI tutor must disclose provider processing and warn against sharing sensitive information");
 assert(html.includes("AI translation sends your text to the configured provider"), "Translator must disclose external AI processing");
-assert(worker.includes("rawBody.length > 10000") && worker.includes("status: 413") === false, "Worker must cap oversized request bodies before JSON parsing");
+assert(worker.includes("rawBody.length > 10000") && worker.includes("This request is too large") && worker.includes("}, 413, allowedOrigin)"), "Worker must cap oversized request bodies before JSON parsing");
 
 assert(js.includes('busJourney: {') && js.includes('groceryTrip: {') && js.includes('englishHabit: {') && js.includes('helpfulCustomer: {'), "Story library must include travel, shopping, daily learning and workplace stories");
 assert(html.includes('<option value="englishHabit">A Small Daily Habit</option>'), "New stories must be selectable in the story picker");
