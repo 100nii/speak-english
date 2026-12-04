@@ -1,5 +1,5 @@
-const CACHE_NAME = "100ni-shell-v6";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html"];
+const CACHE_NAME = "100ni-shell-v7";
+const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./sitemap.xml", "./robots.txt"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
