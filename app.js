@@ -1195,7 +1195,7 @@ function validateProgressBackup(backup) {
     throw new Error("This is not a supported 100NI backup file.");
   }
   const entries = Object.entries(backup.progress);
-  if (!entries.length || entries.some(([key]) => !progressStorageKeys.includes(key))) {
+  if (entries.some(([key]) => !progressStorageKeys.includes(key))) {
     throw new Error("The backup does not contain recognised 100NI learning data.");
   }
   const dateIsValid = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
