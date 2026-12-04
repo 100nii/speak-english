@@ -372,3 +372,6 @@ assert(html.includes('id="aboutInfo"') && html.includes('id="contactInfo"') && h
 assert(css.includes('overflow-x:hidden') && css.includes('flex:1 1 25%') && css.includes('min-width:0;padding:3px 0'), "Mobile navigation and layout must fit the viewport without horizontal overflow");
 assert(css.includes('.checkpoint-options button.answer-correct') && css.includes('background:#e9f8ef') && css.includes('color:#145b3d'), "All quiz variants must share readable green correct-answer styling");
 assert(js.includes('$("#storyLines").querySelectorAll(".story-line-actions button:first-child")'), "Reveal-all must update each story meaning button label");
+
+assert(js.includes('typeof SpeechSynthesisUtterance === "undefined"') && js.includes('Transcript fallback'), "Speech feature detection must safely fall back when browser speech APIs are incomplete");
+assert(js.includes('This can take up to 20 seconds.'), "Translator must show a clear waiting expectation");
