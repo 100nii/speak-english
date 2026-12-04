@@ -52,7 +52,28 @@
         <div class="floating-tag tag-bottom">English + हिंदी</div>
       </div>
     </section>
-    <section class="home-dashboard section">
+    <section class="section section-explorer" aria-labelledby="exploreTitle">
+      <div class="section-heading"><div><p class="eyebrow">YOUR LEARNING SPACE</p><h2 id="exploreTitle">Explore 100NI</h2></div><p class="section-intro">Choose where you want to spend a few minutes today.</p></div>
+      <div class="main-section-grid">
+        <button class="main-section-card home-feature-card" type="button" data-home-scroll="homeDashboard">
+          <span class="section-art art-home" aria-hidden="true"><svg viewBox="0 0 180 132"><circle cx="133" cy="35" r="25" fill="#D9D0FF"/><path d="M26 62 88 17l63 45v57H26Z" fill="#8B79D5"/><path d="M43 65 88 33l45 32v48H43Z" fill="#F8F5FF"/><rect x="76" y="77" width="26" height="36" rx="5" fill="#5F4AA8"/><rect x="52" y="70" width="16" height="18" rx="4" fill="#B6A9F0"/><rect x="111" y="70" width="16" height="18" rx="4" fill="#B6A9F0"/><path d="M17 120h145" stroke="#5F4AA8" stroke-width="5" stroke-linecap="round"/><path d="M20 30h29M34 16v28" stroke="#E6A95D" stroke-width="5" stroke-linecap="round"/></svg></span>
+          <span class="main-card-copy"><small>YOUR SPACE</small><b>Home</b><span>Daily goals, learning progress and your next step.</span><strong>Open dashboard <i>→</i></strong></span>
+        </button>
+        <button class="main-section-card learn-feature-card" type="button" data-home-tab="learn">
+          <span class="section-art art-learn" aria-hidden="true"><svg viewBox="0 0 180 132"><path d="M22 36q34-15 68 3v76q-34-18-68-3Z" fill="#4F9BCB"/><path d="M90 39q34-18 68-3v76q-34-15-68 3Z" fill="#78B7DE"/><path d="M90 39v76" stroke="#E9F7FF" stroke-width="4"/><path d="M37 52q18-6 36 1M37 66q18-6 36 1M37 80q18-6 36 1M107 52q18-6 36 1M107 66q18-6 36 1M107 80q18-6 36 1" stroke="#E9F7FF" stroke-width="3" stroke-linecap="round"/><circle cx="142" cy="23" r="13" fill="#F3C66D"/><path d="m139 23 3 3 6-7" stroke="#795B25" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></span>
+          <span class="main-card-copy"><small>BUILD YOUR SKILLS</small><b>Learn</b><span>Structured lessons, levels and everyday English.</span><strong>Explore lessons <i>→</i></strong></span>
+        </button>
+        <button class="main-section-card practice-feature-card" type="button" data-home-tab="practice">
+          <span class="section-art art-practice" aria-hidden="true"><circle cx="91" cy="63" r="48" fill="#CDEEDC"/><rect x="77" y="22" width="28" height="62" rx="14" fill="#3C9D70"/><rect x="85" y="32" width="12" height="30" rx="6" fill="#EFFFF5"/><path d="M60 62v8a31 31 0 0 0 62 0v-8M91 101v13m-19 0h38" stroke="#287D56" stroke-width="6" stroke-linecap="round" fill="none"/><path d="m25 35 10-8m110 8 10-8M27 94l10 7m106-7 10 7" stroke="#E5A35B" stroke-width="5" stroke-linecap="round"/></svg></span>
+          <span class="main-card-copy"><small>SPEAK WITH CONFIDENCE</small><b>Practice</b><span>Speaking, pronunciation, listening and quizzes.</span><strong>Start practising <i>→</i></strong></span>
+        </button>
+        <button class="main-section-card tools-feature-card" type="button" data-home-tab="tools">
+          <span class="section-art art-tools" aria-hidden="true"><rect x="34" y="43" width="112" height="70" rx="15" fill="#E6A06B"/><path d="M67 43V31q0-9 10-9h26q10 0 10 9v12" stroke="#B86C3E" stroke-width="8" fill="none"/><rect x="51" y="59" width="78" height="38" rx="9" fill="#FFF1E5"/><path d="M65 71h50M65 82h35" stroke="#B86C3E" stroke-width="4" stroke-linecap="round"/><circle cx="135" cy="27" r="18" fill="#F7D28D"/><path d="m127 27 6 6 11-13" stroke="#8B6126" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 22h25M36 10v25" stroke="#D88A55" stroke-width="5" stroke-linecap="round"/></svg></span>
+          <span class="main-card-copy"><small>HELP WHEN YOU NEED IT</small><b>Tools</b><span>AI tutor, translator, grammar and vocabulary tools.</span><strong>Open tools <i>→</i></strong></span>
+        </button>
+      </div>
+    </section>
+    <section class="home-dashboard section" id="homeDashboard">
       <div class="dashboard-heading"><div><p class="eyebrow">YOUR DAILY LEARNING</p><h2>A little English every day adds up.</h2></div><span class="day-chip">Today’s goal · 3 actions</span></div>
       <div class="dashboard-grid">
         <article class="dashboard-card continue-card"><span class="card-icon">📘</span><div><small>CONTINUE LEARNING</small><h3 id="continueTitle">Start with everyday English</h3><p id="continueDescription">Build useful sentences, one step at a time.</p><button class="button button-primary" id="continueLearningButton">Continue learning →</button></div></article>
@@ -83,6 +104,12 @@
     <div class="app-page" data-page="learn">
       <section class="section learn-page" id="learn">
         <div class="section-heading"><div><p class="eyebrow">YOUR LEARNING PATH</p><h2>Learn English step by step</h2></div><p class="section-intro">Choose the level that feels right. You can change it whenever you like.</p></div>
+        <div class="inner-section-grid learn-inner-grid" aria-label="Learn section shortcuts">
+          <button class="inner-section-card" type="button" data-jump="placementPanel"><span class="inner-card-icon">🎯</span><span><b>Find your level</b><small>A short check to choose a starting point</small></span><i>→</i></button>
+          <button class="inner-section-card" type="button" data-jump="courseTitle"><span class="inner-card-icon">📚</span><span><b>Course lessons</b><small>Follow your step-by-step learning path</small></span><i>→</i></button>
+          <button class="inner-section-card" type="button" data-jump="courseList"><span class="inner-card-icon">🌱</span><span><b>Choose a level</b><small>Beginner, Basic or Intermediate</small></span><i>→</i></button>
+          <button class="inner-section-card" type="button" id="askTutorFromLearn"><span class="inner-card-icon">💬</span><span><b>Ask your tutor</b><small>Get help in Hindi, Hinglish or English</small></span><i>→</i></button>
+        </div>
         <div class="placement-invite panel">
           <div><p class="eyebrow">NOT SURE WHERE TO START?</p><h3>Find your English level</h3><p>Answer 6 short questions. We’ll suggest a starting level — you can change it anytime.</p></div>
           <button class="button button-primary" type="button" id="startPlacement">Find my level →</button>
@@ -239,6 +266,16 @@
     </div>
 
     <div class="app-page" data-page="tools">
+    <section class="section tools-hub section-hub">
+      <div class="section-heading"><div><p class="eyebrow">YOUR ENGLISH TOOLKIT</p><h2>What do you need help with?</h2></div><p class="section-intro">Choose one tool at a time. Each space has a clear purpose.</p></div>
+      <div class="inner-section-grid tools-inner-grid">
+        <button class="inner-section-card" type="button" data-jump="translation"><span class="inner-card-icon">🌐</span><span><b>Hindi to English</b><small>Translate the meaning naturally</small></span><i>→</i></button>
+        <button class="inner-section-card" type="button" data-jump="grammarLab"><span class="inner-card-icon">✏️</span><span><b>Grammar lab</b><small>Understand useful sentence patterns</small></span><i>→</i></button>
+        <button class="inner-section-card" type="button" data-jump="vocabularyBook"><span class="inner-card-icon">📖</span><span><b>Vocabulary book</b><small>Save and review your words</small></span><i>→</i></button>
+        <button class="inner-section-card" type="button" data-jump="mistakeNotebook"><span class="inner-card-icon">📝</span><span><b>Mistake notebook</b><small>Keep corrections for later practice</small></span><i>→</i></button>
+        <button class="inner-section-card" type="button" data-jump="installTools"><span class="inner-card-icon">📲</span><span><b>Install 100NI</b><small>Keep your learning space close by</small></span><i>→</i></button>
+      </div>
+    </section>
     <section class="section translation-section" id="translation">
       <div class="section-heading">
         <div><p class="eyebrow">03 / UNDERSTAND & EXPRESS</p><h2>Hindi to English</h2></div>
@@ -279,17 +316,17 @@
         <div class="translation-footer"><p id="translationStatus">Write any sentence and select Translate sentence.</p><span>AI-powered Hindi · Hinglish · English translation</span></div>
       </div>
     </section>
-    <section class="section grammar-lab-section">
+    <section class="section grammar-lab-section" id="grammarLab">
       <div class="section-heading"><div><p class="eyebrow">GRAMMAR LAB</p><h2>Build a better sentence</h2></div><p class="section-intro">Choose a common sentence pattern and learn how it works.</p></div>
       <div class="panel grammar-lab-card"><label class="field-label" for="grammarPattern">Choose a sentence pattern</label><select id="grammarPattern"><option value="present">I work / She works</option><option value="past">I worked / I went</option><option value="future">I will work / I'm going to work</option><option value="question">Where are you? / What do you do?</option></select><div id="grammarExplanation" class="grammar-explanation"><b>Simple present</b><p>Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.</p><p class="hindi-line">रोज़ होने वाले काम या सामान्य सच बताने के लिए।</p></div></div>
     </section>
-    <section class="section install-section">
+    <section class="section install-section" id="installTools">
       <div class="panel install-card">
         <div><p class="eyebrow">LEARN ON THE GO</p><h2>Use 100NI like an app</h2><p>Add 100NI to your home screen for quick access. Your downloaded lesson shell and saved progress can work offline; AI tutor and translation need internet.</p><p id="installHint" class="install-hint">On Android Chrome, open the browser menu and choose “Add to Home screen”. On iPhone Safari, use Share → Add to Home Screen.</p></div>
         <button id="installAppButton" class="button button-primary" type="button" hidden>Install 100NI</button>
       </div>
     </section>
-    <section class="section vocabulary-section">
+    <section class="section vocabulary-section" id="vocabularyBook">
       <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL WORD BOOK</p><h2>Vocabulary book</h2></div><p class="section-intro">Save useful words and review them whenever you want. Your list stays on this device.</p></div>
       <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div><div class="vocab-review-tools"><button class="button button-primary" id="startVocabReview" type="button" disabled>Review saved words</button></div>
       <div id="vocabReview" class="vocab-review" hidden>
@@ -307,10 +344,10 @@
     </div>
     <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="bottom-nav-item active" data-tab="home" aria-pressed="true"><span>⌂</span><small>Home</small></button>
-    <button class="bottom-nav-item" data-tab="learn" aria-pressed="false"><span>▤</span><small>Learn</small></button>
-    <button class="bottom-nav-item" data-tab="practice" aria-pressed="false"><span>◉</span><small>Practice</small></button>
-    <button class="bottom-nav-item" data-tab="tools" aria-pressed="false"><span>✧</span><small>Tools</small></button>
+    <button class="bottom-nav-item active" data-tab="home" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><small>Home</small></button>
+    <button class="bottom-nav-item" data-tab="learn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5Zm0 0V21.5M8 7h8M8 11h8"/></svg><small>Learn</small></button>
+    <button class="bottom-nav-item" data-tab="practice" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/></svg><small>Practice</small></button>
+    <button class="bottom-nav-item" data-tab="tools" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3Z"/></svg><small>Tools</small></button>
   </nav>
   </main>
 </body>
