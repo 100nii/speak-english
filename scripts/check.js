@@ -264,4 +264,8 @@ assert(css.includes(".main-section-card{grid-template-columns:58px minmax(0,1fr)
 assert(css.includes(".app-page [id]{scroll-margin-top:92px}"), "Section destinations must clear the sticky header");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v2"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v3"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
+assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
+assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
+assert(serviceWorker.includes('request.mode === "navigate"') && serviceWorker.includes('caches.match("./offline.html")'), "Offline navigation must retain a usable fallback page");
