@@ -100,11 +100,69 @@ if (SpeechRecognition) {
     speechStatus.textContent = "Speak clearly in English. Listening now…";
   };
   recognition.onresult = (event) => {
+    const target = practiceText.value.trim();
     const heard = event.results[0][0].transcript;
-    $("#targetText").textContent = practiceText.value.trim() || "No target sentence was entered.";
+    $("#targetText").textContent = target || "No target sentence was entered.";
     $("#transcriptText").textContent = heard;
     $("#transcriptBox").hidden = false;
-    speechStatus.textContent = "Practice complete. Compare what you said with the sentence above. This demo does not assign an accuracy score.";
+
+    // Compare recognised words with the practice sentence. This is a text
+    // comparison only; browser speech recognition cannot reliably grade sounds,
+    // accent, stress, or pronunciation quality.
+    let feedback = $("#practiceFeedback");
+    if (!feedback) {
+      feedback = document.createElement("div");
+      feedback.id = "practiceFeedback";
+      feedback.className = "practice-feedback";
+      $("#transcriptBox").append(feedback);
+    }
+    feedback.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "YOUR PRACTICE FEEDBACK";
+    feedback.append(heading);
+
+    const cleanWords = (value) => value.toLowerCase().match(/[a-z]+(?:'[a-z]+)?|[0-9]+/g) || [];
+    const expected = cleanWords(target);
+    const actual = cleanWords(heard);
+    const rows = Array(expected.length + 1).fill(null).map(() => Array(actual.length + 1).fill(0));
+    for (let i = expected.length - 1; i >= 0; i--) {
+      for (let j = actual.length - 1; j >= 0; j--) {
+        rows[i][j] = expected[i] === actual[j]
+          ? 1 + rows[i + 1][j + 1]
+          : Math.max(rows[i + 1][j], rows[i][j + 1]);
+      }
+    }
+    const matchedExpected = new Set(), matchedActual = new Set();
+    let i = 0, j = 0;
+    while (i < expected.length && j < actual.length) {
+      if (expected[i] === actual[j]) { matchedExpected.add(i++); matchedActual.add(j++); }
+      else if (rows[i + 1][j] >= rows[i][j + 1]) i++;
+      else j++;
+    }
+    const missing = expected.filter((word, index) => !matchedExpected.has(index));
+    const extra = actual.filter((word, index) => !matchedActual.has(index));
+    const addLine = (label, words, emptyText) => {
+      const line = document.createElement("p");
+      const labelNode = document.createElement("span");
+      labelNode.textContent = label + ": ";
+      line.append(labelNode, document.createTextNode(words.length ? words.join(", ") : emptyText));
+      feedback.append(line);
+    };
+    if (!expected.length) {
+      addLine("Tip", [], "Enter a practice sentence first so we can compare your words.");
+    } else if (!missing.length && !extra.length) {
+      addLine("Word match", [], "Great — the recognised words match your practice sentence.");
+    } else {
+      addLine("Words to practise again", missing, missing.length ? "" : "None");
+      if (extra.length) addLine("Other words recognised", extra, "");
+      const tip = document.createElement("p");
+      tip.textContent = "Try once more, a little slower, and say each word clearly.";
+      feedback.append(tip);
+    }
+    const note = document.createElement("small");
+    note.textContent = "This checks the words the browser recognised, not the exact quality of your pronunciation. A microphone transcript can be wrong even when you said the word correctly.";
+    feedback.append(note);
+    speechStatus.textContent = "Practice complete. Review the word comparison below and try again if you want.";
   };
   recognition.onnomatch = () => { speechStatus.textContent = "We could not recognise those words. Try speaking a little more slowly."; };
   recognition.onerror = (event) => {
