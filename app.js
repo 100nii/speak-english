@@ -294,6 +294,28 @@ function addTutorDetail(parent, labelText, value, className = "") {
   parent.append(label, text);
 }
 
+function renderFollowupQuestions(text, hindiText = "") {
+  if (!text) return;
+  const raw = String(text).trim();
+  const questions = raw.split(/\\n+|(?<=[?])\\s+(?=[A-Z“])/).map(item => item.replace(/^\\s*(?:[-•]|\\d+[.)])\\s*/, "").trim()).filter(Boolean);
+  const follow = addChatMessage("KEEP THE CONVERSATION GOING", "", "guided-followup");
+  if (hindiText) { const hindi = document.createElement("small"); hindi.textContent = hindiText; follow.append(hindi); }
+  const actions = document.createElement("div"); actions.className = "followup-question-list";
+  questions.forEach((question) => {
+    const ask = document.createElement("button");
+    ask.type = "button";
+    ask.className = "followup-question-button";
+    ask.textContent = question;
+    ask.addEventListener("click", () => {
+      const input = $("#chatInput");
+      input.value = question;
+      $("#chatForm").requestSubmit();
+    });
+    actions.append(ask);
+  });
+  follow.append(actions);
+}
+
 $("#chatForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = $("#chatInput"), value = input.value.trim();
@@ -314,7 +336,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
-    if (result.followup) { const follow = addChatMessage("KEEP THE CONVERSATION GOING", result.followup, "guided-followup"); if (result.followupHindi) { const hindi = document.createElement("small"); hindi.textContent = result.followupHindi; follow.append(hindi); } }
+    renderFollowupQuestions(result.followup, result.followupHindi || "");
     tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
     if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
     $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
@@ -369,6 +391,12 @@ function openAppPage(page) {
 }
 tabButtons.forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.go)));
+document.querySelectorAll("[data-home-tab]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.homeTab)));
+document.querySelectorAll("[data-home-scroll]").forEach((button) => button.addEventListener("click", () => {
+  openAppPage("home");
+  const target = document.getElementById(button.dataset.homeScroll);
+  target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}));
 const lastTab = localStorage.getItem("100ni-last-tab");
 if (lastTab && appPages.some((page) => page.dataset.page === lastTab)) openAppPage(lastTab);
 
@@ -876,6 +904,7 @@ function openLessonTutor(question = "") {
   setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
 }
 $("#askTutorFromLesson").addEventListener("click", () => openLessonTutor());
+$("#askTutorFromLearn")?.addEventListener("click", () => openLessonTutor());
 const LessonSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let lessonRecognition = null;
 $("#lessonHelpMic").addEventListener("click", () => {
