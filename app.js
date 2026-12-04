@@ -428,6 +428,11 @@ $("#startPlacement").addEventListener("click",()=>{$("#placementPanel").hidden=f
 $("#closePlacement").addEventListener("click",()=>{$("#placementPanel").hidden=true;});
 $("#usePlacementLevel").addEventListener("click",()=>{selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;$("#courseList").scrollIntoView({behavior:"smooth",block:"start"});});
 
+function updateCourseProgress() {
+  const set = lessonSets[selectedLevel];
+  const completed = set.lessons.filter((lesson,index) => completedLessons.includes(selectedLevel + "-" + index)).length;
+  $("#courseProgress").textContent = completed + " of " + set.lessons.length + " lessons completed";
+}
 function updateContinueLearningCard() {
   const set = lessonSets[selectedLevel];
   const nextIndex = set.lessons.findIndex((lesson,index) => !completedLessons.includes(selectedLevel + "-" + index));
@@ -463,6 +468,7 @@ function renderCourses() {
     row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
   });
   $("#lessonView").hidden = true; $("#courseList").hidden = false;
+  updateCourseProgress();
   updateContinueLearningCard();
 }
 function openLesson(index) {
@@ -560,6 +566,7 @@ function renderDashboardProgress() {
   $("#progressStreak").textContent=String(activity.streak);
   $("#progressWeek").textContent=activity.week+"/7";
   renderActivityHistory();
+  updateCourseProgress();
   updateContinueLearningCard();
 }
 const profileButton = $("#profileButton");
