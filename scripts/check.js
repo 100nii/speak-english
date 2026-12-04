@@ -229,3 +229,5 @@ assert.equal((dailySentenceSection.match(/<li>/g) || []).length, 5, "Home must d
 assert(html.includes('id="startVocabReview"') && html.includes('id="vocabReviewMeaning"'), "Vocabulary book must include a flashcard review mode");
 assert(js.includes("function renderVocabFlashcard()") && js.includes("vocabNeedsPractice++"), "Flashcard review must let learners reveal meanings and mark words for another practice round");
 assert(css.includes(".vocab-flashcard"), "Vocabulary flashcards must be styled responsively");
+
+assert(js.includes('recordLearningActivity("practice", "Story completed: " + story.title)'), "Completing a story must count toward learner activity and daily goals");
