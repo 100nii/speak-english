@@ -151,7 +151,7 @@ assert(js.includes("new Set(learningActivityDays)"), "Streak calculations must u
 const lessonSetSource = js.slice(js.indexOf("const lessonSets ="), js.indexOf("\nlet selectedLevel")).replace("const lessonSets =", "return ");
 const lessonSets = new Function(lessonSetSource)();
 for (const [level, set] of Object.entries(lessonSets)) {
-  assert.equal(set.lessons.length, 6, level + " must contain six lessons");
+  assert.equal(set.lessons.length, 10, level + " must contain ten lessons");
   for (const lesson of set.lessons) {
     assert.equal(lesson.examples.length, 5, lesson.title + " must contain five examples");
     assert.ok(lesson.answer >= 0 && lesson.answer < lesson.options.length, lesson.title + " must have a valid checkpoint answer");
