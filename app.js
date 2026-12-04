@@ -460,6 +460,35 @@ function navigateToTarget(target) {
   return true;
 }
 
+
+const sharePhraseText = "I agree. — मैं सहमत हूँ। | 100NI English practice";
+document.querySelectorAll("[data-copy-phrase]").forEach((button) => button.addEventListener("click", async () => {
+  const status = $("#phraseShareStatus");
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(sharePhraseText);
+    else throw new Error("Clipboard unavailable");
+    status.textContent = "Phrase copied. You can paste it into WhatsApp or Telegram.";
+  } catch {
+    status.textContent = "Copy is unavailable in this browser. Select the phrase above to copy it.";
+  }
+}));
+document.querySelectorAll("[data-share-phrase]").forEach((button) => button.addEventListener("click", async () => {
+  const status = $("#phraseShareStatus");
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "100NI — Today's English phrase", text: sharePhraseText });
+      status.textContent = "Share sheet opened.";
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(sharePhraseText);
+      status.textContent = "Sharing is not available here, so the phrase was copied instead.";
+    } else {
+      status.textContent = "Sharing is not supported in this browser. You can copy the phrase manually.";
+    }
+  } catch (error) {
+    if (error?.name !== "AbortError") status.textContent = "Could not open sharing. Please try copying the phrase.";
+  }
+}));
+
 tabButtons.forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.go)));
 document.querySelectorAll("[data-home-tab]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.homeTab)));
