@@ -144,3 +144,6 @@ assert(js.includes('localStorage.setItem("100ni-translation-style"'), "Selected 
 
 assert(js.includes("const dailyQuizQuestionBank = [") && js.includes("Array.from({length:5}"), "Daily quiz must rotate five questions from a larger question bank");
 assert(js.includes("dailyQuizQuestionBank.length"), "Daily quiz rotation must use the full question bank");
+
+assert(js.includes('100ni-activity-days') && js.includes("learningActivityDays = learningActivityDays.slice(0, 365)"), "Streak dates must be retained separately from the short recent-activity list");
+assert(js.includes("new Set(learningActivityDays)"), "Streak calculations must use unique active dates");
