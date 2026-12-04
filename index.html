@@ -172,8 +172,17 @@
       <div class="panel listening-card"><span class="level-pill">Beginner · Daily conversation</span><h3>A quick chat at work</h3><p class="listening-script" id="listeningScript">Good morning, Ravi. Are you free for a minute? I need your help with today's delivery schedule.</p><div class="listening-actions"><button class="button button-primary" id="listenStory" type="button">▶ Listen to conversation</button><button class="copy-button" id="revealListening" type="button">Show Hindi meaning</button></div><p id="listeningMeaning" class="hindi-line" hidden>सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।</p><div class="listening-question"><b>What does the speaker need?</b><div class="checkpoint-options" id="listeningOptions"><button type="button" data-correct="false">A day off</button><button type="button" data-correct="true">Help with the schedule</button><button type="button" data-correct="false">A new phone</button></div><p id="listeningFeedback" role="status"></p></div></div>
     </section>
     <section class="section quiz-section" id="dailyQuiz">
-      <div class="section-heading"><div><p class="eyebrow">DAILY CHALLENGE</p><h2>Quick English check</h2></div><p class="section-intro">A short question to help you remember what you learned.</p></div>
-      <div class="panel daily-quiz-card"><span class="level-pill">Question 1 of 5 · Grammar</span><h3>Choose the correct sentence.</h3><div class="checkpoint-options" id="dailyQuizOptions"><button type="button" data-correct="false">She go to work every day.</button><button type="button" data-correct="true">She goes to work every day.</button><button type="button" data-correct="false">She going to work every day.</button></div><p id="dailyQuizFeedback" role="status"></p></div>
+      <div class="section-heading"><div><p class="eyebrow">DAILY CHALLENGE</p><h2>5-question English check</h2></div><p class="section-intro">A quick mix of grammar, vocabulary and everyday English. Your score is saved on this device.</p></div>
+      <div class="panel daily-quiz-card">
+        <div class="quiz-progress-row"><span class="level-pill" id="dailyQuizStep">Question 1 of 5 · Grammar</span><span id="dailyQuizScore">Score: 0</span></div>
+        <div class="quiz-progress-track"><span id="dailyQuizProgress"></span></div>
+        <h3 id="dailyQuizQuestion">Choose the correct sentence.</h3>
+        <div class="checkpoint-options quiz-options" id="dailyQuizOptions"></div>
+        <p id="dailyQuizFeedback" role="status"></p>
+        <button class="button button-primary" id="dailyQuizNext" type="button" hidden>Next question →</button>
+        <div id="dailyQuizResult" class="quiz-result" hidden></div>
+        <button class="copy-button" id="dailyQuizRestart" type="button" hidden>Try another round</button>
+      </div>
     </section>
 
     <section class="section stories-section" id="stories">
