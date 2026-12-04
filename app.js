@@ -225,6 +225,16 @@ const scenarios = {
     ["TUTOR", "Hello. I’d like to book an appointment, please.", "नमस्ते। मैं एक अपॉइंटमेंट बुक करना चाहता/चाहती हूँ।"],
     ["YOU", "Would you have anything available on Friday afternoon?", ""],
     ["TUTOR", "Excellent. Remember to confirm the date and time before you finish the call.", "कॉल खत्म करने से पहले तारीख और समय की पुष्टि ज़रूर करें।"]
+  ],
+  travel: [
+    ["TUTOR", "Excuse me. Are you looking for the train station?", "माफ़ कीजिए। क्या आप ट्रेन स्टेशन ढूँढ रहे हैं?"],
+    ["YOU", "Yes, please. Could you tell me how to get there?", ""],
+    ["TUTOR", "Of course. Go straight and turn left at the next street.", "सीधे जाइए और अगली सड़क पर बाएँ मुड़िए।"]
+  ],
+  meeting: [
+    ["TUTOR", "Hi, I don’t think we’ve met. I’m Aisha. What’s your name?", "नमस्ते, शायद हमारी पहले मुलाकात नहीं हुई। मैं आयशा हूँ। आपका नाम क्या है?"],
+    ["YOU", "Nice to meet you. My name is Rahul.", ""],
+    ["TUTOR", "Nice to meet you too. What brings you here today?", "आपसे मिलकर अच्छा लगा। आज आप यहाँ किस काम से आए हैं?"]
   ]
 };
 function renderScenario(key) {
