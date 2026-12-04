@@ -521,6 +521,10 @@ renderCourses();
 
 // Device-only activity history. A day counts only after a real learning action.
 let learningActivity = JSON.parse(localStorage.getItem("100ni-activity") || "[]");
+let learningActivityDays = JSON.parse(localStorage.getItem("100ni-activity-days") || "[]");
+learningActivity.forEach(item => { if (item.date && !learningActivityDays.includes(item.date)) learningActivityDays.push(item.date); });
+learningActivityDays = [...new Set(learningActivityDays)].sort().reverse().slice(0,365);
+localStorage.setItem("100ni-activity-days", JSON.stringify(learningActivityDays));
 function localDateKey(date = new Date()) {
   const year = date.getFullYear(), month = String(date.getMonth()+1).padStart(2,"0"), day = String(date.getDate()).padStart(2,"0");
   return year + "-" + month + "-" + day;
@@ -529,11 +533,12 @@ function recordLearningActivity(type, label) {
   const entry = { date: localDateKey(), type, label, time: new Date().toISOString() };
   learningActivity.unshift(entry);
   learningActivity = learningActivity.slice(0, 120);
+  if (!learningActivityDays.includes(entry.date)) { learningActivityDays.unshift(entry.date); learningActivityDays = learningActivityDays.slice(0, 365); localStorage.setItem("100ni-activity-days", JSON.stringify(learningActivityDays)); }
   localStorage.setItem("100ni-activity", JSON.stringify(learningActivity));
   renderDashboardProgress();
 }
 function getActivityStats() {
-  const dates = [...new Set(learningActivity.map(item => item.date))].sort().reverse();
+  const dates = [...new Set(learningActivityDays)].sort().reverse();
   const today = localDateKey();
   const yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate()-1);
   let streak = 0, cursor = new Date();
