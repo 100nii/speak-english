@@ -217,14 +217,14 @@ assert(css.includes(".install-card"), "Install instructions must be responsive")
 assert(js.includes("function readLocalArray(key)") && js.includes("return Array.isArray(value) ? value : []"), "Corrupted or non-array local progress data must not crash app startup");
 assert(js.includes('readLocalArray("100ni-vocabulary").filter') && js.includes('readLocalArray("100ni-mistakes").filter'), "Saved words and mistakes must be validated before rendering");
 
-assert(html.includes('id="weeklyActivityChart"'), "Home must show a seven-day activity chart");
+assert(html.includes('id="weeklyActivityChart"'), "Tools must show a seven-day activity chart");
 assert(js.includes("function renderWeeklyActivity()") && js.includes("learning actions"), "Weekly activity chart must use real local activity records");
 assert(css.includes(".weekly-activity-chart") && css.includes(".weekly-bar-fill"), "Weekly activity chart must be styled");
 
-assert(html.includes("Today’s goal · 3 actions") && !html.includes("Today’s goal · 10 min"), "Home daily goal label must match the three-action progress tracker");
+assert(html.includes('id="homeGoalTitle">Three small actions') && html.includes('id="dailyGoalText"') && html.includes('id="dailyGoalFill"'), "Home daily goal must expose the three-action progress tracker");
 
 const dailySentenceSection = html.match(/<small>5 DAILY USE SENTENCES<\/small>[\s\S]*?<ul>([\s\S]*?)<\/ul>/)?.[1] || "";
-assert.equal((dailySentenceSection.match(/<li>/g) || []).length, 5, "Home must display all five daily-use sentences promised by its heading");
+assert.equal((dailySentenceSection.match(/<li>/g) || []).length, 5, "Practice must display all five daily-use sentences promised by its heading");
 
 assert(html.includes('id="startVocabReview"') && html.includes('id="vocabReviewMeaning"'), "Vocabulary book must include a flashcard review mode");
 assert(js.includes("function renderVocabFlashcard()") && js.includes("vocabNeedsPractice++"), "Flashcard review must let learners reveal meanings and mark words for another practice round");
