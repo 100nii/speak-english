@@ -313,3 +313,25 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
   .word-day-actions{gap:14px}
   .grammar-example{font-size:12px;line-height:1.6}
 }
+
+
+/* Private progress backup and clearer AI availability feedback */
+.progress-backup-card{padding:22px 24px}
+.backup-copy{display:flex;align-items:flex-start;gap:14px}
+.backup-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#eaf6ff;font-size:22px}
+.backup-copy b{display:block;color:#31546e;font-size:14px}
+.backup-copy p{margin:5px 0;color:#698095;font-size:12px;line-height:1.65}
+.backup-copy small{display:block;color:#879aaa;font-size:10px;line-height:1.6}
+.backup-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.danger-action{color:#a34f58}
+.backup-status{margin:14px 0 0;padding-top:12px;border-top:1px solid #e6eff5;color:#6e879a;font-size:11px;line-height:1.6}
+.backup-status.is-error,.ai-service-status.is-error{color:#a34f58}
+.ai-service-status{margin:0 14px 8px;padding:0;color:#7b91a2;font-size:10px;line-height:1.5}
+.ai-service-status.is-error{color:#a34f58}
+@media(max-width:600px){
+  .progress-backup-card{padding:18px}
+  .backup-actions{display:grid;grid-template-columns:1fr;gap:9px}
+  .backup-actions button{width:100%}
+  .backup-copy{gap:10px}
+  .backup-icon{flex-basis:36px;height:36px}
+}
