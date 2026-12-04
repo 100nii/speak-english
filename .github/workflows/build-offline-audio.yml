@@ -8,6 +8,9 @@ on:
     paths:
       - "scripts/generate-offline-audio.py"
       - ".github/workflows/build-offline-audio.yml"
+  pull_request:
+    branches:
+      - fix/100ni-mobile-audio-quiz-reliability
   workflow_dispatch:
 
 permissions:
@@ -21,7 +24,7 @@ jobs:
       - name: Check out audio branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
           persist-credentials: true
 
       - name: Install local speech tools
@@ -41,5 +44,6 @@ jobs:
             echo "Audio assets are already up to date."
           else
             git commit -m "Generate 100NI offline English audio starter pack"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+            git push origin "HEAD:${BRANCH}"
           fi
