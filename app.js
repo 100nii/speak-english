@@ -956,7 +956,10 @@ function renderStory() {
   story.options.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
     const correct=index===story.answer;$("#storyFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+story.explanation;
     $("#storyFeedback").style.color=correct?"#18845e":"#a45b32";
-    if(correct)[...$("#storyOptions").querySelectorAll("button")].forEach(item=>item.disabled=true);
+    if(correct){
+      [...$("#storyOptions").querySelectorAll("button")].forEach(item=>item.disabled=true);
+      recordLearningActivity("practice", "Story completed: " + story.title);
+    }
   });$("#storyOptions").append(button);});
 }
 $("#storyPicker").addEventListener("change",renderStory);
