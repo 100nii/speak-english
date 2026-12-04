@@ -589,6 +589,9 @@ function renderDashboardProgress() {
   const activity=getActivityStats();
   $("#progressStreak").textContent=String(activity.streak);
   $("#progressWeek").textContent=activity.week+"/7";
+  const todayActions = learningActivity.filter(item => item.date === localDateKey()).length;
+  $("#dailyGoalText").textContent = Math.min(todayActions,3) + "/3 learning actions" + (todayActions >= 3 ? " · Goal reached!" : "");
+  $("#dailyGoalFill").style.width = Math.min(todayActions / 3 * 100,100) + "%";
   renderActivityHistory();
   updateCourseProgress();
   updateContinueLearningCard();
