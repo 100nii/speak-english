@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const source = fs.readFileSync("worker/src/index.js", "utf8").replace("export default {", "module.exports = {");
 const module = { exports: {} };
 const providerCalls = [];
+let failGroq = false;
 const sandbox = {
   module,
   exports: module.exports,
@@ -12,10 +13,14 @@ const sandbox = {
   URL,
   fetch: async (url, options) => {
     providerCalls.push({ url, options });
+    if (url.includes("api.groq.com") && failGroq) return new Response("quota", { status: 429 });
     const task = JSON.parse(options.body).messages[1].content;
     const result = task.startsWith("Translate")
       ? { translation: "I am on my way.", note: "मैं रास्ते में हूँ।", alternative: "I'm coming." }
       : { natural: "I am learning.", hindi: "मैं सीख रहा हूँ।", explanation: "Use am with I.", alternative: "I'm studying.", reply: "Good work!", replyHindi: "बहुत अच्छा!", followup: "What are you learning?", followupHindi: "आप क्या सीख रहे हैं?" };
+    if (url.includes("generativelanguage.googleapis.com")) {
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(result) }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(result) } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
   }
 };
@@ -62,5 +67,13 @@ const makeRequest = (path, method = "GET", body) => new Request("https://worker.
   const translationTask = JSON.parse(providerCalls.at(-1).options.body).messages[1].content;
   assert.ok(translationTask.includes("respectful, professional English"), "Apply the selected translation style");
 
-  console.log("Worker checks passed: CORS, status, malformed/oversized requests, validation, no-provider handling, lesson context and translation style.");
+  failGroq = true;
+  const fallbackEnv = { ...providerEnv, GEMINI_API_KEY: "test-only" };
+  response = await worker.fetch(makeRequest("/api/learning", "POST", { action: "tutor", input: "Hello" }), fallbackEnv);
+  assert.equal(response.status, 200, "Try Gemini after the primary provider fails");
+  const fallbackResult = await response.json();
+  assert.equal(fallbackResult.provider, "Gemini", "Report the fallback provider");
+  assert.equal(fallbackResult.fallbackUsed, true, "Mark when a fallback provider answered");
+
+  console.log("Worker checks passed: CORS, status, malformed/oversized requests, validation, provider limits, lesson context, translation style and Gemini fallback.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
