@@ -20,7 +20,7 @@ jobs:
       - name: Check out audio branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
           persist-credentials: true
 
       - name: Install local speech tools
@@ -40,5 +40,5 @@ jobs:
             echo "Audio assets are already up to date."
           else
             git commit -m "Generate 100NI offline English audio starter pack"
-            git push origin "HEAD:\${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
