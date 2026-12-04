@@ -419,8 +419,16 @@ const lessonSets = {
     ]
   }
 };
+function readLocalArray(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
 let selectedLevel = localStorage.getItem("100ni-level") || "beginner";
-let completedLessons = JSON.parse(localStorage.getItem("100ni-completed-lessons") || "[]");
+let completedLessons = readLocalArray("100ni-completed-lessons").filter(item => typeof item === "string");
 // Short placement check: this is a starting recommendation, not a formal exam.
 const placementQuestions = [
   {q:"Choose the correct greeting.",hint:"किसी से सुबह मिलने पर क्या कहेंगे?",a:["Good morning.","Good night yesterday.","I morning good."],correct:0,level:0,why:"“Good morning” is a common morning greeting."},
@@ -546,8 +554,8 @@ $("#backToLessons").addEventListener("click", renderCourses);
 renderCourses();
 
 // Device-only activity history. A day counts only after a real learning action.
-let learningActivity = JSON.parse(localStorage.getItem("100ni-activity") || "[]");
-let learningActivityDays = JSON.parse(localStorage.getItem("100ni-activity-days") || "[]");
+let learningActivity = readLocalArray("100ni-activity").filter(item => item && typeof item === "object" && typeof item.date === "string" && typeof item.label === "string");
+let learningActivityDays = readLocalArray("100ni-activity-days").filter(date => typeof date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(date));
 learningActivity.forEach(item => { if (item.date && !learningActivityDays.includes(item.date)) learningActivityDays.push(item.date); });
 learningActivityDays = [...new Set(learningActivityDays)].sort().reverse().slice(0,365);
 localStorage.setItem("100ni-activity-days", JSON.stringify(learningActivityDays));
@@ -743,7 +751,7 @@ $("#grammarPattern").addEventListener("change", (event) => {
   const hindi=document.createElement("p"); hindi.className="hindi-line"; hindi.textContent=note[2];
   box.append(title,body,hindi);
 });
-let savedVocabulary = JSON.parse(localStorage.getItem("100ni-vocabulary") || "[]");
+let savedVocabulary = readLocalArray("100ni-vocabulary").filter(item => item && typeof item === "object" && typeof item.word === "string");
 function renderVocabulary() {
   const list=$("#vocabularyList"); list.innerHTML="";
   if(!savedVocabulary.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Your saved words will appear here.";list.append(empty);return;}
@@ -875,7 +883,7 @@ $("#revealAllStory").addEventListener("click",()=>{
 renderStory();
 
 // Learners choose which tutor corrections to keep in their device-only notebook.
-let savedMistakes=JSON.parse(localStorage.getItem("100ni-mistakes")||"[]");
+let savedMistakes=readLocalArray("100ni-mistakes").filter(item => item && typeof item === "object" && typeof item.original === "string" && typeof item.natural === "string");
 function renderMistakes(){
   const list=$("#mistakeList");list.innerHTML="";
   if(!savedMistakes.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Corrections you save from your tutor will appear here.";list.append(empty);return;}
