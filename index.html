@@ -199,7 +199,7 @@
             <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>That sounds natural! You could also say, “Pretty good so far.”</p><small>यह भी कह सकते हैं: अभी तक बहुत अच्छा।</small></div>
           </div>
           <form id="chatForm" class="chat-compose"><input id="chatInput" type="text" placeholder="Reply in English or Hinglish..." maxlength="240" aria-label="Your practice reply"><button type="submit" aria-label="Send reply">Send <span>→</span></button></form>
-          <p class="demo-note">AI tutor: practise freely in Hindi, Hinglish or English. Replies use the configured secure AI service.</p>
+          <p class="demo-note ai-privacy-note">Your message is sent to the configured AI provider to generate a reply. Avoid sharing passwords, financial details or other private information. AI answers can make mistakes, so check important information.</p>
         </div>
       </div>
     </section>
@@ -245,6 +245,7 @@
           <p class="field-hint">Write a complete sentence in Hindi, Hinglish or English. The AI translates the meaning naturally, not just saved phrases.</p>
           <textarea id="hindiInput" rows="4" maxlength="1200" placeholder="Hindi, Hinglish or English mein apna sentence likhein..."></textarea>
           <label class="field-label translation-style-label" for="translationStyle">English style</label><select id="translationStyle" class="translation-style"><option value="natural">Natural everyday English</option><option value="casual">Casual and friendly</option><option value="polite">Polite / office English</option><option value="simple">Short and simple</option></select>
+          <p class="demo-note ai-privacy-note">AI translation sends your text to the configured provider. Avoid entering private or sensitive information.</p>
           <button id="translateButton" class="button button-primary translate-now" type="button">Translate sentence</button>
           <div class="translation-examples">
             <button type="button" data-hindi="मुझे थोड़ी मदद चाहिए।">मुझे थोड़ी मदद चाहिए।</button>
