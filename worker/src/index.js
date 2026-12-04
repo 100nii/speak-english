@@ -67,7 +67,11 @@ export default {
     }
     if (request.method !== "POST" || path !== "/api/learning") return json({ error: "Not found" }, 404, allowedOrigin);
     let body;
-    try { body = await request.json(); } catch { return json({ error: "Please send a valid request." }, 400, allowedOrigin); }
+    let rawBody;
+    try { rawBody = await request.text(); } catch { return json({ error: "Please send a valid request." }, 400, allowedOrigin); }
+    if (rawBody.length > 10000) return json({ error: "This request is too large. Please shorten your message and try again." }, 413, allowedOrigin);
+    try { body = JSON.parse(rawBody); } catch { return json({ error: "Please send a valid request." }, 400, allowedOrigin); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Please send a valid request." }, 400, allowedOrigin);
     const action = body.action, input = typeof body.input === "string" ? body.input.trim() : "";
     if (!["translate", "tutor"].includes(action)) return json({ error: "Unknown learning action." }, 400, allowedOrigin);
     if (!input || input.length > 1200) return json({ error: "Enter text between 1 and 1,200 characters." }, 400, allowedOrigin);
