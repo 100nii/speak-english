@@ -97,5 +97,5 @@ for (const level of ["beginner", "basic", "intermediate"]) {
 assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect listening answers must allow another attempt");
 
 assert(html.includes('id="continueTitle"') && html.includes('id="continueLearningButton"'), "Home must provide a dynamic continue-learning card");
-assert(js.includes("function updateContinueLearningCard") && js.includes("Next in " + " + set.course"), "Continue-learning card must point to the next incomplete lesson");
+assert(js.includes("function updateContinueLearningCard") && js.includes('description.textContent = "Next in " + set.course'), "Continue-learning card must point to the next incomplete lesson");
 assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect lesson answers must allow another attempt");
