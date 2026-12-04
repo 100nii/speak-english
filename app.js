@@ -243,6 +243,7 @@ document.querySelectorAll("[data-scenario]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("selected", b === button));
     tutorHistory.length = 0;
+    activeLessonContext = "";
     renderScenario(button.dataset.scenario);
   });
 });
@@ -250,11 +251,13 @@ $("#tutorReset").addEventListener("click", () => {
   const selected = document.querySelector("[data-scenario].selected");
   const key = selected?.dataset.scenario || "work";
   tutorHistory.length = 0;
+  activeLessonContext = "";
   renderScenario(key);
   $("#chatInput").value = "";
 });
 
 const tutorHistory = [];
+let activeLessonContext = "";
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
 async function callLearningAPI(action, input, extra = {}) {
@@ -290,7 +293,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
   sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
   const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that…", "ai-loading");
   try {
-    const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory });
+    const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
     loading.remove();
     const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
     const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
@@ -711,6 +714,8 @@ renderVocabulary();
 
 function openLessonTutor(question = "") {
   const title=$("#lessonTitle").textContent || "this lesson";
+  const lesson = lessonSets[selectedLevel].lessons.find(item => item.title === title);
+  activeLessonContext = lesson ? JSON.stringify({title:lesson.title,introduction:lesson.intro,examples:lesson.examples,checkpoint:lesson.question}) : "";
   openAppPage("practice");
   $("#chatInput").value=question ? "About my lesson, " + title + ": " + question : "I am learning about " + title + ". Can you explain it in simple Hindi with examples?";
   setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
