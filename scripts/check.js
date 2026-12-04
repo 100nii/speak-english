@@ -76,3 +76,6 @@ assert(js.includes('recordLearningActivity("lesson"') && js.includes('recordLear
 assert(css.includes(".activity-history") && css.includes("@media(max-width:480px)"), "Activity history must be responsive");
 
 assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use in, on and at|Talk about what is happening now|Talk about future plans|Talk about amounts|Use the present perfect|Use if to talk about possibilities|Understand the passive voice)"/g)||[]).length, 9, "Each level must include three additional bilingual lessons");
+
+assert(js.includes("const isNewWord=") && js.includes("if(isNewWord) recordLearningActivity"), "Only newly saved vocabulary should add a learning activity");
+assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
