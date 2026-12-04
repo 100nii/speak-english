@@ -34,6 +34,8 @@ Wrangler prompts for each value. Never paste keys into chat, commit them to GitH
 
 Set config.js apiUrl to the deployed Worker URL plus /api/learning. ALLOWED_ORIGIN is set to https://100nii.github.io. GitHub Pages and the Cloudflare Worker deploy separately: after changing worker/src/index.js, deploy the Worker from the worker directory with `npx wrangler deploy`.
 
+If updating through the Cloudflare dashboard instead of Wrangler, open the existing `100ni-ai` Worker, choose **Edit code**, replace its module code with `worker/src/index.js`, and deploy. Edit the existing Worker rather than creating a new one so its current secrets, variables and AI binding stay attached.
+
 ### Free-tier and privacy notes
 
 - Groq Free has organization-wide request and token limits. Its currently published table lists 30 requests/minute, 1,000 requests/day and 200,000 tokens/day for openai/gpt-oss-120b. Your account's limits may differ.
