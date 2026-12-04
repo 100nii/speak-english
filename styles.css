@@ -102,3 +102,6 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 
 /* Friendly placement check */
 .placement-invite{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:20px 0;padding:22px 24px;background:linear-gradient(110deg,#eff8ff,#fff);border:1px solid #dcecf6}.placement-invite h3{font:800 19px Manrope,sans-serif;margin:5px 0}.placement-invite p:not(.eyebrow){margin:0;color:#6d8395;font-size:13px;line-height:1.55}.placement-panel{margin:16px 0 24px;padding:24px}.placement-top{display:flex;align-items:center;justify-content:space-between}.placement-panel h3{font:800 21px Manrope,sans-serif;margin:20px 0 8px}.placement-hindi{color:#658094}.placement-result{padding:16px;margin:16px 0;border-radius:13px;background:#eff8ff;color:#245879;line-height:1.6;font-weight:700}.placement-next{margin-top:10px}@media(max-width:620px){.placement-invite{display:block}.placement-invite .button{margin-top:15px;width:100%}}
+
+/* More real-life speaking scenarios */
+.scenario-list{max-height:430px;overflow-y:auto;padding-right:4px}.scenario-button{width:100%}
