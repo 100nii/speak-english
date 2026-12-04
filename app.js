@@ -473,3 +473,10 @@ $("#saveVocab").addEventListener("click",()=>{
   $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();
 });
 renderVocabulary();
+
+$("#askTutorFromLesson").addEventListener("click", () => {
+  const title=$("#lessonTitle").textContent || "this lesson";
+  openAppPage("practice");
+  $("#chatInput").value="I'm learning about "+title+". Can you explain it in simple Hindi with examples?";
+  setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
+});
