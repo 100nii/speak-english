@@ -134,3 +134,8 @@ assert.equal(new Set(htmlIds).size, htmlIds.length, "HTML must not contain dupli
 const referencedIds = [...js.matchAll(/\$\("#([^"]+)"\)/g)].map(match => match[1]).filter(id => !id.includes(" ") && !id.includes("[") && id !== "practiceFeedback");
 const missingIds = [...new Set(referencedIds.filter(id => !htmlIds.includes(id)))];
 assert.deepEqual(missingIds, [], "Every static app selector must point to an element in index.html");
+
+assert(html.includes('id="translationStyle"'), "Translator must let learners choose an English style");
+assert(js.includes('callLearningAPI("translate", value, { style })'), "Translator must send the selected style to the AI backend");
+assert(worker.includes("const translationStyle =") && worker.includes("Polite, professional English"), "AI translation must support natural, casual, polite and simple styles");
+assert(css.includes(".translation-style"), "Translator style selector must be styled");
