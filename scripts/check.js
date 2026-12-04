@@ -141,3 +141,6 @@ assert(worker.includes("const translationStyle =") && worker.includes('polite: "
 assert(css.includes(".translation-style"), "Translator style selector must be styled");
 
 assert(js.includes('localStorage.setItem("100ni-translation-style"'), "Selected translation style must persist on the learner device");
+
+assert(js.includes("const dailyQuizQuestionBank = [") && js.includes("Array.from({length:5}"), "Daily quiz must rotate five questions from a larger question bank");
+assert(js.includes("dailyQuizQuestionBank.length"), "Daily quiz rotation must use the full question bank");
