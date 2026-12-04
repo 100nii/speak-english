@@ -231,3 +231,5 @@ assert(js.includes("function renderVocabFlashcard()") && js.includes("vocabNeeds
 assert(css.includes(".vocab-flashcard"), "Vocabulary flashcards must be styled responsively");
 
 assert(js.includes('recordLearningActivity("practice", "Story completed: " + story.title)'), "Completing a story must count toward learner activity and daily goals");
+
+assert(html.includes('id="endVocabReview"') && js.includes('$("#endVocabReview").addEventListener("click"'), "Learners must be able to end a flashcard session before finishing all cards");
