@@ -74,3 +74,5 @@ assert(js.includes('100ni-activity') && js.includes("function recordLearningActi
 assert(js.includes("function getActivityStats") && js.includes("while (dates.includes(localDateKey(cursor)))"), "Streak must count consecutive active local dates honestly");
 assert(js.includes('recordLearningActivity("lesson"') && js.includes('recordLearningActivity("quiz"') && js.includes('recordLearningActivity("word"'), "Learning actions must add activity history");
 assert(css.includes(".activity-history") && css.includes("@media(max-width:480px)"), "Activity history must be responsive");
+
+assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use in, on and at|Talk about what is happening now|Talk about future plans|Talk about amounts|Use the present perfect|Use if to talk about possibilities|Understand the passive voice)"/g)||[]).length, 9, "Each level must include three additional bilingual lessons");
