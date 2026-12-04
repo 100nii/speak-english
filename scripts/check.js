@@ -225,3 +225,7 @@ assert(html.includes("Today’s goal · 3 actions") && !html.includes("Today’s
 
 const dailySentenceSection = html.match(/<small>5 DAILY USE SENTENCES<\/small>[\s\S]*?<ul>([\s\S]*?)<\/ul>/)?.[1] || "";
 assert.equal((dailySentenceSection.match(/<li>/g) || []).length, 5, "Home must display all five daily-use sentences promised by its heading");
+
+assert(html.includes('id="startVocabReview"') && html.includes('id="vocabReviewMeaning"'), "Vocabulary book must include a flashcard review mode");
+assert(js.includes("function renderVocabFlashcard()") && js.includes("vocabNeedsPractice++"), "Flashcard review must let learners reveal meanings and mark words for another practice round");
+assert(css.includes(".vocab-flashcard"), "Vocabulary flashcards must be styled responsively");
