@@ -44,3 +44,9 @@ assert(js.includes("not the exact quality of your pronunciation"), "Speaking fee
 assert(css.includes(".practice-feedback"), "Word-by-word feedback must have a styled feedback panel");
 assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must remain available");
 console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails and responsive layout.");
+
+assert(html.includes('id="stories"'), "Bilingual short stories must be available");
+assert(html.includes('id="mistakeNotebook"'), "Mistake notebook must be available");
+assert(js.includes("storyLibrary"), "Story library must provide selectable bilingual stories");
+assert(js.includes("100ni-mistakes"), "Mistake notebook must persist locally");
+assert(js.includes("Save correction to Mistake Notebook"), "Tutor corrections must be saveable");
