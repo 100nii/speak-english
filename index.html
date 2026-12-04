@@ -17,6 +17,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#home">Skip to main content</a>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="100NI home"><span>100NI</span></a>
     <div class="header-welcome"><span class="status-dot"></span> Your free English learning space</div>
@@ -293,10 +294,10 @@
     </div>
     <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="bottom-nav-item active" data-tab="home"><span>⌂</span><small>Home</small></button>
-    <button class="bottom-nav-item" data-tab="learn"><span>▤</span><small>Learn</small></button>
-    <button class="bottom-nav-item" data-tab="practice"><span>◉</span><small>Practice</small></button>
-    <button class="bottom-nav-item" data-tab="tools"><span>✧</span><small>Tools</small></button>
+    <button class="bottom-nav-item active" data-tab="home" aria-pressed="true"><span>⌂</span><small>Home</small></button>
+    <button class="bottom-nav-item" data-tab="learn" aria-pressed="false"><span>▤</span><small>Learn</small></button>
+    <button class="bottom-nav-item" data-tab="practice" aria-pressed="false"><span>◉</span><small>Practice</small></button>
+    <button class="bottom-nav-item" data-tab="tools" aria-pressed="false"><span>✧</span><small>Tools</small></button>
   </nav>
   </main>
 </body>
