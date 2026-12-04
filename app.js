@@ -818,6 +818,7 @@ function renderVocabFlashcard() {
     $("#vocabReveal").hidden = true;
     $("#vocabAgain").hidden = true;
     $("#vocabKnow").hidden = true;
+    $("#endVocabReview").hidden = true;
     $("#vocabReviewStatus").textContent = vocabNeedsPractice ? vocabNeedsPractice + " word(s) marked to practise again. You can start another round whenever you like." : "Great work — you reviewed every saved word.";
     start.disabled = false;
     start.textContent = "Review saved words again";
@@ -833,6 +834,7 @@ function renderVocabFlashcard() {
   $("#vocabReveal").hidden = false;
   $("#vocabAgain").hidden = false;
   $("#vocabKnow").hidden = false;
+  $("#endVocabReview").hidden = false;
   $("#vocabReveal").textContent = "Show Hindi meaning";
   $("#vocabReviewStatus").textContent = "";
 }
@@ -858,6 +860,11 @@ $("#vocabAgain").addEventListener("click", () => {
 $("#vocabKnow").addEventListener("click", () => {
   vocabReviewIndex++;
   renderVocabFlashcard();
+});
+$("#endVocabReview").addEventListener("click", () => {
+  $("#vocabReview").hidden = true;
+  $("#startVocabReview").disabled = savedVocabulary.length === 0;
+  $("#startVocabReview").textContent = "Review saved words";
 });
 
 function openLessonTutor(question = "") {
