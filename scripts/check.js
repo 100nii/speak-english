@@ -118,3 +118,6 @@ for (const title of lessonTitles) {
 assert(html.includes('id="lessonHelpInput"') && html.includes('id="askLessonQuestion"'), "Learners must be able to ask a question from inside a lesson");
 assert(js.includes("function openLessonTutor(question = \"\"") && js.includes('"About my lesson, "'), "Lesson questions must carry the current lesson context into the tutor");
 assert(css.includes(".lesson-help-compose"), "Inline lesson tutor question box must be styled responsively");
+
+assert(html.includes('id="lessonHelpMic"') && html.includes('id="lessonHelpLanguage"'), "Lesson tutor must support optional Hindi or English voice questions");
+assert(js.includes("const LessonSpeechRecognition = window.SpeechRecognition") && js.includes("Voice captured."), "Voice questions must use explicit microphone action and let learners review before sending");
