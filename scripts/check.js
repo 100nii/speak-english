@@ -222,3 +222,6 @@ assert(js.includes("function renderWeeklyActivity()") && js.includes("learning a
 assert(css.includes(".weekly-activity-chart") && css.includes(".weekly-bar-fill"), "Weekly activity chart must be styled");
 
 assert(html.includes("Today’s goal · 3 actions") && !html.includes("Today’s goal · 10 min"), "Home daily goal label must match the three-action progress tracker");
+
+const dailySentenceSection = html.match(/<small>5 DAILY USE SENTENCES<\/small>[\s\S]*?<ul>([\s\S]*?)<\/ul>/)?.[1] || "";
+assert.equal((dailySentenceSection.match(/<li>/g) || []).length, 5, "Home must display all five daily-use sentences promised by its heading");
