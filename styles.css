@@ -22,3 +22,9 @@ button:disabled{opacity:.55;cursor:not-allowed}a{color:inherit;text-decoration:n
 
 /* AI-powered practice states */
 .translate-now{margin-top:12px;min-width:190px}.chat-compose button:disabled,.translate-now:disabled{opacity:.6;cursor:wait}.ai-loading p{color:#817895}.ai-error p{color:#9b4354}.ai-error{border-left:3px solid #d98a9a;padding-left:10px}
+
+.practice-feedback{margin-top:14px;padding:12px;border:1px solid #e9e4f3;border-radius:9px;background:#faf9fd;color:#625c72}
+.practice-feedback strong{display:block;margin-bottom:7px;color:#7560ad;font-size:9px;letter-spacing:1px}
+.practice-feedback p{margin:6px 0;font-size:11px;line-height:1.6}
+.practice-feedback p span{font-weight:700;color:#4d4564}
+.practice-feedback small{display:block;margin-top:9px;color:#918b9e;font-size:9px;line-height:1.5}
