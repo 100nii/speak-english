@@ -709,12 +709,20 @@ $("#saveVocab").addEventListener("click",()=>{
 });
 renderVocabulary();
 
-$("#askTutorFromLesson").addEventListener("click", () => {
+function openLessonTutor(question = "") {
   const title=$("#lessonTitle").textContent || "this lesson";
   openAppPage("practice");
-  $("#chatInput").value="I'm learning about "+title+". Can you explain it in simple Hindi with examples?";
+  $("#chatInput").value=question ? "About my lesson, " + title + ": " + question : "I am learning about " + title + ". Can you explain it in simple Hindi with examples?";
   setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
+}
+$("#askTutorFromLesson").addEventListener("click", () => openLessonTutor());
+$("#askLessonQuestion").addEventListener("click", () => {
+  const question=$("#lessonHelpInput").value.trim();
+  if(!question){$("#lessonHelpStatus").textContent="Type your question first, in Hindi, Hinglish or English.";$("#lessonHelpInput").focus();return;}
+  $("#lessonHelpStatus").textContent="Opening your tutor with this lesson context…";
+  openLessonTutor(question);
 });
+$("#lessonHelpInput").addEventListener("keydown", event => { if(event.key==="Enter") $("#askLessonQuestion").click(); });
 
 
 // Short bilingual stories: meanings are revealed only when the learner asks.
