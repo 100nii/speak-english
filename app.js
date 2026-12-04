@@ -210,6 +210,21 @@ const scenarios = {
     ["TUTOR", "Hey! What did you do over the weekend?", "आपने सप्ताहांत में क्या किया?"],
     ["YOU", "I relaxed at home and spent time with my family.", ""],
     ["TUTOR", "Lovely. That is a clear and natural way to describe your weekend.", "बहुत अच्छा! आपने अपने सप्ताहांत के बारे में साफ़ और स्वाभाविक तरीके से बताया।"]
+  ],
+  interview: [
+    ["TUTOR", "Thanks for coming in. Could you tell me a little about yourself?", "आने के लिए धन्यवाद। क्या आप अपने बारे में कुछ बता सकते हैं?"],
+    ["YOU", "I am a reliable person and I enjoy learning new skills.", ""],
+    ["TUTOR", "Good start. You can make it stronger by adding one example from your experience.", "अच्छी शुरुआत। अपने अनुभव का एक उदाहरण जोड़कर इसे और प्रभावी बना सकते हैं।"]
+  ],
+  phone: [
+    ["TUTOR", "Good afternoon. How may I help you?", "नमस्कार। मैं आपकी कैसे मदद कर सकता हूँ?"],
+    ["YOU", "I’m calling to ask about your opening hours.", ""],
+    ["TUTOR", "That is polite and clear. You could also ask, “What time do you close today?”", "आप पूछ सकते हैं: आज आप कितने बजे बंद करते हैं?"]
+  ],
+  appointment: [
+    ["TUTOR", "Hello. I’d like to book an appointment, please.", "नमस्ते। मैं एक अपॉइंटमेंट बुक करना चाहता/चाहती हूँ।"],
+    ["YOU", "Would you have anything available on Friday afternoon?", ""],
+    ["TUTOR", "Excellent. Remember to confirm the date and time before you finish the call.", "कॉल खत्म करने से पहले तारीख और समय की पुष्टि ज़रूर करें।"]
   ]
 };
 function renderScenario(key) {
