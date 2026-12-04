@@ -1198,7 +1198,7 @@ function validateProgressBackup(backup) {
   if (!entries.length || entries.some(([key]) => !progressStorageKeys.includes(key))) {
     throw new Error("The backup does not contain recognised 100NI learning data.");
   }
-  const dateIsValid = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+  const dateIsValid = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
   for (const [key, raw] of entries) {
     if (typeof raw !== "string") throw new Error("The backup contains invalid data.");
     let value;
@@ -1213,7 +1213,7 @@ function validateProgressBackup(backup) {
     if (key === "100ni-activity" && !value.every(item => item && dateIsValid(item.date) && typeof item.type === "string" && typeof item.label === "string")) throw new Error("The activity history in this backup is invalid.");
     if (key === "100ni-vocabulary" && !value.every(item => item && typeof item.word === "string" && typeof item.meaning === "string")) throw new Error("The vocabulary list in this backup is invalid.");
     if (key === "100ni-mistakes" && !value.every(item => item && typeof item.original === "string" && typeof item.natural === "string")) throw new Error("The correction notebook in this backup is invalid.");
-    if (key === "100ni-completed-lessons" && !value.every(item => typeof item === "string" && /^(beginner|basic|intermediate)-\\d+$/.test(item))) throw new Error("The completed lesson list in this backup is invalid.");
+    if (key === "100ni-completed-lessons" && !value.every(item => typeof item === "string" && /^(beginner|basic|intermediate)-\d+$/.test(item))) throw new Error("The completed lesson list in this backup is invalid.");
     if (key === "100ni-placement-result" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("The placement result in this backup is invalid.");
   }
   return Object.fromEntries(entries);
@@ -1274,7 +1274,7 @@ async function checkAIServiceStatus() {
   if (!AI_API_URL) { status.textContent = "AI tutor is not connected. Lessons and practice still work."; return; }
   try {
     const endpoint = new URL(AI_API_URL);
-    endpoint.pathname = endpoint.pathname.replace(/\\/api\\/learning\\/?$/, "/api/status");
+    endpoint.pathname = endpoint.pathname.endsWith("/api/learning") ? endpoint.pathname.slice(0, -"/api/learning".length) + "/api/status" : endpoint.pathname + "/status";
     const response = await fetch(endpoint.toString(), {method:"GET",cache:"no-store"});
     if (!response.ok) throw new Error("status unavailable");
     const data = await response.json();
