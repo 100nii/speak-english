@@ -1009,7 +1009,18 @@ $("#dailyQuizNext").addEventListener("click",()=>{
   $("#dailyQuizNext").hidden=true;
   $("#dailyQuizResult").hidden=false;
   $("#dailyQuizResult").textContent="You scored "+dailyQuizScore+" out of "+dailyQuizQuestions.length+". "+(dailyQuizScore===5?"Excellent work!":dailyQuizScore>=3?"Good effort — review the explanations and try again.":"Keep practising. Every attempt helps you improve.");
+  $("#dailyQuizShare").hidden=false;
   $("#dailyQuizRestart").hidden=false;
+});
+$("#dailyQuizShare").addEventListener("click", async () => {
+  const text = "I scored " + dailyQuizScore + "/" + dailyQuizQuestions.length + " in the 100NI English challenge. Practise English with me: " + window.location.origin + window.location.pathname;
+  try {
+    if (navigator.share) { await navigator.share({title:"My 100NI English challenge score",text}); $("#dailyQuizShareStatus").textContent="Share sheet opened."; }
+    else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); $("#dailyQuizShareStatus").textContent="Score copied. Share it on WhatsApp or Telegram."; }
+    else { $("#dailyQuizShareStatus").textContent=text; }
+  } catch (error) {
+    if (error?.name !== "AbortError") $("#dailyQuizShareStatus").textContent="Sharing is not available here. Your score is " + dailyQuizScore + "/" + dailyQuizQuestions.length + ".";
+  }
 });
 $("#dailyQuizRestart").addEventListener("click",()=>{
   dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;renderDailyQuizQuestion();
