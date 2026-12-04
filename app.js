@@ -16,8 +16,13 @@ function speak(text) {
   // Prefer a natural English voice when the browser offers one. Voice names and
   // availability vary by device; the lower pitch gives the voice a fuller tone.
   const voices = window.speechSynthesis.getVoices();
+  const voiceSelect = $("#speechVoice");
+  const selectedVoice = voiceSelect && voiceSelect.value
+    ? voices.find((voice) => voice.name === voiceSelect.value)
+    : null;
   const englishVoices = voices.filter((voice) => /^en(-|_)/i.test(voice.lang));
-  const preferredVoice = englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
+  const preferredVoice = selectedVoice
+    || englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
     || englishVoices.find((voice) => /^en-US/i.test(voice.lang))
     || englishVoices[0];
   if (preferredVoice) utterance.voice = preferredVoice;
@@ -28,6 +33,44 @@ function speak(text) {
   utterance.onend = () => { speechStatus.textContent = "Your turn — try saying the sentence aloud."; };
   utterance.onerror = () => { speechStatus.textContent = "Could not play audio. Please try again."; };
   window.speechSynthesis.speak(utterance);
+}
+
+const voiceSelect = $("#speechVoice");
+function populateSpeechVoices() {
+  if (!voiceSelect || !("speechSynthesis" in window)) return;
+  const voices = window.speechSynthesis.getVoices().filter((voice) => /^en(-|_)/i.test(voice.lang));
+  const previous = voiceSelect.value;
+  voiceSelect.innerHTML = "";
+  if (!voices.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "System default";
+    voiceSelect.append(option);
+    return;
+  }
+  voices.forEach((voice) => {
+    const option = document.createElement("option");
+    option.value = voice.name;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    voiceSelect.append(option);
+  });
+  const saved = localStorage.getItem("100ni-speech-voice");
+  const preferred = voices.find((voice) => voice.name === previous)
+    || voices.find((voice) => voice.name === saved)
+    || voices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
+    || voices.find((voice) => /^en-US/i.test(voice.lang))
+    || voices[0];
+  if (preferred) voiceSelect.value = preferred.name;
+}
+if ("speechSynthesis" in window) {
+  populateSpeechVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", populateSpeechVoices);
+}
+if (voiceSelect) {
+  voiceSelect.addEventListener("change", () => {
+    localStorage.setItem("100ni-speech-voice", voiceSelect.value);
+    speechStatus.textContent = "Voice selected. Tap Listen to hear it.";
+  });
 }
 
 speakButton.addEventListener("click", () => {
