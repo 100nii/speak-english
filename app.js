@@ -13,6 +13,15 @@ function speak(text) {
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-US";
+  // Prefer a natural English voice when the browser offers one. Voice names and
+  // availability vary by device; the lower pitch gives the voice a fuller tone.
+  const voices = window.speechSynthesis.getVoices();
+  const englishVoices = voices.filter((voice) => /^en(-|_)/i.test(voice.lang));
+  const preferredVoice = englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
+    || englishVoices.find((voice) => /^en-US/i.test(voice.lang))
+    || englishVoices[0];
+  if (preferredVoice) utterance.voice = preferredVoice;
+  utterance.pitch = 0.82;
   const rateControl = $("#speechRate");
   utterance.rate = rateControl ? Number(rateControl.value) : 0.86;
   utterance.onstart = () => { speechStatus.textContent = "Listen carefully to the pronunciation…"; };
