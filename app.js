@@ -585,6 +585,7 @@ function renderListeningTask() {
   const task = listeningLibrary[$("#listeningPicker").value] || listeningLibrary.work;
   $("#listeningTitle").textContent = task.title;
   $("#listeningScript").textContent = task.script;
+  $("#listeningScript").hidden = true;
   $("#listeningMeaning").textContent = task.meaning;
   $("#listeningMeaning").hidden = true;
   $("#revealListening").textContent = "Show Hindi meaning";
@@ -595,6 +596,7 @@ function renderListeningTask() {
     const button = document.createElement("button"); button.type = "button"; button.textContent = option;
     button.dataset.correct = String(index === task.answer);
     button.addEventListener("click", () => {
+      $("#listeningScript").hidden = false;
       if (index === task.answer) {
         $("#listeningFeedback").textContent = "✓ Correct! " + task.explain;
         [...$("#listeningOptions").querySelectorAll("button")].forEach(choice => { choice.disabled = true; if (choice.dataset.correct === "true") choice.classList.add("answer-correct"); });
