@@ -105,3 +105,21 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 
 /* More real-life speaking scenarios */
 .scenario-list{max-height:430px;overflow-y:auto;padding-right:4px}.scenario-button{width:100%}
+
+/* Weekly learning activity and honest device-only streaks */
+.progress-overview{margin-top:18px}
+.progress-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+.activity-overview{margin-top:16px;padding:22px;border:1px solid #e0edf5;background:#fff;box-shadow:0 8px 25px rgba(37,92,127,.045)}
+.activity-heading{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.activity-heading small{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#6e8ba1}
+.activity-heading h3{font:800 18px Manrope,sans-serif;margin:7px 0 4px}
+.activity-heading p{margin:0;color:#8297a8;font-size:11px}
+.activity-icon{font-size:25px;background:#eaf6ff;border-radius:12px;padding:10px}
+.activity-history{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.activity-row{display:flex;align-items:center;gap:10px;padding:11px;border-radius:11px;background:#f5faff;min-width:0}
+.activity-marker{font-size:18px}
+.activity-detail{display:grid;gap:3px;min-width:0}
+.activity-detail b{font-size:11px;overflow-wrap:anywhere}
+.activity-detail small{font-size:10px;color:#8297a8}
+@media(max-width:800px){.progress-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.activity-history{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.progress-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-history{grid-template-columns:1fr}.activity-overview{padding:17px}}
