@@ -44,7 +44,7 @@ If updating through the Cloudflare dashboard instead of Wrangler, open the exist
 - Do not upgrade provider accounts or add paid billing if the project must remain at $0.
 - CORS origin checking is not authentication and cannot prevent scripted abuse. Before a public launch, add abuse controls and monitor provider quotas. This implementation does not promise a fixed number of simultaneous users.
 - Tutor and translation text is sent to whichever configured provider answers. The interface warns learners not to submit sensitive information. Review each provider’s privacy terms before public launch.
-- Core lessons, saved progress, vocabulary, mistakes, placement results and activity history are stored locally in the learner’s browser. No account is required.
+- Core lessons, saved progress, vocabulary, mistakes, placement results and activity history are stored locally in the learner’s browser. The installable web app caches its lesson shell for offline access; AI tutor and translation still need internet. No account is required.
 
 Official quota references:
 - Groq: https://console.groq.com/docs/rate-limits
