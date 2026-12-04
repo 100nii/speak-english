@@ -21,4 +21,4 @@ jobs:
       - name: Run project checks
         run: node scripts/check.js
       - name: Test Worker request handling
-        run: node scripts/worker-check.js
+        run: node scripts/worker-check.cjs
