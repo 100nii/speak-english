@@ -4,7 +4,7 @@ A responsive English-learning website with Hindi and Hinglish support. Tutor and
 
 ## Learning experience
 
-The current first-version course library includes ten bilingual lessons in each of three levels (30 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, quiz scores, saved words and corrections remain on the device. Listening practice includes eight everyday situations: work, store, appointments, travel, phone calls, cafés, neighbours and team meetings.
+The current first-version course library includes ten bilingual lessons in each of three levels (30 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, weekly activity, quiz scores, saved words and corrections remain on the device. The vocabulary book includes flashcard review. Six short stories provide line-by-line Hindi meaning and comprehension checks. Listening practice includes eight everyday situations: work, store, appointments, travel, phone calls, cafés, neighbours and team meetings.
 
 1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading.
 2. AI tutor — accepts Hindi, Roman Hindi/Hinglish and English; corrects complete sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
@@ -44,7 +44,7 @@ If updating through the Cloudflare dashboard instead of Wrangler, open the exist
 - Do not upgrade provider accounts or add paid billing if the project must remain at $0.
 - CORS origin checking is not authentication and cannot prevent scripted abuse. Before a public launch, add abuse controls and monitor provider quotas. This implementation does not promise a fixed number of simultaneous users.
 - Tutor and translation text is sent to whichever configured provider answers. The interface warns learners not to submit sensitive information. Review each provider’s privacy terms before public launch.
-- Core lessons, saved progress, vocabulary, mistakes, placement results and activity history are stored locally in the learner’s browser. The installable web app caches its lesson shell for offline access; AI tutor and translation still need internet. No account is required.
+- Core lessons, saved progress, vocabulary, mistakes, placement results and activity history are stored locally in the learner’s browser. The installable web app caches its lesson shell for offline access; AI tutor and translation still need internet. Learners can install it from the Tools tab or their browser menu. No account is required.
 
 Official quota references:
 - Groq: https://console.groq.com/docs/rate-limits
@@ -64,4 +64,6 @@ Serve the repository over localhost or HTTPS. For local testing, change ALLOWED_
 - config.js — public Worker endpoint only; never store secrets here
 - worker/src/index.js — multi-provider secure AI backend and fallback
 - worker/wrangler.toml — Worker configuration and Cloudflare AI binding
-- scripts/check.js — regression checks
+- scripts/check.js — content, UI, accessibility and regression checks
+- scripts/worker-check.cjs — automated Worker tests for CORS, validation, provider fallback and lesson context
+- sw.js / manifest.webmanifest / offline.html / icon.svg — installable offline web-app shell
