@@ -85,3 +85,11 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 .tutor-nudge{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;margin:22px 0 34px;border:1px solid #d9ebf7;border-radius:15px;background:linear-gradient(110deg,#edf8ff,#fff)}
 .tutor-nudge b{font:800 15px Manrope,sans-serif}.tutor-nudge p{font-size:12px;color:#71879a;margin:4px 0 0}
 @media(max-width:600px){.tutor-nudge{align-items:start;flex-direction:column}}
+
+/* Stories and mistake notebook */
+.story-card,.mistakes-card{padding:clamp(20px,4vw,34px);border:1px solid #e4edf4;border-radius:18px;background:#fff;box-shadow:0 14px 38px rgba(40,89,120,.07)}
+.story-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.story-toolbar .field-label{margin:0}.story-toolbar select{min-width:220px;padding:10px 14px;border:1px solid #dce8f0;border-radius:9px;background:#f8fcff;color:var(--ink)}
+.story-heading{margin:24px 0 18px}.story-heading h3{font-family:Manrope,sans-serif;font-size:24px;margin:12px 0 4px}.story-heading p{color:var(--muted);margin:0}
+.story-lines{display:grid;gap:12px}.story-line{display:flex;gap:14px;padding:16px;border-radius:12px;background:#f7fbfe;border:1px solid #eaf2f7}.story-line-number{font-weight:800;color:#5a9bc2}.story-line-content{flex:1;min-width:0}.story-line-content>p{margin:0 0 8px;font-weight:600}.story-line-content .story-hindi{font-weight:500;color:#477a68;background:#edf8f2;padding:9px 12px;border-radius:8px}.story-line-actions,.story-actions,.mistake-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.story-line-actions .text-action,.mistake-actions .text-action{font-size:12px}.story-actions{margin-top:18px}.story-check{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}.story-check>b{display:block;margin-bottom:12px}
+.mistake-list{display:grid;gap:12px}.mistake-entry{padding:18px;border:1px solid #e7eef3;border-radius:12px;background:#f9fcfe}.mistake-entry small{display:block;color:#7b8994;font-size:10px;font-weight:800;letter-spacing:1px}.mistake-entry p{margin:5px 0 12px}.mistake-entry .mistake-correction{font-weight:700;color:#247a62}.mistake-entry .hindi-line{margin-top:0}.mistake-actions{border-top:1px solid #e7eef3;padding-top:10px}
+.save-mistake{display:block;margin-top:10px}.story-section{scroll-margin-top:90px}
