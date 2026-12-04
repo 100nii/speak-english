@@ -435,6 +435,7 @@ function updateCourseProgress() {
   const set = lessonSets[selectedLevel];
   const completed = set.lessons.filter((lesson,index) => completedLessons.includes(selectedLevel + "-" + index)).length;
   $("#courseProgress").textContent = completed + " of " + set.lessons.length + " lessons completed";
+  $("#courseProgressFill").style.width = (completed / set.lessons.length * 100) + "%";
 }
 function updateContinueLearningCard() {
   const set = lessonSets[selectedLevel];
