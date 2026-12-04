@@ -716,6 +716,34 @@ function openLessonTutor(question = "") {
   setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
 }
 $("#askTutorFromLesson").addEventListener("click", () => openLessonTutor());
+const LessonSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let lessonRecognition = null;
+$("#lessonHelpMic").addEventListener("click", () => {
+  if (!LessonSpeechRecognition) {
+    $("#lessonHelpStatus").textContent = "Voice questions are not supported in this browser. You can type your question instead.";
+    return;
+  }
+  if (lessonRecognition) { try { lessonRecognition.stop(); } catch {} }
+  lessonRecognition = new LessonSpeechRecognition();
+  lessonRecognition.lang = $("#lessonHelpLanguage").value;
+  lessonRecognition.interimResults = false;
+  lessonRecognition.maxAlternatives = 1;
+  const mic = $("#lessonHelpMic");
+  lessonRecognition.onstart = () => { mic.disabled = true; mic.textContent = "Listening…"; $("#lessonHelpStatus").textContent = "Speak your question now. You can review the words before sending."; };
+  lessonRecognition.onresult = event => {
+    const heard = event.results[0][0].transcript;
+    const input = $("#lessonHelpInput");
+    input.value = (input.value.trim() ? input.value.trim() + " " : "") + heard;
+    $("#lessonHelpStatus").textContent = "Voice captured. Review your question, then tap Ask tutor.";
+    input.focus();
+  };
+  lessonRecognition.onerror = event => {
+    const messages = {"not-allowed":"Microphone permission was blocked. Allow microphone access to use voice questions.","no-speech":"No speech was heard. Try again or type your question.","network":"Voice recognition needs an internet connection in this browser.","audio-capture":"No microphone was found."};
+    $("#lessonHelpStatus").textContent = messages[event.error] || "Voice input could not start. Please try again.";
+  };
+  lessonRecognition.onend = () => { mic.disabled = false; mic.textContent = "🎙 Speak"; };
+  try { lessonRecognition.start(); } catch { $("#lessonHelpStatus").textContent = "Please wait a moment, then try the microphone again."; }
+});
 $("#askLessonQuestion").addEventListener("click", () => {
   const question=$("#lessonHelpInput").value.trim();
   if(!question){$("#lessonHelpStatus").textContent="Type your question first, in Hindi, Hinglish or English.";$("#lessonHelpInput").focus();return;}
