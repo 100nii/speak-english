@@ -40,6 +40,7 @@ Set config.js apiUrl to the deployed Worker URL plus /api/learning. ALLOWED_ORIG
 - Do not upgrade provider accounts or add paid billing if the project must remain at $0.
 - CORS origin checking is not authentication and cannot prevent scripted abuse. Before a public launch, add abuse controls and monitor provider quotas. This implementation does not promise a fixed number of simultaneous users.
 - Tutor messages are sent to whichever configured provider answers. Disclose provider processing accurately before public launch.
+- Core lessons, saved progress, vocabulary, mistakes, placement results and activity history are stored locally in the learner’s browser. No account is required.
 
 Official quota references:
 - Groq: https://console.groq.com/docs/rate-limits
@@ -52,9 +53,9 @@ Serve the repository over localhost or HTTPS. For local testing, change ALLOWED_
 
 ## Project files
 
-- index.html — page structure
-- styles.css — responsive white, purple and soft-grey design
-- app.js — browser interactions and AI tutor/translation client
+- index.html — page structure, placement check, daily dashboard and four-tab navigation
+- styles.css — responsive blue-and-white learning-app design
+- app.js — bilingual lessons for three levels, local progress and activity tracking, listening and speaking practice, and AI tutor/translation client
 - language-engine.js — legacy local examples
 - config.js — public Worker endpoint only; never store secrets here
 - worker/src/index.js — multi-provider secure AI backend and fallback
