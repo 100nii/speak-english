@@ -318,3 +318,106 @@ if ("IntersectionObserver" in window) {
   }, { rootMargin: "-35% 0px -55% 0px" });
   ["pronunciation", "tutor", "translation"].forEach((id) => observer.observe(document.getElementById(id)));
 }
+
+
+// Four-tab app navigation. Each tab shows only its own workspace.
+const appPages = [...document.querySelectorAll(".app-page")];
+const tabButtons = [...document.querySelectorAll("[data-tab]")];
+function openAppPage(page) {
+  appPages.forEach((section) => section.classList.toggle("active", section.dataset.page === page));
+  tabButtons.forEach((button) => button.classList.toggle("active", button.dataset.tab === page));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  localStorage.setItem("100ni-last-tab", page);
+}
+tabButtons.forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.go)));
+const lastTab = localStorage.getItem("100ni-last-tab");
+if (lastTab && appPages.some((page) => page.dataset.page === lastTab)) openAppPage(lastTab);
+
+const lessonSets = {
+  beginner: {
+    course: "Everyday English Foundations",
+    lessons: [
+      { title:"Making simple sentences", intro:"English usually follows Subject + Verb + Object. Hindi often puts the verb at the end, so the order may feel different. Start by saying who does something, then the action, then the thing.", examples:[["मैं पानी पीता हूँ।","I drink water.","Subject: I · Verb: drink · Object: water"],["वह क्रिकेट खेलता है।","He plays cricket.","Subject: He · Verb: plays · Object: cricket"],["हम अंग्रेज़ी सीखते हैं।","We learn English.","Subject: We · Verb: learn · Object: English"]], question:"Choose the natural English sentence for “मैं चाय पीता हूँ।”", options:["I tea drink.","I drink tea.","Drink I tea."], answer:1, explain:"Correct! English normally uses Subject + Verb + Object: I + drink + tea." },
+      { title:"Using am, is and are", intro:"Use am with I, is with he/she/it or one person, and are with you/we/they. These forms help describe people, feelings and places.", examples:[["मैं खुश हूँ।","I am happy.","I → am"],["वह घर पर है।","She is at home.","She → is"],["वे तैयार हैं।","They are ready.","They → are"]], question:"Complete: “They ___ busy today.”", options:["am","is","are"], answer:2, explain:"Correct! Use are with they." },
+      { title:"Everyday questions", intro:"Many simple questions begin with what, where, when, why or how. For questions with am/is/are, place the helping verb before the person.", examples:[["आप कहाँ हैं?","Where are you?","Where + are + you"],["वह कौन है?","Who is he?","Who + is + he"],["आप कैसे हैं?","How are you?","How + are + you"]], question:"Choose the correct question: “तुम कहाँ हो?”", options:["Where you are?","Where are you?","Where is you?"], answer:1, explain:"Correct! Put are before you in this question." }
+    ]
+  },
+  basic: {
+    course:"Everyday Conversations",
+    lessons:[
+      {title:"Talk about your daily routine",intro:"Use the simple present for habits and routines. Add -s or -es to the verb with he, she and it.",examples:[["मैं सुबह काम करता हूँ।","I work in the morning.","I work — no -s"],["वह बस से जाती है।","She goes by bus.","She goes — add -es"],["हम रात को पढ़ते हैं।","We study at night.","We study — no -s"]],question:"Choose the correct sentence.",options:["He work every day.","He works every day.","He working every day."],answer:1,explain:"Correct! With he, use works in the simple present."},
+      {title:"Make polite requests",intro:"Use could you, would you and can you to ask for help. Could you often sounds softer and more polite.",examples:[["क्या आप मेरी मदद कर सकते हैं?","Could you help me?","A polite request"],["कृपया धीरे बोलें।","Could you speak slowly, please?","A polite request"],["क्या आप इसे दोहरा सकते हैं?","Could you repeat that?","A polite request"]],question:"Which sounds most polite?",options:["Give me that.","Could you pass me that, please?","Pass that now."],answer:1,explain:"Correct! Could you... please? is a polite request."},
+      {title:"Talk about the past",intro:"Use the past form of a verb for finished actions. Regular verbs often add -ed; some common verbs change completely.",examples:[["मैंने काम किया।","I worked.","work → worked"],["वह घर गया।","He went home.","go → went"],["हमने फिल्म देखी।","We watched a movie.","watch → watched"]],question:"Complete: “Yesterday, I ___ to the store.”",options:["go","went","going"],answer:1,explain:"Correct! Yesterday signals the past, and go becomes went."}
+    ]
+  },
+  intermediate: {
+    course:"Clear & Confident English",
+    lessons:[
+      {title:"Connect ideas naturally",intro:"Use because, although, so and however to connect ideas and make your English flow.",examples:[["बारिश हो रही थी, इसलिए मैं घर पर रहा।","It was raining, so I stayed home.","so shows a result"],["मैं थका था, लेकिन मैंने काम पूरा किया।","Although I was tired, I finished the work.","although shows contrast"],["मैं जल्दी गया क्योंकि मुझे काम था।","I left early because I had work.","because gives a reason"]],question:"Choose the best connector: “I was tired, ___ I went to bed early.”",options:["so","although","because"],answer:0,explain:"Correct! So introduces the result."},
+      {title:"Sound professional at work",intro:"Professional English is clear, respectful and specific. You can soften requests without making them confusing.",examples:[["मैं आपको अपडेट कर दूँगा।","I'll keep you updated.","A clear work update"],["क्या हम इस पर चर्चा कर सकते हैं?","Could we discuss this?","A polite suggestion"],["मुझे थोड़ा और समय चाहिए।","I need a little more time.","A direct, respectful request"]],question:"Choose a professional way to ask for clarification.",options:["What are you saying?","Could you clarify that point, please?","Say it again."],answer:1,explain:"Correct! This is respectful and specific."},
+      {title:"Explain your opinion",intro:"Give your opinion, explain the reason and add an example. This makes your answer easier to follow.",examples:[["मेरे विचार से यह अच्छा विकल्प है।","I think this is a good option.","State your opinion"],["इसका कारण यह है कि यह समय बचाता है।","The reason is that it saves time.","Explain why"],["उदाहरण के लिए, हम जल्दी काम पूरा कर सकते हैं।","For example, we can finish the work sooner.","Give an example"]],question:"Which phrase introduces an example?",options:["For example,","On the other hand,","In conclusion,"],answer:0,explain:"Correct! Use “For example” to introduce an example."}
+    ]
+  }
+};
+let selectedLevel = localStorage.getItem("100ni-level") || "beginner";
+let completedLessons = JSON.parse(localStorage.getItem("100ni-completed-lessons") || "[]");
+function renderCourses() {
+  const set = lessonSets[selectedLevel];
+  $("#courseTitle").textContent = set.course;
+  document.querySelectorAll("[data-level]").forEach((button) => button.classList.toggle("selected", button.dataset.level === selectedLevel));
+  $("#courseList").innerHTML = "";
+  set.lessons.forEach((lesson, index) => {
+    const row = document.createElement("button");
+    row.className = "course-row"; row.type = "button"; row.dataset.lesson = String(index + 1);
+    const number = document.createElement("span"); number.className = "lesson-number"; number.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "✓" : String(index + 1).padStart(2,"0");
+    const detail = document.createElement("span"); const title = document.createElement("b"); title.textContent = lesson.title;
+    const subtitle = document.createElement("small"); subtitle.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "Completed · Review anytime" : "Learn with examples and a quick checkpoint";
+    detail.append(title, subtitle); const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = (6 + index) + " min →";
+    row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
+  });
+  $("#lessonView").hidden = true; $("#courseList").hidden = false;
+}
+function openLesson(index) {
+  const lesson = lessonSets[selectedLevel].lessons[index];
+  $("#lessonEyebrow").textContent = "LESSON " + String(index + 1).padStart(2,"0") + " · " + selectedLevel.toUpperCase();
+  $("#lessonTitle").textContent = lesson.title; $("#lessonIntro").textContent = lesson.intro;
+  $("#lessonExamples").innerHTML = "";
+  lesson.examples.forEach(([hindi, english, tip]) => {
+    const card = document.createElement("div"); card.className = "lesson-example";
+    const hi = document.createElement("small"); hi.textContent = hindi;
+    const en = document.createElement("b"); en.textContent = english;
+    const note = document.createElement("small"); note.textContent = tip;
+    card.append(hi,en,note); $("#lessonExamples").append(card);
+  });
+  $("#checkpointQuestion").textContent = lesson.question; $("#checkpointFeedback").textContent = "";
+  $("#checkpointOptions").innerHTML = "";
+  lesson.options.forEach((option, optionIndex) => {
+    const button = document.createElement("button"); button.type = "button"; button.textContent = option;
+    button.addEventListener("click", () => {
+      const correct = optionIndex === lesson.answer;
+      $("#checkpointFeedback").textContent = (correct ? "✓ Well done! " : "Not quite. ") + lesson.explain;
+      $("#checkpointFeedback").style.color = correct ? "#18845e" : "#a45b32";
+      if (correct) {
+        const key = selectedLevel + "-" + index;
+        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); }
+      }
+      [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => item.disabled = true);
+    });
+    $("#checkpointOptions").append(button);
+  });
+  $("#courseList").hidden = true; $("#lessonView").hidden = false;
+  $("#lessonView").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.querySelectorAll("[data-level]").forEach((button) => button.addEventListener("click", () => {
+  selectedLevel = button.dataset.level; localStorage.setItem("100ni-level", selectedLevel); renderCourses();
+}));
+$("#backToLessons").addEventListener("click", renderCourses);
+renderCourses();
+
+const profileButton = $("#profileButton");
+profileButton?.addEventListener("click", () => {
+  const count = completedLessons.length;
+  window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\n\nYour progress is saved on this device.");
+});
+document.querySelectorAll("[data-say]").forEach((button) => button.addEventListener("click", () => speak(button.dataset.say)));
