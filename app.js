@@ -428,6 +428,26 @@ $("#startPlacement").addEventListener("click",()=>{$("#placementPanel").hidden=f
 $("#closePlacement").addEventListener("click",()=>{$("#placementPanel").hidden=true;});
 $("#usePlacementLevel").addEventListener("click",()=>{selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;$("#courseList").scrollIntoView({behavior:"smooth",block:"start"});});
 
+function updateContinueLearningCard() {
+  const set = lessonSets[selectedLevel];
+  const nextIndex = set.lessons.findIndex((lesson,index) => !completedLessons.includes(selectedLevel + "-" + index));
+  const title = $("#continueTitle"), description = $("#continueDescription"), button = $("#continueLearningButton");
+  if (nextIndex < 0) {
+    title.textContent = "You completed this level!";
+    description.textContent = "Explore another level or revisit any lesson to keep improving.";
+    button.textContent = "Explore learning levels →";
+  } else {
+    title.textContent = set.lessons[nextIndex].title;
+    description.textContent = "Next in " + set.course + " · Lesson " + (nextIndex + 1) + " of " + set.lessons.length;
+    button.textContent = "Continue lesson →";
+  }
+  button.onclick = () => {
+    openAppPage("learn");
+    renderCourses();
+    if (nextIndex >= 0) document.querySelectorAll("#courseList .course-row")[nextIndex]?.click();
+    else $("#courseList").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+}
 function renderCourses() {
   const set = lessonSets[selectedLevel];
   $("#courseTitle").textContent = set.course;
@@ -443,6 +463,7 @@ function renderCourses() {
     row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
   });
   $("#lessonView").hidden = true; $("#courseList").hidden = false;
+  updateContinueLearningCard();
 }
 function openLesson(index) {
   const lesson = lessonSets[selectedLevel].lessons[index];
@@ -467,8 +488,10 @@ function openLesson(index) {
       if (correct) {
         const key = selectedLevel + "-" + index;
         if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); recordLearningActivity("lesson", "Completed: " + lesson.title); }
+        [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => { item.disabled = true; if (item === button) item.classList.add("answer-correct"); });
+      } else {
+        button.disabled = true; button.classList.add("answer-wrong");
       }
-      [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => item.disabled = true);
     });
     $("#checkpointOptions").append(button);
   });
@@ -537,6 +560,7 @@ function renderDashboardProgress() {
   $("#progressStreak").textContent=String(activity.streak);
   $("#progressWeek").textContent=activity.week+"/7";
   renderActivityHistory();
+  updateContinueLearningCard();
 }
 const profileButton = $("#profileButton");
 profileButton?.addEventListener("click", () => {
