@@ -291,7 +291,13 @@
     </section>
     <section class="section vocabulary-section">
       <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL WORD BOOK</p><h2>Vocabulary book</h2></div><p class="section-intro">Save useful words and review them whenever you want. Your list stays on this device.</p></div>
-      <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div></div>
+      <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div><div class="vocab-review-tools"><button class="button button-primary" id="startVocabReview" type="button" disabled>Review saved words</button></div>
+      <div id="vocabReview" class="vocab-review" hidden>
+        <div class="vocab-review-heading"><b>FLASHCARD REVIEW</b><span id="vocabReviewCount">Card 1</span></div>
+        <div class="vocab-flashcard"><p id="vocabReviewWord" class="vocab-review-word"></p><p id="vocabReviewMeaning" class="vocab-review-meaning" hidden></p></div>
+        <div class="vocab-review-actions"><button class="copy-button" id="vocabReveal" type="button">Show Hindi meaning</button><button class="copy-button" id="vocabAgain" type="button">Practise again</button><button class="button button-primary" id="vocabKnow" type="button">I know it →</button></div>
+        <p id="vocabReviewStatus" role="status"></p>
+      </div></div>
     </section>
 
     <section class="section mistakes-section" id="mistakeNotebook">
