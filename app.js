@@ -819,6 +819,7 @@ function renderVocabFlashcard() {
     $("#vocabAgain").hidden = true;
     $("#vocabKnow").hidden = true;
     $("#vocabReviewStatus").textContent = vocabNeedsPractice ? vocabNeedsPractice + " word(s) marked to practise again. You can start another round whenever you like." : "Great work — you reviewed every saved word.";
+    start.disabled = false;
     start.textContent = "Review saved words again";
     recordLearningActivity("practice", "Reviewed " + vocabReviewQueue.length + " vocabulary words");
     return;
@@ -841,6 +842,7 @@ $("#startVocabReview").addEventListener("click", () => {
   vocabReviewIndex = 0;
   vocabNeedsPractice = 0;
   $("#startVocabReview").textContent = "Reviewing…";
+  $("#startVocabReview").disabled = true;
   renderVocabFlashcard();
 });
 $("#vocabReveal").addEventListener("click", () => {
