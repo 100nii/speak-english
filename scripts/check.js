@@ -248,3 +248,17 @@ assert(js.includes('document.querySelectorAll("[data-home-tab]")') && js.include
 assert(js.includes("function renderFollowupQuestions") && js.includes('questions.forEach((question)') && js.includes('ask.addEventListener("click"'), "Every AI follow-up question must get its own click handler");
 assert(js.includes('$("#chatForm").requestSubmit()'), "A follow-up question must submit through the normal tutor conversation flow");
 assert(css.includes(".main-section-card") && css.includes(".inner-section-card") && css.includes(".followup-question-button"), "Illustrated cards, inner section cards and follow-up actions must be styled");
+
+
+// Navigation regression checks: every shortcut must resolve to a real target
+// and use the same router so hidden tabs are opened before scrolling.
+const shortcutIds = [...html.matchAll(/data-jump="([^"]+)"/g)].map(match => match[1]);
+const documentIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
+for (const id of shortcutIds) assert(documentIds.has(id), "Section shortcut must resolve to #" + id);
+assert(js.includes("function navigateToTarget(target)"), "All section shortcuts must use the shared navigation router");
+assert(js.includes('target.closest(".app-page")') && js.includes('openAppPage(ownerPage.dataset.page, { scrollTop: false })'), "Shortcuts must activate hidden tabs before scrolling");
+assert(js.includes("requestAnimationFrame(() => requestAnimationFrame(scroll))"), "Target scrolling must wait for the destination tab to render");
+assert(js.includes('document.addEventListener("click"') && js.includes('a[href^="#"]'), "Internal links must open their destination tab before scrolling");
+assert(!js.includes('target?.scrollIntoView({behavior:"smooth",block:"start"})'), "The old conflicting jump handler must not remain");
+assert(css.includes(".main-section-card{grid-template-columns:58px minmax(0,1fr)") && css.includes(".main-section-card{grid-template-columns:46px minmax(0,1fr)"), "Homepage section cards must stay compact on desktop and mobile");
+assert(css.includes(".app-page [id]{scroll-margin-top:92px}"), "Section destinations must clear the sticky header");
