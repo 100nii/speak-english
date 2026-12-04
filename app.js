@@ -437,10 +437,55 @@ $("#revealListening").addEventListener("click", () => {
 document.querySelectorAll("#listeningOptions button").forEach((button) => button.addEventListener("click", () => {
   $("#listeningFeedback").textContent = button.dataset.correct === "true" ? "✓ Correct! The speaker needs help with today's schedule." : "Try again. Listen for the words “I need your help with today's delivery schedule.”";
 }));
-document.querySelectorAll("#dailyQuizOptions button").forEach((button) => button.addEventListener("click", () => {
-  $("#dailyQuizFeedback").textContent = button.dataset.correct === "true" ? "✓ Correct! With he or she, add -s to most simple-present verbs." : "Not quite. With “she”, say “goes”.";
-  [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((item) => item.disabled = true);
-}));
+const dailyQuizQuestions = [
+  { topic:"Grammar", question:"Choose the correct sentence.", options:["She go to work every day.","She goes to work every day.","She going to work every day."], answer:1, explanation:"With he, she or it in the simple present, add -s or -es: she goes." },
+  { topic:"Sentence order", question:"Choose the natural English sentence for “मैं पानी पीता हूँ।”", options:["I water drink.","I drink water.","Drink water I."], answer:1, explanation:"English usually follows Subject + Verb + Object: I + drink + water." },
+  { topic:"Polite English", question:"You need someone to repeat something. What sounds polite?", options:["Say again.","Repeat now.","Could you repeat that, please?"], answer:2, explanation:"Could you… please? is a polite way to make a request." },
+  { topic:"Vocabulary", question:"What does “confident” mean?", options:["आत्मविश्वासी","थका हुआ","भूखा"], answer:0, explanation:"Confident means feeling sure about yourself: आत्मविश्वासी." },
+  { topic:"Past tense", question:"Complete: “Yesterday, we ___ a movie.”", options:["watch","watched","watching"], answer:1, explanation:"Yesterday refers to the past. The past form of watch is watched." }
+];
+let dailyQuizIndex = 0, dailyQuizScore = 0;
+function renderDailyQuizQuestion() {
+  const item=dailyQuizQuestions[dailyQuizIndex];
+  $("#dailyQuizStep").textContent="Question "+(dailyQuizIndex+1)+" of "+dailyQuizQuestions.length+" · "+item.topic;
+  $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+  $("#dailyQuizProgress").style.width=(dailyQuizIndex/dailyQuizQuestions.length*100)+"%";
+  $("#dailyQuizQuestion").textContent=item.question;
+  $("#dailyQuizFeedback").textContent="";
+  $("#dailyQuizNext").hidden=true;
+  $("#dailyQuizOptions").innerHTML="";
+  item.options.forEach((option,index)=>{
+    const button=document.createElement("button");button.type="button";button.textContent=option;
+    button.addEventListener("click",()=>{
+      const correct=index===item.answer;if(correct)dailyQuizScore++;
+      $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+      $("#dailyQuizFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.explanation;
+      $("#dailyQuizFeedback").style.color=correct?"#18845e":"#a45b32";
+      [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice,choiceIndex)=>{choice.disabled=true;if(choiceIndex===item.answer)choice.classList.add("answer-correct");else if(choiceIndex===index)choice.classList.add("answer-wrong");});
+      $("#dailyQuizNext").hidden=false;
+      $("#dailyQuizNext").textContent=dailyQuizIndex===dailyQuizQuestions.length-1?"See my result →":"Next question →";
+    });
+    $("#dailyQuizOptions").append(button);
+  });
+}
+$("#dailyQuizNext").addEventListener("click",()=>{
+  if(dailyQuizIndex<dailyQuizQuestions.length-1){dailyQuizIndex++;renderDailyQuizQuestion();return;}
+  const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
+  localStorage.setItem("100ni-daily-quiz-best",String(best));
+  localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:new Date().toISOString().slice(0,10)}));
+  $("#dailyQuizProgress").style.width="100%";
+  $("#dailyQuizQuestion").textContent="You completed today's challenge!";
+  $("#dailyQuizOptions").innerHTML="";
+  $("#dailyQuizFeedback").textContent="";
+  $("#dailyQuizNext").hidden=true;
+  $("#dailyQuizResult").hidden=false;
+  $("#dailyQuizResult").textContent="You scored "+dailyQuizScore+" out of "+dailyQuizQuestions.length+". "+(dailyQuizScore===5?"Excellent work!":dailyQuizScore>=3?"Good effort — review the explanations and try again.":"Keep practising. Every attempt helps you improve.");
+  $("#dailyQuizRestart").hidden=false;
+});
+$("#dailyQuizRestart").addEventListener("click",()=>{
+  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;renderDailyQuizQuestion();
+});
+renderDailyQuizQuestion();
 const grammarNotes = {
   present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।"],
   past:["Simple past","Use the past form for finished actions. Regular verbs often add -ed; irregular verbs change (go → went).","बीते हुए और पूरे हो चुके कामों के लिए।"],
