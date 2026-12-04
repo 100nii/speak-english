@@ -334,3 +334,15 @@ assert(html.includes('data-level="beginner"') && html.includes('data-level="basi
 assert(js.includes('document.querySelectorAll("[data-copy-phrase]")') && js.includes('navigator.clipboard?.writeText'), "Today's phrase must support copy");
 assert(js.includes('document.querySelectorAll("[data-share-phrase]")') && js.includes('navigator.share'), "Today's phrase must support native sharing when available");
 assert(css.includes(".home-v2") && css.includes(".home-level-option.selected"), "Focused Home and selected level states must be styled responsively");
+
+assert(html.includes('class="home-dashboard section" id="homeDashboard" hidden'), "Legacy progress dashboard must not clutter the focused Home screen");
+assert(html.includes('id="lessonGoalEnglish"') && html.includes('id="lessonGoalHindi"'), "Every lesson must expose a bilingual real-world goal");
+assert(html.includes('id="lessonContrast"') && html.includes('id="lessonIntro"'), "Every lesson must explain the English pattern and Hindi-English contrast");
+assert(html.includes('data-lesson-rate="0.72"') && html.includes('data-lesson-rate="1"'), "Lesson audio must offer slow and normal speed");
+assert(html.includes('id="checkpointOptionsTwo"') && html.includes('id="checkpointOptions"'), "Every lesson must contain two separate quick-check questions");
+assert(html.includes('id="lessonSpeakingText"') && html.includes('id="startLessonSpeaking"'), "Every lesson must finish with an actionable speaking prompt");
+assert(html.includes('id="lessonComplete"') && html.includes('id="nextLessonButton"'), "Lesson completion must offer a clear next-lesson action");
+assert(js.includes('lessonQuizCorrect.every(Boolean)') && js.includes('function completeCurrentLesson'), "A lesson must only complete after both quick-check questions are answered correctly");
+assert(js.includes('new SpeechSynthesisUtterance(english)') && js.includes('utterance.rate = lessonSpeechRate'), "Lesson examples must use browser speech at the selected speed");
+assert(js.includes('document.body.classList.add("lesson-active")') && css.includes(".lesson-active .bottom-nav"), "Active lessons must hide unrelated navigation for distraction-free learning");
+assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
