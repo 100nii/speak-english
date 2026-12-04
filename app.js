@@ -411,7 +411,7 @@ async function translateInput() {
   const value = hindiInput.value.trim();
   if (!value) { $("#englishOutput").textContent = "Your English translation will appear here."; $("#translationStatus").textContent = "Enter a sentence first."; return; }
   const button = $("#translateButton"); button.disabled = true; button.textContent = "Translating…";
-  $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning…";
+  $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning… This can take up to 20 seconds.";
   try {
     const style = $("#translationStyle").value;
     const result = await callLearningAPI("translate", value, { style });
