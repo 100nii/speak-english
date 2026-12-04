@@ -313,6 +313,10 @@ $("#chatForm").addEventListener("submit", async (event) => {
 });
 
 const hindiInput = $("#hindiInput");
+const translationStyleControl = $("#translationStyle");
+const savedTranslationStyle = localStorage.getItem("100ni-translation-style");
+if (savedTranslationStyle && [...translationStyleControl.options].some(option => option.value === savedTranslationStyle)) translationStyleControl.value = savedTranslationStyle;
+translationStyleControl.addEventListener("change", () => localStorage.setItem("100ni-translation-style", translationStyleControl.value));
 async function translateInput() {
   const value = hindiInput.value.trim();
   if (!value) { $("#englishOutput").textContent = "Your English translation will appear here."; $("#translationStatus").textContent = "Enter a sentence first."; return; }
