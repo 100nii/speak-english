@@ -1,36 +1,62 @@
 # 100NI — Speak English
 
-A responsive English-learning website with Hindi and Hinglish support. Tutor and translation features use an AI backend for open-ended sentences rather than fixed phrase matching.
+A responsive English-learning website with Hindi and Hinglish support. Tutor and translation use open-ended AI rather than fixed phrase matching.
 
 ## Learning experience
 
-1. **Pronunciation** — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading.
-2. **AI tutor** — accepts Hindi, Roman Hindi/Hinglish and English; corrects full sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
-3. **AI translation** — translates complete Hindi, Hinglish or English sentences by meaning rather than requiring saved phrase matches.
+1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading.
+2. AI tutor — accepts Hindi, Roman Hindi/Hinglish and English; corrects complete sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
+3. AI translation — translates complete Hindi, Hinglish or English sentences by meaning.
 
-## Required AI backend setup
+## Zero-cost AI setup
 
-GitHub Pages is static hosting and cannot safely store a private API key. The repository includes a Cloudflare Worker at `worker/src/index.js` and deployment settings at `worker/wrangler.toml`.
+The backend supports free-tier providers and best-effort failover. It does not automatically switch to a paid plan.
 
-1. Create a Cloudflare account and install Wrangler.
-2. From the `worker` directory, run `npx wrangler secret put OPENAI_API_KEY` and paste your key into the secret prompt. Never commit the key or put it in `config.js`.
-3. Run `npx wrangler deploy`.
-4. Copy the deployed Worker URL and set `window.NI_CONFIG.apiUrl` in `config.js` to that URL followed by `/api/learning`.
-5. Commit the public endpoint URL to the website branch and wait for GitHub Pages to redeploy.
+Provider order:
+1. Groq — primary, model openai/gpt-oss-120b.
+2. Google Gemini API — fallback, model gemini-3.5-flash-lite.
+3. Cloudflare Workers AI — fallback, model @cf/openai/gpt-oss-20b.
 
-The Worker validates the request, checks the allowed website origin, keeps the API key server-side and sends `store: false` to the OpenAI Responses API. API usage may incur charges; set usage limits in the provider account before public launch. The model can be changed with the `OPENAI_MODEL` Worker variable.
+Free tiers have changing quotas and can temporarily reject requests. The backend tries the next configured provider after a provider error or quota response. If all providers are unavailable, the website shows a retry message. This does not guarantee unlimited capacity or 100 simultaneous users.
+
+### Configure provider keys
+
+GitHub Pages is static hosting and must never contain private API keys. Store keys as Cloudflare Worker secrets:
+
+    cd worker
+    npx wrangler secret put GROQ_API_KEY
+    npx wrangler secret put GEMINI_API_KEY
+    npx wrangler deploy
+
+Wrangler prompts for each value. Never paste keys into chat, commit them to GitHub, or put them in config.js. You can configure only Groq initially and add Gemini later. Cloudflare Workers AI uses the [ai] binding and does not need a separate provider key, but its free allocation is limited.
+
+Set config.js apiUrl to the deployed Worker URL plus /api/learning. ALLOWED_ORIGIN is set to https://100nii.github.io.
+
+### Free-tier and privacy notes
+
+- Groq Free has organization-wide request and token limits. Its currently published table lists 30 requests/minute, 1,000 requests/day and 200,000 tokens/day for openai/gpt-oss-120b. Your account's limits may differ.
+- Gemini free-tier limits vary by model and project. Google's free-tier terms state submitted content may be used to improve its products. Do not send sensitive personal information through the free tier.
+- Cloudflare Workers AI currently includes 10,000 Neurons/day on Workers Free. Usage beyond that requires a paid plan. This project does not enable paid billing automatically.
+- Do not upgrade provider accounts or add paid billing if the project must remain at $0.
+- CORS origin checking is not authentication and cannot prevent scripted abuse. Before a public launch, add abuse controls and monitor provider quotas. This implementation does not promise a fixed number of simultaneous users.
+- Tutor messages are sent to whichever configured provider answers. Disclose provider processing accurately before public launch.
+
+Official quota references:
+- Groq: https://console.groq.com/docs/rate-limits
+- Gemini: https://ai.google.dev/gemini-api/docs/pricing
+- Cloudflare Workers AI: https://developers.cloudflare.com/workers-ai/platform/pricing/
 
 ## Local development
 
-Serve the repository over localhost or HTTPS. To test locally, set the Worker `ALLOWED_ORIGIN` variable to the exact local origin and set `config.js` to the Worker endpoint.
+Serve the repository over localhost or HTTPS. For local testing, change ALLOWED_ORIGIN to the exact local origin and set config.js to the Worker endpoint.
 
 ## Project files
 
-- `index.html` — page structure
-- `styles.css` — responsive white, purple and soft-grey design
-- `app.js` — browser interactions and AI tutor/translation client
-- `language-engine.js` — legacy local examples
-- `config.js` — public Worker endpoint only; never store secrets here
-- `worker/src/index.js` — secure AI backend
-- `worker/wrangler.toml` — Worker deployment configuration
-- `scripts/check.js` — regression checks
+- index.html — page structure
+- styles.css — responsive white, purple and soft-grey design
+- app.js — browser interactions and AI tutor/translation client
+- language-engine.js — legacy local examples
+- config.js — public Worker endpoint only; never store secrets here
+- worker/src/index.js — multi-provider secure AI backend and fallback
+- worker/wrangler.toml — Worker configuration and Cloudflare AI binding
+- scripts/check.js — regression checks
