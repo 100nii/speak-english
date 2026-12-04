@@ -298,7 +298,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     addTutorDetail(card, "HINDI MEANING", result.hindi || "");
     addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
     addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
-    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();renderDashboardProgress();saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
+    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
     if (result.followup) { const follow = addChatMessage("KEEP THE CONVERSATION GOING", result.followup, "guided-followup"); if (result.followupHindi) { const hindi = document.createElement("small"); hindi.textContent = result.followupHindi; follow.append(hindi); } }
@@ -457,7 +457,7 @@ function openLesson(index) {
       $("#checkpointFeedback").style.color = correct ? "#18845e" : "#a45b32";
       if (correct) {
         const key = selectedLevel + "-" + index;
-        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); renderDashboardProgress(); }
+        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); recordLearningActivity("lesson", "Completed: " + lesson.title); }
       }
       [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => item.disabled = true);
     });
@@ -472,6 +472,49 @@ document.querySelectorAll("[data-level]").forEach((button) => button.addEventLis
 $("#backToLessons").addEventListener("click", renderCourses);
 renderCourses();
 
+// Device-only activity history. A day counts only after a real learning action.
+let learningActivity = JSON.parse(localStorage.getItem("100ni-activity") || "[]");
+function localDateKey(date = new Date()) {
+  const year = date.getFullYear(), month = String(date.getMonth()+1).padStart(2,"0"), day = String(date.getDate()).padStart(2,"0");
+  return year + "-" + month + "-" + day;
+}
+function recordLearningActivity(type, label) {
+  const entry = { date: localDateKey(), type, label, time: new Date().toISOString() };
+  learningActivity.unshift(entry);
+  learningActivity = learningActivity.slice(0, 120);
+  localStorage.setItem("100ni-activity", JSON.stringify(learningActivity));
+  renderDashboardProgress();
+}
+function getActivityStats() {
+  const dates = [...new Set(learningActivity.map(item => item.date))].sort().reverse();
+  const today = localDateKey();
+  const yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate()-1);
+  let streak = 0, cursor = new Date();
+  if (!dates.includes(today) && !dates.includes(localDateKey(yesterdayDate))) return {streak:0,week:dates.filter(date => { const diff=(new Date(today+"T12:00:00")-new Date(date+"T12:00:00"))/86400000; return diff>=0&&diff<7; }).length};
+  if (!dates.includes(today)) cursor = yesterdayDate;
+  while (dates.includes(localDateKey(cursor))) { streak++; cursor.setDate(cursor.getDate()-1); }
+  const week = dates.filter(date => { const diff=(new Date(today+"T12:00:00")-new Date(date+"T12:00:00"))/86400000; return diff>=0&&diff<7; }).length;
+  return {streak,week};
+}
+function renderActivityHistory() {
+  const list=$("#activityHistory");
+  if (!list) return;
+  list.innerHTML="";
+  if (!learningActivity.length) {
+    const empty=document.createElement("p"); empty.className="empty-vocab";
+    empty.textContent="Complete a lesson, quiz or practice activity to see your history here.";
+    list.append(empty); return;
+  }
+  learningActivity.slice(0,6).forEach(item => {
+    const row=document.createElement("div"); row.className="activity-row";
+    const marker=document.createElement("span"); marker.className="activity-marker"; marker.textContent=item.type==="lesson"?"📘":item.type==="quiz"?"⚡":item.type==="word"?"🔤":"💬";
+    const detail=document.createElement("span"); detail.className="activity-detail";
+    const label=document.createElement("b"); label.textContent=item.label;
+    const date=document.createElement("small"); date.textContent=item.date;
+    detail.append(label,date); row.append(marker,detail); list.append(row);
+  });
+}
+
 function renderDashboardProgress() {
   const lessons=Array.isArray(completedLessons)?completedLessons.length:0;
   const words=Array.isArray(savedVocabulary)?savedVocabulary.length:0;
@@ -481,6 +524,10 @@ function renderDashboardProgress() {
   $("#progressWords").textContent=String(words);
   $("#progressMistakes").textContent=String(mistakes);
   $("#progressQuiz").textContent=best?best+"/5":"—";
+  const activity=getActivityStats();
+  $("#progressStreak").textContent=String(activity.streak);
+  $("#progressWeek").textContent=activity.week+"/7";
+  renderActivityHistory();
 }
 const profileButton = $("#profileButton");
 profileButton?.addEventListener("click", () => {
@@ -538,8 +585,8 @@ $("#dailyQuizNext").addEventListener("click",()=>{
   if(dailyQuizIndex<dailyQuizQuestions.length-1){dailyQuizIndex++;renderDailyQuizQuestion();return;}
   const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
   localStorage.setItem("100ni-daily-quiz-best",String(best));
-  localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:new Date().toISOString().slice(0,10)}));
-  renderDashboardProgress();
+  localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:localDateKey()}));
+  recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
   $("#dailyQuizProgress").style.width="100%";
   $("#dailyQuizQuestion").textContent="You completed today's challenge!";
   $("#dailyQuizOptions").innerHTML="";
@@ -583,7 +630,7 @@ $("#saveVocab").addEventListener("click",()=>{
   if(!word||!meaning){$("#vocabWord").focus();return;}
   if(!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase())) savedVocabulary.unshift({word,meaning});
   localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
-  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();renderDashboardProgress();
+  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();recordLearningActivity("word", "Saved vocabulary: " + word);
 });
 renderVocabulary();
 
