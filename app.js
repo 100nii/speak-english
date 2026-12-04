@@ -5,37 +5,73 @@ const speechStatus = $("#speechStatus");
 const speakButton = $("#speakButton");
 const recordButton = $("#recordButton");
 
+let activeOfflineAudio = null;
+function stopCurrentSpeech() {
+  if (activeOfflineAudio) {
+    activeOfflineAudio.pause();
+    activeOfflineAudio.currentTime = 0;
+    activeOfflineAudio = null;
+  }
+  if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") window.speechSynthesis.cancel();
+}
 function speak(text, statusTarget = speechStatus, rateOverride = null) {
   const status = statusTarget || speechStatus;
   const transcript = String(text || "").trim();
-  if (status) status.textContent = transcript ? "Preparing audio… English transcript: " + transcript : "No text to read.";
-  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-    if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
+  if (!transcript) { if (status) status.textContent = "No text to read."; return; }
+  if (status) status.textContent = "Preparing audio… English transcript: " + transcript;
+  stopCurrentSpeech();
+
+  const playDeviceVoice = () => {
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(transcript);
+    utterance.lang = "en-US";
+    const voices = window.speechSynthesis.getVoices();
+    const voiceSelect = $("#speechVoice");
+    const selectedVoice = voiceSelect && voiceSelect.value
+      ? voices.find((voice) => voice.name === voiceSelect.value)
+      : null;
+    const englishVoices = voices.filter((voice) => /^en(-|_)/i.test(voice.lang));
+    const preferredVoice = selectedVoice
+      || englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
+      || englishVoices.find((voice) => /^en-US/i.test(voice.lang))
+      || englishVoices[0];
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.pitch = 0.82;
+    const rateControl = $("#speechRate");
+    utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
+    utterance.onstart = () => { if (status) status.textContent = "Playing with your device voice…"; };
+    utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
+    utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const offlineUrl = window.OfflineAudioLibrary?.find(transcript);
+  if (offlineUrl && typeof Audio !== "undefined") {
+    const player = new Audio(offlineUrl);
+    player.preload = "auto";
+    activeOfflineAudio = player;
+    if (status) status.textContent = "Playing preloaded offline audio…";
+    player.addEventListener("ended", () => {
+      if (activeOfflineAudio === player) activeOfflineAudio = null;
+      if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud.";
+    }, { once: true });
+    player.addEventListener("error", () => {
+      if (activeOfflineAudio !== player) return;
+      activeOfflineAudio = null;
+      playDeviceVoice();
+    }, { once: true });
+    const playback = player.play();
+    if (playback && typeof playback.catch === "function") playback.catch(() => {
+      if (activeOfflineAudio !== player) return;
+      activeOfflineAudio = null;
+      playDeviceVoice();
+    });
     return;
   }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  // Prefer a natural English voice when the browser offers one. Voice names and
-  // availability vary by device; the lower pitch gives the voice a fuller tone.
-  const voices = window.speechSynthesis.getVoices();
-  const voiceSelect = $("#speechVoice");
-  const selectedVoice = voiceSelect && voiceSelect.value
-    ? voices.find((voice) => voice.name === voiceSelect.value)
-    : null;
-  const englishVoices = voices.filter((voice) => /^en(-|_)/i.test(voice.lang));
-  const preferredVoice = selectedVoice
-    || englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
-    || englishVoices.find((voice) => /^en-US/i.test(voice.lang))
-    || englishVoices[0];
-  if (preferredVoice) utterance.voice = preferredVoice;
-  utterance.pitch = 0.82;
-  const rateControl = $("#speechRate");
-  utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
-  utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
-  utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
-  utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
-  window.speechSynthesis.speak(utterance);
+  playDeviceVoice();
 }
 
 const voiceSelect = $("#speechVoice");
