@@ -283,6 +283,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     addTutorDetail(card, "HINDI MEANING", result.hindi || "");
     addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
     addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
+    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
     if (result.followup) { const follow = addChatMessage("KEEP THE CONVERSATION GOING", result.followup, "guided-followup"); if (result.followupHindi) { const hindi = document.createElement("small"); hindi.textContent = result.followupHindi; follow.append(hindi); } }
@@ -480,3 +481,84 @@ $("#askTutorFromLesson").addEventListener("click", () => {
   $("#chatInput").value="I'm learning about "+title+". Can you explain it in simple Hindi with examples?";
   setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
 });
+
+
+// Short bilingual stories: meanings are revealed only when the learner asks.
+const storyLibrary = {
+  firstDay: {
+    title:"My First Day at Work", intro:"A simple story about starting a new job.", level:"Beginner · Everyday life",
+    lines:[
+      ["Ravi started a new job on Monday.","रवि ने सोमवार को नई नौकरी शुरू की।"],
+      ["He felt a little nervous, but his manager welcomed him.","वह थोड़ा घबराया हुआ था, लेकिन उसके मैनेजर ने उसका स्वागत किया।"],
+      ["A colleague showed him where everything was.","एक सहकर्मी ने उसे हर चीज़ की जगह दिखाई।"],
+      ["By the end of the day, Ravi felt more confident.","दिन के अंत तक रवि को अधिक आत्मविश्वास महसूस हुआ।"]
+    ],
+    question:"How did Ravi feel by the end of the day?", options:["More confident","Angry with his manager","Ready to go on holiday"], answer:0,
+    explanation:"The last sentence says Ravi felt more confident."
+  },
+  helpfulNeighbour: {
+    title:"A Helpful Neighbour", intro:"A short story about kindness in a neighbourhood.", level:"Beginner · Community",
+    lines:[
+      ["Meena saw her neighbour carrying two heavy bags.","मीना ने अपने पड़ोसी को दो भारी बैग उठाते हुए देखा।"],
+      ["She walked over and asked, “Would you like some help?”","वह पास गई और पूछा, “क्या आपको थोड़ी मदद चाहिए?”"],
+      ["Her neighbour smiled and gave her one bag.","उसके पड़ोसी ने मुस्कुराकर उसे एक बैग दे दिया।"],
+      ["They talked for a few minutes and became friends.","उन्होंने कुछ मिनट बात की और दोस्त बन गए।"]
+    ],
+    question:"What did Meena offer to do?", options:["Carry a bag","Cook dinner","Drive to work"], answer:0,
+    explanation:"Meena offered to help carry the heavy bags."
+  }
+};
+function renderStory() {
+  const story=storyLibrary[$("#storyPicker").value];
+  $("#storyTitle").textContent=story.title; $("#storyIntro").textContent=story.intro; $("#storyLevel").textContent=story.level;
+  $("#storyLines").innerHTML="";
+  story.lines.forEach(([english,hindi],index)=>{
+    const row=document.createElement("article"); row.className="story-line";
+    const number=document.createElement("span"); number.className="story-line-number"; number.textContent=String(index+1).padStart(2,"0");
+    const content=document.createElement("div"); content.className="story-line-content";
+    const sentence=document.createElement("p"); sentence.textContent=english;
+    const meaning=document.createElement("p"); meaning.className="story-hindi"; meaning.textContent=hindi; meaning.hidden=true;
+    const actions=document.createElement("div"); actions.className="story-line-actions";
+    const reveal=document.createElement("button"); reveal.type="button"; reveal.className="text-action"; reveal.textContent="Show Hindi meaning";
+    reveal.addEventListener("click",()=>{meaning.hidden=!meaning.hidden;reveal.textContent=meaning.hidden?"Show Hindi meaning":"Hide Hindi meaning";});
+    const listen=document.createElement("button"); listen.type="button"; listen.className="text-action"; listen.textContent="🔊 Listen";
+    listen.addEventListener("click",()=>speak(english));
+    actions.append(reveal,listen); content.append(sentence,meaning,actions); row.append(number,content); $("#storyLines").append(row);
+  });
+  $("#storyQuestion").textContent=story.question; $("#storyFeedback").textContent=""; $("#storyOptions").innerHTML="";
+  story.options.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
+    const correct=index===story.answer;$("#storyFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+story.explanation;
+    $("#storyFeedback").style.color=correct?"#18845e":"#a45b32";
+    if(correct)[...$("#storyOptions").querySelectorAll("button")].forEach(item=>item.disabled=true);
+  });$("#storyOptions").append(button);});
+}
+$("#storyPicker").addEventListener("change",renderStory);
+$("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" ")));
+$("#revealAllStory").addEventListener("click",()=>{
+  const meanings=[...$("#storyLines").querySelectorAll(".story-hindi")], reveal=meanings.some(item=>item.hidden);
+  meanings.forEach(item=>{item.hidden=!reveal;});
+  $("#revealAllStory").textContent=reveal?"Hide all Hindi meanings":"Reveal all Hindi meanings";
+});
+renderStory();
+
+// Learners choose which tutor corrections to keep in their device-only notebook.
+let savedMistakes=JSON.parse(localStorage.getItem("100ni-mistakes")||"[]");
+function renderMistakes(){
+  const list=$("#mistakeList");list.innerHTML="";
+  if(!savedMistakes.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Corrections you save from your tutor will appear here.";list.append(empty);return;}
+  savedMistakes.forEach((item,index)=>{
+    const card=document.createElement("article");card.className="mistake-entry";
+    const original=document.createElement("small");original.textContent="YOUR ORIGINAL SENTENCE";
+    const before=document.createElement("p");before.textContent=item.original;
+    const corrected=document.createElement("small");corrected.textContent="A NATURAL WAY TO SAY IT";
+    const after=document.createElement("p");after.className="mistake-correction";after.textContent=item.natural;
+    card.append(original,before,corrected,after);
+    if(item.hindi){const meaning=document.createElement("p");meaning.className="hindi-line";meaning.textContent=item.hindi;card.append(meaning);}
+    if(item.explanation){const note=document.createElement("p");note.textContent=item.explanation;card.append(note);}
+    const actions=document.createElement("div");actions.className="mistake-actions";
+    const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";practise.addEventListener("click",()=>speak(item.natural));
+    const remove=document.createElement("button");remove.type="button";remove.className="text-action";remove.textContent="Remove";remove.addEventListener("click",()=>{savedMistakes.splice(index,1);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();});
+    actions.append(practise,remove);card.append(actions);list.append(card);
+  });
+}
+renderMistakes();
