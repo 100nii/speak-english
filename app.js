@@ -359,8 +359,12 @@ const appPages = [...document.querySelectorAll(".app-page")];
 const tabButtons = [...document.querySelectorAll("[data-tab]")];
 function openAppPage(page) {
   appPages.forEach((section) => section.classList.toggle("active", section.dataset.page === page));
-  tabButtons.forEach((button) => button.classList.toggle("active", button.dataset.tab === page));
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  tabButtons.forEach((button) => {
+    const active = button.dataset.tab === page;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   localStorage.setItem("100ni-last-tab", page);
 }
 tabButtons.forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.tab)));
