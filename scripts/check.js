@@ -64,3 +64,6 @@ assert(html.includes('id="startPlacement"') && html.includes('id="placementOptio
 assert(js.includes("placementQuestions") && js.includes("showPlacementResult"), "Placement check must score questions and recommend a level");
 assert(js.includes("100ni-placement-result"), "Placement result must be saved locally");
 assert(css.includes(".placement-invite"), "Placement check must have responsive styling");
+
+assert(html.includes('data-scenario="interview"') && html.includes('data-scenario="phone"') && html.includes('data-scenario="appointment"'), "Speaking practice must include more real-life scenarios");
+assert(js.includes('interview: [') && js.includes('phone: [') && js.includes('appointment: ['), "Each added speaking scenario must have bilingual sample dialogue");
