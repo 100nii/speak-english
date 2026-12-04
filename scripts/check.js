@@ -350,3 +350,5 @@ assert(css.includes(".topic-page") && css.includes(".topic-resource-grid"), "Top
 assert(js.includes('$("#dailyQuizShare").hidden=false') && js.includes('$("#dailyQuizShare").hidden=true'), "Quiz share control must appear after results and reset for a new round");
 
 assert(serviceWorker.includes('./topics/daily-use-english-sentences-in-hindi.html') && serviceWorker.includes('./topics/job-interview-english.html') && serviceWorker.includes('./topics/common-grammar-mistakes.html'), "Shareable topic pages must be precached for offline reading");
+
+assert(js.includes('new URLSearchParams(window.location.search).get("tab")') && js.includes('if (requestedTab && appPages.some'), "Shareable topic-page links must open their intended app tab");
