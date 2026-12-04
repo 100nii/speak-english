@@ -1178,6 +1178,120 @@ function renderMistakes(){
 renderMistakes();
 renderDashboardProgress();
 
+// Local-only learning backup: nothing is uploaded to an account or server.
+const progressStorageKeys = [
+  "100ni-level", "100ni-placement-result", "100ni-completed-lessons",
+  "100ni-activity-days", "100ni-activity", "100ni-daily-quiz-best",
+  "100ni-daily-quiz-last", "100ni-vocabulary", "100ni-mistakes"
+];
+const backupStatus = $("#backupStatus");
+function setBackupStatus(message, isError = false) {
+  backupStatus.textContent = message;
+  backupStatus.classList.toggle("is-error", isError);
+}
+function validateProgressBackup(backup) {
+  if (!backup || backup.format !== "100ni-progress-backup" || backup.version !== 1
+      || !backup.progress || typeof backup.progress !== "object" || Array.isArray(backup.progress)) {
+    throw new Error("This is not a supported 100NI backup file.");
+  }
+  const entries = Object.entries(backup.progress);
+  if (entries.some(([key]) => !progressStorageKeys.includes(key))) {
+    throw new Error("The backup does not contain recognised 100NI learning data.");
+  }
+  const dateIsValid = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  for (const [key, raw] of entries) {
+    if (typeof raw !== "string") throw new Error("The backup contains invalid data.");
+    let value;
+    try { value = JSON.parse(raw); } catch { throw new Error("The backup contains damaged learning data."); }
+    if (["100ni-completed-lessons","100ni-activity-days","100ni-activity","100ni-vocabulary","100ni-mistakes"].includes(key) && !Array.isArray(value)) {
+      throw new Error("A saved learning list in this backup is invalid.");
+    }
+    if (key === "100ni-level" && !["beginner","basic","intermediate"].includes(value)) throw new Error("The saved learning level is invalid.");
+    if (key === "100ni-daily-quiz-best" && (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 5)) throw new Error("The saved quiz score is invalid.");
+    if (key === "100ni-daily-quiz-last" && (!value || !Number.isInteger(value.score) || value.score < 0 || value.score > 5 || value.total !== 5 || !dateIsValid(value.date))) throw new Error("The last quiz result is invalid.");
+    if (key === "100ni-activity-days" && !value.every(dateIsValid)) throw new Error("The activity dates in this backup are invalid.");
+    if (key === "100ni-activity" && !value.every(item => item && dateIsValid(item.date) && typeof item.type === "string" && typeof item.label === "string")) throw new Error("The activity history in this backup is invalid.");
+    if (key === "100ni-vocabulary" && !value.every(item => item && typeof item.word === "string" && typeof item.meaning === "string")) throw new Error("The vocabulary list in this backup is invalid.");
+    if (key === "100ni-mistakes" && !value.every(item => item && typeof item.original === "string" && typeof item.natural === "string")) throw new Error("The correction notebook in this backup is invalid.");
+    if (key === "100ni-completed-lessons" && !value.every(item => typeof item === "string" && /^(beginner|basic|intermediate)-\d+$/.test(item))) throw new Error("The completed lesson list in this backup is invalid.");
+    if (key === "100ni-placement-result" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("The placement result in this backup is invalid.");
+  }
+  return Object.fromEntries(entries);
+}
+$("#exportProgress").addEventListener("click", () => {
+  try {
+    const progress = {};
+    progressStorageKeys.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) progress[key] = value;
+    });
+    const backup = {format:"100ni-progress-backup",version:1,exportedAt:new Date().toISOString(),progress};
+    const blob = new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "100ni-learning-backup-" + localDateKey() + ".json";
+    document.body.append(link); link.click(); link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url),1000);
+    setBackupStatus("Backup downloaded. Keep the JSON file somewhere safe; it is not stored in your 100NI account.");
+  } catch (error) {
+    setBackupStatus("Could not create the backup. Check your browser's storage and download permissions.",true);
+  }
+});
+$("#importProgressButton").addEventListener("click", () => $("#importProgressFile").click());
+$("#importProgressFile").addEventListener("change", async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 1024 * 1024) throw new Error("This backup is larger than 1 MB and cannot be restored.");
+    const backup = JSON.parse(await file.text());
+    const progress = validateProgressBackup(backup);
+    if (!window.confirm("Restore this backup? Your current 100NI learning progress on this device will be replaced.")) return;
+    progressStorageKeys.forEach(key => localStorage.removeItem(key));
+    Object.entries(progress).forEach(([key,value]) => localStorage.setItem(key,value));
+    setBackupStatus("Backup restored. Refreshing your learning space…");
+    window.location.reload();
+  } catch (error) {
+    setBackupStatus(error.message || "Could not read this backup file.",true);
+  } finally {
+    event.target.value = "";
+  }
+});
+$("#resetProgress").addEventListener("click", () => {
+  if (!window.confirm("Reset all learning progress on this device? This removes completed lessons, saved words, corrections, quiz scores and activity history. This cannot be undone unless you have a backup.")) return;
+  try {
+    progressStorageKeys.forEach(key => localStorage.removeItem(key));
+    setBackupStatus("Learning progress reset. Refreshing 100NI…");
+    window.location.reload();
+  } catch (error) {
+    setBackupStatus("The browser could not clear all saved progress. Check your browser storage settings.",true);
+  }
+});
+
+// Explain whether the AI endpoint has a configured provider without exposing secrets.
+async function checkAIServiceStatus() {
+  const status = $("#aiServiceStatus");
+  if (!AI_API_URL) { status.textContent = "AI tutor is not connected. Lessons and practice still work."; return; }
+  try {
+    const endpoint = new URL(AI_API_URL);
+    endpoint.pathname = endpoint.pathname.endsWith("/api/learning") ? endpoint.pathname.slice(0, -"/api/learning".length) + "/api/status" : endpoint.pathname + "/status";
+    const response = await fetch(endpoint.toString(), {method:"GET",cache:"no-store"});
+    if (!response.ok) throw new Error("status unavailable");
+    const data = await response.json();
+    if (Array.isArray(data.configuredProviders) && data.configuredProviders.length) {
+      status.textContent = "AI provider configured · free-tier availability may vary.";
+      status.classList.remove("is-error");
+    } else {
+      status.textContent = "AI tutor is temporarily unavailable because no provider is connected. Other lessons still work.";
+      status.classList.add("is-error");
+    }
+  } catch {
+    status.textContent = navigator.onLine ? "AI service status could not be checked. You can still try the tutor." : "AI tutor needs an internet connection. Your saved lessons still work offline.";
+    status.classList.add("is-error");
+  }
+}
+checkAIServiceStatus();
+
 // Keep the lesson library and device-saved learning tools available offline.
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));

@@ -224,7 +224,7 @@
           </div>
         </div>
         <div class="chat-panel">
-          <div class="chat-header"><div class="tutor-avatar">T</div><div><strong>English practice</strong><small>Sample conversation</small></div><button id="tutorReset" class="reset-chat" type="button">Reset chat</button><span class="chat-status">PRACTICE MODE</span></div>
+          <div class="chat-header"><div class="tutor-avatar">T</div><div><strong>English practice</strong><small>Sample conversation</small></div><button id="tutorReset" class="reset-chat" type="button">Reset chat</button><span class="chat-status">PRACTICE MODE</span><p id="aiServiceStatus" class="ai-service-status" role="status" aria-live="polite">Checking AI service…</p></div>
           <div id="chatMessages" class="chat-messages" aria-live="polite">
             <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>Hi! How is your day going at work?</p><small>नमस्ते! काम पर आपका दिन कैसा जा रहा है?</small></div>
             <div class="message user-message"><span class="message-speaker">YOU</span><p>It’s going well, thank you. How about yours?</p></div>
@@ -274,6 +274,7 @@
         <button class="inner-section-card" type="button" data-jump="vocabularyBook"><span class="inner-card-icon">📖</span><span><b>Vocabulary book</b><small>Save and review your words</small></span><i>→</i></button>
         <button class="inner-section-card" type="button" data-jump="mistakeNotebook"><span class="inner-card-icon">📝</span><span><b>Mistake notebook</b><small>Keep corrections for later practice</small></span><i>→</i></button>
         <button class="inner-section-card" type="button" data-jump="installTools"><span class="inner-card-icon">📲</span><span><b>Install 100NI</b><small>Keep your learning space close by</small></span><i>→</i></button>
+        <button class="inner-section-card" type="button" data-jump="progressBackup"><span class="inner-card-icon">🛡️</span><span><b>Back up progress</b><small>Save or restore your learning data</small></span><i>→</i></button>
       </div>
     </section>
     <section class="section translation-section" id="translation">
@@ -324,6 +325,15 @@
       <div class="panel install-card">
         <div><p class="eyebrow">LEARN ON THE GO</p><h2>Use 100NI like an app</h2><p>Add 100NI to your home screen for quick access. Your downloaded lesson shell and saved progress can work offline; AI tutor and translation need internet.</p><p id="installHint" class="install-hint">On Android Chrome, open the browser menu and choose “Add to Home screen”. On iPhone Safari, use Share → Add to Home Screen.</p></div>
         <button id="installAppButton" class="button button-primary" type="button" hidden>Install 100NI</button>
+      </div>
+    </section>
+    <section class="section data-tools-section" id="progressBackup">
+      <div class="section-heading"><div><p class="eyebrow">YOUR DATA · YOUR CHOICE</p><h2>Back up your learning</h2></div><p class="section-intro">Your lessons and progress stay on this device. Make a private backup so you can keep your words, scores and progress if you change browsers or devices.</p></div>
+      <div class="panel progress-backup-card">
+        <div class="backup-copy"><span class="backup-icon" aria-hidden="true">🛡️</span><div><b>Your learning belongs to you</b><p>Export a copy to your device, or restore a previous 100NI backup. Backup files are not uploaded anywhere.</p><small>Includes completed lessons, saved words, corrections, quiz scores and activity history. Does not include AI chat conversations.</small></div></div>
+        <div class="backup-actions"><button class="button button-primary" id="exportProgress" type="button">↓ Download my backup</button><button class="copy-button" id="importProgressButton" type="button">↑ Restore a backup</button><button class="text-action danger-action" id="resetProgress" type="button">Reset learning progress</button></div>
+        <input id="importProgressFile" type="file" accept="application/json,.json" hidden>
+        <p id="backupStatus" class="backup-status" role="status" aria-live="polite">Your backup stays on your device until you choose to download or share it.</p>
       </div>
     </section>
     <section class="section vocabulary-section" id="vocabularyBook">

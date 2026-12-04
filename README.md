@@ -10,6 +10,9 @@ The current first-version course library includes ten bilingual lessons in each 
 2. AI tutor — accepts Hindi, Roman Hindi/Hinglish and English; corrects complete sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
 3. AI translation — translates complete Hindi, Hinglish or English sentences by meaning.
 
+- **Progress backup:** Learners can download a versioned private JSON backup and restore it on another browser/device. Restore validates the file and asks before replacing local learning data. Reset is explicit and device-local. AI chat history is not included.
+- **AI service status:** The tutor checks the public Worker status endpoint and explains whether a free-tier provider is configured. Provider quota and network availability can still vary.
+
 ## Zero-cost AI setup
 
 The backend supports free-tier providers and best-effort failover. It does not automatically switch to a paid plan.
