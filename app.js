@@ -555,7 +555,7 @@ renderCourses();
 
 // Device-only activity history. A day counts only after a real learning action.
 let learningActivity = readLocalArray("100ni-activity").filter(item => item && typeof item === "object" && typeof item.date === "string" && typeof item.label === "string");
-let learningActivityDays = readLocalArray("100ni-activity-days").filter(date => typeof date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(date));
+let learningActivityDays = readLocalArray("100ni-activity-days").filter(date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date));
 learningActivity.forEach(item => { if (item.date && !learningActivityDays.includes(item.date)) learningActivityDays.push(item.date); });
 learningActivityDays = [...new Set(learningActivityDays)].sort().reverse().slice(0,365);
 localStorage.setItem("100ni-activity-days", JSON.stringify(learningActivityDays));
