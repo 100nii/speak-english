@@ -421,3 +421,55 @@ profileButton?.addEventListener("click", () => {
   window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\n\nYour progress is saved on this device.");
 });
 document.querySelectorAll("[data-say]").forEach((button) => button.addEventListener("click", () => speak(button.dataset.say)));
+
+
+// Listening practice, quick challenge, grammar lab and local vocabulary book.
+document.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => {
+  const target = document.getElementById(button.dataset.jump);
+  target?.scrollIntoView({behavior:"smooth",block:"start"});
+}));
+$("#listenStory").addEventListener("click", () => speak($("#listeningScript").textContent));
+$("#revealListening").addEventListener("click", () => {
+  const meaning = $("#listeningMeaning"); meaning.hidden = !meaning.hidden;
+  $("#revealListening").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
+});
+document.querySelectorAll("#listeningOptions button").forEach((button) => button.addEventListener("click", () => {
+  $("#listeningFeedback").textContent = button.dataset.correct === "true" ? "✓ Correct! The speaker needs help with today's schedule." : "Try again. Listen for the words “I need your help with today's delivery schedule.”";
+}));
+document.querySelectorAll("#dailyQuizOptions button").forEach((button) => button.addEventListener("click", () => {
+  $("#dailyQuizFeedback").textContent = button.dataset.correct === "true" ? "✓ Correct! With he or she, add -s to most simple-present verbs." : "Not quite. With “she”, say “goes”.";
+  [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((item) => item.disabled = true);
+}));
+const grammarNotes = {
+  present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।"],
+  past:["Simple past","Use the past form for finished actions. Regular verbs often add -ed; irregular verbs change (go → went).","बीते हुए और पूरे हो चुके कामों के लिए।"],
+  future:["Talking about the future","Use will for a decision or prediction. Use going to for a plan or intention.","आने वाले समय की बात या योजना बताने के लिए।"],
+  question:["Asking questions","With am, is and are, put the verb before the subject: “Where are you?” Use do/does for many present-simple questions.","सवाल बनाते समय helping verb को subject से पहले रखें।"]
+};
+$("#grammarPattern").addEventListener("change", (event) => {
+  const note=grammarNotes[event.target.value], box=$("#grammarExplanation"); box.innerHTML="";
+  const title=document.createElement("b"); title.textContent=note[0];
+  const body=document.createElement("p"); body.textContent=note[1];
+  const hindi=document.createElement("p"); hindi.className="hindi-line"; hindi.textContent=note[2];
+  box.append(title,body,hindi);
+});
+let savedVocabulary = JSON.parse(localStorage.getItem("100ni-vocabulary") || "[]");
+function renderVocabulary() {
+  const list=$("#vocabularyList"); list.innerHTML="";
+  if(!savedVocabulary.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Your saved words will appear here.";list.append(empty);return;}
+  savedVocabulary.forEach((item,index)=>{
+    const row=document.createElement("div");row.className="vocab-row";
+    const words=document.createElement("span");const word=document.createElement("b");word.textContent=item.word;const meaning=document.createElement("small");meaning.textContent=item.meaning;words.append(word,meaning);
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+item.word);
+    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));renderVocabulary();});
+    row.append(words,remove);list.append(row);
+  });
+}
+$("#saveVocab").addEventListener("click",()=>{
+  const word=$("#vocabWord").value.trim(), meaning=$("#vocabMeaning").value.trim();
+  if(!word||!meaning){$("#vocabWord").focus();return;}
+  if(!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase())) savedVocabulary.unshift({word,meaning});
+  localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
+  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();
+});
+renderVocabulary();
