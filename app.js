@@ -905,7 +905,8 @@ function renderDashboardProgress() {
   const dailyGoalCount = Math.min(todayActions,3);
   $("#dailyGoalText").textContent = dailyGoalCount + "/3 learning actions" + (dailyGoalCount >= 3 ? " · Goal reached!" : "");
   $("#dailyGoalFill").style.width = (dailyGoalCount / 3 * 100) + "%";
-  document.querySelectorAll("[data-daily-goal-count]").forEach(node => { node.textContent = dailyGoalCount + "/3"; });
+  document.querySelectorAll('[data-daily-goal-count], [data-legacy-ref="dailyGoalText"]').forEach(node => { node.textContent = dailyGoalCount + "/3 learning actions" + (dailyGoalCount >= 3 ? " · Goal reached!" : ""); });
+  document.querySelectorAll('[data-legacy-ref="dailyGoalFill"]').forEach(node => { node.style.width = (dailyGoalCount / 3 * 100) + "%"; });
   renderWeeklyActivity();
   renderActivityHistory();
   updateCourseProgress();
@@ -1299,10 +1300,8 @@ function renderStory() {
   story.options.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
     const correct=index===story.answer;$("#storyFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+story.explanation;
     $("#storyFeedback").style.color=correct?"#18845e":"#a45b32";
-    if(correct){
-      [...$("#storyOptions").querySelectorAll("button")].forEach(item=>item.disabled=true);
-      recordLearningActivity("practice", "Story completed: " + story.title);
-    }
+    [...$("#storyOptions").querySelectorAll("button")].forEach((item,itemIndex)=>{item.disabled=true;if(itemIndex===story.answer)item.classList.add("answer-correct");else if(itemIndex===index)item.classList.add("answer-wrong");});
+    if(correct){recordLearningActivity("practice", "Story completed: " + story.title);}
   });$("#storyOptions").append(button);});
 }
 $("#storyPicker").addEventListener("change",renderStory);
