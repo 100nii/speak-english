@@ -280,7 +280,7 @@ assert(js.includes("presentContinuous:[") && js.includes("presentPerfect:[") && 
 assert(html.includes('id="chatMic"') && html.includes('id="chatSpeechLanguage"') && html.includes('id="chatMicStatus"'), "AI tutor must offer optional English and Hindi voice input with status feedback");
 assert(js.includes("const TutorSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition") && js.includes('$("#chatMicStatus").textContent = "Voice captured.'), "Tutor voice input must let learners review transcription before sending");
 assert(html.includes('id="listeningStatus"') && html.includes('<div class="listening-question" hidden>'), "Listening questions must remain hidden until the learner listens");
-assert(js.includes('$("#listeningQuestion").parentElement.hidden = true;') && js.includes('$("#listeningQuestion").parentElement.hidden = false;'), "Changing a listening task must reset the listen-first gate");
+assert(js.includes('$("#listeningQuestion").parentElement.hidden = true;') && js.includes('const questionPanel = $("#listeningQuestion").parentElement;') && js.includes("questionPanel.hidden = false;"), "Changing a listening task must reset the listen-first gate");
 assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus"))'), "Listening playback must report status in its own section");
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
