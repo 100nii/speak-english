@@ -220,3 +220,5 @@ assert(js.includes('readLocalArray("100ni-vocabulary").filter') && js.includes('
 assert(html.includes('id="weeklyActivityChart"'), "Home must show a seven-day activity chart");
 assert(js.includes("function renderWeeklyActivity()") && js.includes("learning actions"), "Weekly activity chart must use real local activity records");
 assert(css.includes(".weekly-activity-chart") && css.includes(".weekly-bar-fill"), "Weekly activity chart must be styled");
+
+assert(html.includes("Today’s goal · 3 actions") && !html.includes("Today’s goal · 10 min"), "Home daily goal label must match the three-action progress tracker");
