@@ -85,3 +85,11 @@ assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend
 assert(html.includes('id="listeningPicker"'), "Listening practice must offer multiple real-life situations");
 assert(js.includes("const listeningLibrary") && js.includes("store: {title:") && js.includes("appointment: {title:"), "Listening practice must include workplace, store and appointment tasks");
 assert(js.includes("function renderListeningTask") && js.includes('recordLearningActivity("practice", "Listening: "'), "Listening tasks must render and add completed listening activity");
+
+const lessonLibrary = js.slice(js.indexOf("const lessonSets"), js.indexOf("let selectedLevel"));
+for (const level of ["beginner", "basic", "intermediate"]) {
+  const start = lessonLibrary.indexOf(level + ": {");
+  const next = ["beginner", "basic", "intermediate"].map(name => lessonLibrary.indexOf(name + ": {")).filter(position => position > start).sort((a,b) => a-b)[0] ?? lessonLibrary.length;
+  const count = (lessonLibrary.slice(start, next).match(/\n      \{ ?title:/g) || []).length;
+  assert.equal(count, 6, level + " must have six lessons");
+}
