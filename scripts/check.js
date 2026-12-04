@@ -79,3 +79,5 @@ assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use
 
 assert(js.includes("const isNewWord=") && js.includes("if(isNewWord) recordLearningActivity"), "Only newly saved vocabulary should add a learning activity");
 assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
+
+assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend must recognise every real-life speaking scenario");
