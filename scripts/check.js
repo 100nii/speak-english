@@ -102,3 +102,6 @@ assert(js.includes('button.disabled = true; button.classList.add("answer-wrong")
 
 assert(html.includes('id="listeningScript" hidden'), "Listening transcript must stay hidden until the learner attempts the question");
 assert(js.includes('$("#listeningScript").hidden = false;'), "Listening transcript must be revealed after an attempt");
+
+assert(html.includes('id="courseProgress"'), "Each course must show its completion count");
+assert(js.includes("function updateCourseProgress") && js.includes("lessons completed"), "Course completion count must update from saved lesson progress");
