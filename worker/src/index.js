@@ -74,7 +74,7 @@ export default {
     const history = Array.isArray(body.history) ? body.history.slice(-8).filter((item) =>
       item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
     ).map((item) => ({ role: item.role, content: item.content.slice(0, 700) })) : [];
-    const scenario = ["work", "shop", "daily"].includes(body.scenario) ? body.scenario : "daily";
+    const scenario = ["work", "shop", "daily", "interview", "phone", "appointment"].includes(body.scenario) ? body.scenario : "daily";
     const task = action === "translate"
       ? "Translate this complete Hindi/Hinglish/English text into natural English. Return JSON with exactly: translation (string), note (short Hindi note or empty string), alternative (natural alternative or empty string). Text: " + input
       : "Tutor task. Scenario: " + scenario + ". Recent conversation (oldest first): " + JSON.stringify(history) + ". Learner's latest message: " + input + ". Return JSON with exactly: natural, hindi, explanation, alternative, reply, replyHindi, followup, followupHindi. All values are strings. Hindi values must be Devanagari.";
