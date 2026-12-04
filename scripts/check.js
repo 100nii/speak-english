@@ -78,7 +78,7 @@ assert(css.includes(".activity-history") && css.includes("@media(max-width:480px
 assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use in, on and at|Talk about what is happening now|Talk about future plans|Talk about amounts|Use the present perfect|Use if to talk about possibilities|Understand the passive voice)"/g)||[]).length, 9, "Each level must include three additional bilingual lessons");
 
 assert(js.includes("function saveVocabularyWord(word, meaning)") && js.includes("if (!exists) {") && js.includes('recordLearningActivity("word", "Saved vocabulary: " + cleanWord)'), "Only newly saved vocabulary should add a learning activity");
-assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
+assert(!html.includes('id="profileButton"') && html.includes('id="activityHistory"'), "The dead profile control is removed while recent learning activity remains available in Tools");
 
 assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend must recognise every real-life speaking scenario");
 
@@ -100,7 +100,7 @@ assert(html.includes('id="continueTitle"') && html.includes('id="continueLearnin
 assert(js.includes("function updateContinueLearningCard") && js.includes('description.textContent = "Next in " + set.course'), "Continue-learning card must point to the next incomplete lesson");
 assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect lesson answers must allow another attempt");
 
-assert(html.includes('id="listeningScript" hidden'), "Listening transcript must stay hidden until the learner attempts the question");
+assert(html.includes('id="listeningScript"') && !html.includes('id="listeningScript" hidden'), "Listening transcript must remain available as an audio fallback");
 assert(js.includes('$("#listeningScript").hidden = false;'), "Listening transcript must be revealed after an attempt");
 
 assert(html.includes('id="courseProgress"'), "Each course must show its completion count");
@@ -343,7 +343,7 @@ assert(html.includes('id="checkpointOptionsTwo"') && html.includes('id="checkpoi
 assert(html.includes('id="lessonSpeakingText"') && html.includes('id="startLessonSpeaking"'), "Every lesson must finish with an actionable speaking prompt");
 assert(html.includes('id="lessonComplete"') && html.includes('id="nextLessonButton"'), "Lesson completion must offer a clear next-lesson action");
 assert(js.includes('lessonQuizCorrect.every(Boolean)') && js.includes('function completeCurrentLesson'), "A lesson must only complete after both quick-check questions are answered correctly");
-assert(js.includes('new SpeechSynthesisUtterance(english)') && js.includes('utterance.rate = lessonSpeechRate'), "Lesson examples must use browser speech at the selected speed");
+assert(js.includes('speak(english, $("#lessonAudioStatus"), lessonSpeechRate)') && js.includes('function speak(text, statusTarget = speechStatus, rateOverride = null)'), "Lesson examples must use shared playback with a visible transcript fallback and selected speed");
 assert(js.includes('document.body.classList.add("lesson-active")') && css.includes(".lesson-active .bottom-nav"), "Active lessons must hide unrelated navigation for distraction-free learning");
 assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
 
@@ -357,3 +357,21 @@ assert(js.includes('new URLSearchParams(window.location.search).get("tab")') && 
 assert(serviceWorker.includes('"./sitemap.xml"') && serviceWorker.includes('"./robots.txt"'), "The sitemap and crawler guidance must be included in the refreshed static shell");
 
 assert(html.indexOf('data-page="practice"') < html.indexOf("practice-daily-bites") && html.indexOf('data-page="tools"') < html.indexOf("tools-progress-section"), "Daily warm-up and progress panels must live inside their dedicated tabs");
+
+
+// 2026-12 mobile reliability regressions.
+assert(html.includes('data-jump="wordOfDayCard"') && html.includes('data-jump="dailySentences"') && html.includes('data-jump="dailyGrammarTip"') && html.includes('data-jump="progressOverview"'), "Home must provide clear shortcuts to all daily learning content and progress");
+assert(html.includes('id="courseLevelSwitch"') && js.includes('$("#courseLevelSwitch").addEventListener("change"'), "Learners must be able to switch courses without losing progress");
+assert(js.includes('Your ') && js.includes('progress (') && js.includes('saved — switch back anytime.'), "Placement changes must explain that the previous course progress remains saved");
+assert(js.includes('English transcript: ') && js.includes('Audio is unavailable here. Read the English transcript:'), "Shared speech playback must expose readable English when device audio is unavailable");
+assert(js.includes('$("#speakTranslation").addEventListener') && js.includes('$("#copyTranslation").addEventListener'), "Translator Listen and Copy actions must be wired");
+assert(js.includes('savedDaily.date===localDateKey()') && js.includes('Your saved score today:'), "Daily Challenge must restore the completed score for the current date");
+assert(js.includes('localStorage.setItem("100ni-tutor-history"') && js.includes('localStorage.getItem("100ni-tutor-history"'), "Tutor conversation context must persist locally");
+assert(!html.includes('id="profileButton"'), "The non-working profile button must be removed until a real profile panel exists");
+assert(html.includes('id="aboutInfo"') && html.includes('id="contactInfo"') && html.includes('id="privacyInfo"'), "Footer must expose About, Contact and Privacy information");
+assert(css.includes('overflow-x:hidden') && css.includes('flex:1 1 25%') && css.includes('min-width:0;padding:3px 0'), "Mobile navigation and layout must fit the viewport without horizontal overflow");
+assert(css.includes('.checkpoint-options button.answer-correct') && css.includes('background:#e9f8ef') && css.includes('color:#145b3d'), "All quiz variants must share readable green correct-answer styling");
+assert(js.includes('$("#storyLines").querySelectorAll(".story-line-actions button:first-child")'), "Reveal-all must update each story meaning button label");
+
+assert(js.includes('typeof SpeechSynthesisUtterance === "undefined"') && js.includes('Transcript fallback'), "Speech feature detection must safely fall back when browser speech APIs are incomplete");
+assert(js.includes('This can take up to 20 seconds.'), "Translator must show a clear waiting expectation");

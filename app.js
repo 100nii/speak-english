@@ -5,10 +5,12 @@ const speechStatus = $("#speechStatus");
 const speakButton = $("#speakButton");
 const recordButton = $("#recordButton");
 
-function speak(text, statusTarget = speechStatus) {
+function speak(text, statusTarget = speechStatus, rateOverride = null) {
   const status = statusTarget || speechStatus;
-  if (!("speechSynthesis" in window)) {
-    status.textContent = "Speech playback is not supported in this browser. Try a recent version of Chrome.";
+  const transcript = String(text || "").trim();
+  if (status) status.textContent = transcript ? "Preparing audio… English transcript: " + transcript : "No text to read.";
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;
   }
   window.speechSynthesis.cancel();
@@ -29,23 +31,28 @@ function speak(text, statusTarget = speechStatus) {
   if (preferredVoice) utterance.voice = preferredVoice;
   utterance.pitch = 0.82;
   const rateControl = $("#speechRate");
-  utterance.rate = rateControl ? Number(rateControl.value) : 0.86;
-  utterance.onstart = () => { status.textContent = "Listen carefully to the pronunciation…"; };
-  utterance.onend = () => { status.textContent = "Your turn — try saying the sentence aloud."; };
-  utterance.onerror = () => { status.textContent = "Could not play audio. Please try again."; };
+  utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
+  utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
+  utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
+  utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
   window.speechSynthesis.speak(utterance);
 }
 
 const voiceSelect = $("#speechVoice");
 function populateSpeechVoices() {
-  if (!voiceSelect || !("speechSynthesis" in window)) return;
+  if (!voiceSelect) return;
+  if (!("speechSynthesis" in window)) {
+    voiceSelect.innerHTML = "";
+    const option = document.createElement("option"); option.value = ""; option.textContent = "Transcript fallback"; voiceSelect.append(option);
+    return;
+  }
   const voices = window.speechSynthesis.getVoices().filter((voice) => /^en(-|_)/i.test(voice.lang));
   const previous = voiceSelect.value;
   voiceSelect.innerHTML = "";
   if (!voices.length) {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "System default";
+    option.textContent = ("speechSynthesis" in window) ? "System default (device voice)" : "Audio unavailable — read transcript";
     voiceSelect.append(option);
     return;
   }
@@ -63,8 +70,8 @@ function populateSpeechVoices() {
     || voices[0];
   if (preferred) voiceSelect.value = preferred.name;
 }
+populateSpeechVoices();
 if ("speechSynthesis" in window) {
-  populateSpeechVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", populateSpeechVoices);
 }
 if (voiceSelect) {
@@ -240,6 +247,7 @@ const scenarios = {
 };
 function renderScenario(key) {
   $("#chatMessages").innerHTML = "";
+  if(tutorHistory.length){tutorHistory.forEach(item=>addChatMessage(item.role==="user"?"YOU":"TUTOR",item.content));return;}
   scenarios[key].forEach(([speaker, english, hindi]) => {
     const item = document.createElement("div");
     item.className = "message " + (speaker === "YOU" ? "user-message" : "tutor-message");
@@ -254,6 +262,7 @@ document.querySelectorAll("[data-scenario]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("selected", b === button));
     tutorHistory.length = 0;
+    localStorage.removeItem("100ni-tutor-history");
     activeLessonContext = "";
     renderScenario(button.dataset.scenario);
   });
@@ -262,12 +271,13 @@ $("#tutorReset").addEventListener("click", () => {
   const selected = document.querySelector("[data-scenario].selected");
   const key = selected?.dataset.scenario || "work";
   tutorHistory.length = 0;
+  localStorage.removeItem("100ni-tutor-history");
   activeLessonContext = "";
   renderScenario(key);
   $("#chatInput").value = "";
 });
 
-const tutorHistory = [];
+const tutorHistory = (()=>{try{const saved=JSON.parse(localStorage.getItem("100ni-tutor-history")||"[]");return Array.isArray(saved)?saved.slice(-12):[];}catch{return [];}})();
 let activeLessonContext = "";
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
@@ -325,7 +335,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
   const sendButton = $("#chatForm button[type=submit]");
   const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
   sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
-  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that…", "ai-loading");
+  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that… This usually takes 8–20 seconds.", "ai-loading");
   try {
     const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
     loading.remove();
@@ -340,6 +350,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
     renderFollowupQuestions(result.followup, result.followupHindi || "");
     tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
+    try { localStorage.setItem("100ni-tutor-history", JSON.stringify(tutorHistory)); } catch {}
     if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
     $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   } catch (error) { loading.querySelector("p").textContent = error.message; loading.classList.add("ai-error"); }
@@ -400,7 +411,7 @@ async function translateInput() {
   const value = hindiInput.value.trim();
   if (!value) { $("#englishOutput").textContent = "Your English translation will appear here."; $("#translationStatus").textContent = "Enter a sentence first."; return; }
   const button = $("#translateButton"); button.disabled = true; button.textContent = "Translating…";
-  $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning…";
+  $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning… This can take up to 20 seconds.";
   try {
     const style = $("#translationStyle").value;
     const result = await callLearningAPI("translate", value, { style });
@@ -617,7 +628,20 @@ function showPlacementResult(){
 }
 $("#startPlacement").addEventListener("click",()=>{$("#placementPanel").hidden=false;placementIndex=0;placementScore=0;$("#placementResult").hidden=true;$("#usePlacementLevel").hidden=true;renderPlacementQuestion();$("#placementPanel").scrollIntoView({behavior:"smooth",block:"center"});});
 $("#closePlacement").addEventListener("click",()=>{$("#placementPanel").hidden=true;});
-$("#usePlacementLevel").addEventListener("click",()=>{selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;$("#courseList").scrollIntoView({behavior:"smooth",block:"start"});});
+$("#usePlacementLevel").addEventListener("click",()=>{
+  const previousLevel=selectedLevel;
+  const previousProgress=lessonSets[previousLevel].lessons.filter((lesson,index)=>completedLessons.includes(previousLevel+"-"+index)).length;
+  selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;
+  document.querySelectorAll(".course-switch-note").forEach(node=>node.remove());
+  const note=document.createElement("p");note.className="course-switch-note";note.setAttribute("role","status");
+  note.textContent="You scored "+placementScore+"/6. Switching to "+lessonSets[selectedLevel].course+". Your "+lessonSets[previousLevel].course+" progress ("+previousProgress+"/10) is saved — switch back anytime.";
+  $("#courseTitle").insertAdjacentElement("afterend",note);
+  $("#courseList").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("#courseLevelSwitch").addEventListener("change",event=>{
+  selectedLevel=event.target.value;localStorage.setItem("100ni-level",selectedLevel);
+  document.querySelectorAll(".course-switch-note").forEach(node=>node.remove());renderCourses();
+});
 
 function updateCourseProgress() {
   const set = lessonSets[selectedLevel];
@@ -671,7 +695,7 @@ function buildLessonQuestion(question, options, answer, feedback, container, onC
     button.addEventListener("click", () => {
       const correct = optionIndex === answer;
       if (correct) {
-        $(feedback).textContent = "✓ Correct! " + (onCorrect.explain || "Good work.");
+        $(feedback).textContent = "✓ Correct! " + (onCorrect.explain || "Good work.").replace(/^\s*✓?\s*Correct!\s*/i, "");
         $(feedback).style.color = "#18845e";
         [...$(container).querySelectorAll("button")].forEach(item => {
           item.disabled = true;
@@ -691,6 +715,7 @@ function buildLessonQuestion(question, options, answer, feedback, container, onC
 function renderCourses() {
   const set = lessonSets[selectedLevel];
   $("#courseTitle").textContent = set.course;
+  const courseSwitch=$("#courseLevelSwitch"); if(courseSwitch) courseSwitch.value=selectedLevel;
   document.querySelectorAll("[data-level]").forEach(button => button.classList.toggle("selected", button.dataset.level === selectedLevel));
   $("#courseList").innerHTML = "";
   set.lessons.forEach((lesson, index) => {
@@ -722,6 +747,7 @@ function openLesson(index) {
   $("#lessonGoalEnglish").textContent = first[1];
   $("#lessonGoalHindi").textContent = first[0];
   $("#lessonIntro").textContent = lesson.intro;
+  $("#lessonAudioStatus").textContent = "Choose Listen on an example. If audio is unavailable, the English sentence will be shown here.";
   $("#lessonContrast").innerHTML = "";
   const contrastHindi = document.createElement("b"); contrastHindi.textContent = first[0];
   const contrastEnglish = document.createElement("strong"); contrastEnglish.textContent = first[1];
@@ -734,16 +760,7 @@ function openLesson(index) {
     const en = document.createElement("b"); en.textContent = english;
     const note = document.createElement("small"); note.textContent = tip;
     const listen = document.createElement("button"); listen.type = "button"; listen.className = "copy-button"; listen.textContent = "🔊 Listen";
-    listen.addEventListener("click", () => {
-      if (!("speechSynthesis" in window)) { $("#lessonAudioStatus").textContent = "Audio playback is not supported in this browser."; return; }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(english);
-      utterance.lang = "en-US"; utterance.rate = lessonSpeechRate;
-      utterance.onstart = () => { $("#lessonAudioStatus").textContent = "Playing: " + english; };
-      utterance.onend = () => { $("#lessonAudioStatus").textContent = "Finished. Repeat the sentence aloud."; };
-      utterance.onerror = () => { $("#lessonAudioStatus").textContent = "Audio could not play. Please try another example."; };
-      window.speechSynthesis.speak(utterance);
-    });
+    listen.addEventListener("click", () => speak(english, $("#lessonAudioStatus"), lessonSpeechRate));
     card.append(hi,en,note,listen); $("#lessonExamples").append(card);
   });
   document.querySelectorAll("[data-lesson-rate]").forEach(button => {
@@ -852,7 +869,7 @@ function renderWeeklyActivity() {
     const date = new Date();
     date.setDate(date.getDate() - (6 - index));
     const key = localDateKey(date);
-    return { key, label: date.toLocaleDateString(undefined, {weekday:"short"}), count: learningActivity.filter(item => item.date === key).length };
+    return { key, label: date.toLocaleDateString(undefined, {weekday:"short"}), count: Math.min(learningActivity.filter(item => item.date === key).length, 3) };
   });
   days.forEach(day => {
     const column = document.createElement("div");
@@ -885,19 +902,16 @@ function renderDashboardProgress() {
   $("#progressStreak").textContent=String(activity.streak);
   $("#progressWeek").textContent=activity.week+"/7";
   const todayActions = learningActivity.filter(item => item.date === localDateKey()).length;
-  $("#dailyGoalText").textContent = Math.min(todayActions,3) + "/3 learning actions" + (todayActions >= 3 ? " · Goal reached!" : "");
-  $("#dailyGoalFill").style.width = Math.min(todayActions / 3 * 100,100) + "%";
+  const dailyGoalCount = Math.min(todayActions,3);
+  $("#dailyGoalText").textContent = dailyGoalCount + "/3 learning actions" + (dailyGoalCount >= 3 ? " · Goal reached!" : "");
+  $("#dailyGoalFill").style.width = (dailyGoalCount / 3 * 100) + "%";
+  document.querySelectorAll('[data-daily-goal-count], [data-legacy-ref="dailyGoalText"]').forEach(node => { node.textContent = dailyGoalCount + "/3 learning actions" + (dailyGoalCount >= 3 ? " · Goal reached!" : ""); });
+  document.querySelectorAll('[data-legacy-ref="dailyGoalFill"]').forEach(node => { node.style.width = (dailyGoalCount / 3 * 100) + "%"; });
   renderWeeklyActivity();
   renderActivityHistory();
   updateCourseProgress();
   updateContinueLearningCard();
 }
-const profileButton = $("#profileButton");
-profileButton?.addEventListener("click", () => {
-  const count = completedLessons.length;
-  const activity=getActivityStats();
-  window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\nLearning streak: " + activity.streak + " day(s)\nActive days this week: " + activity.week + "/7\n\nYour progress is saved on this device.");
-});
 document.querySelectorAll("[data-say]").forEach((button) => button.addEventListener("click", () => speak(button.dataset.say)));
 
 
@@ -921,7 +935,7 @@ function renderListeningTask() {
   $("#listeningStatus").textContent = "Listen to the conversation before answering.";
   $("#listeningTitle").textContent = task.title;
   $("#listeningScript").textContent = task.script;
-  $("#listeningScript").hidden = true;
+  $("#listeningScript").hidden = false;
   $("#listeningMeaning").textContent = task.meaning;
   $("#listeningMeaning").hidden = true;
   $("#revealListening").textContent = "Show Hindi meaning";
@@ -1025,9 +1039,19 @@ $("#dailyQuizShare").addEventListener("click", async () => {
   }
 });
 $("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
+  dailyQuizIndex=0;dailyQuizScore=0;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
 });
 renderDailyQuizQuestion();
+try {
+  const savedDaily=JSON.parse(localStorage.getItem("100ni-daily-quiz-last")||"null");
+  if(savedDaily && savedDaily.date===localDateKey() && savedDaily.total===5){
+    dailyQuizScore=savedDaily.score;$("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+    $("#dailyQuizQuestion").textContent="You completed today’s challenge!";$("#dailyQuizOptions").innerHTML="";
+    $("#dailyQuizProgress").style.width="100%";$("#dailyQuizNext").hidden=true;$("#dailyQuizResult").hidden=false;
+    $("#dailyQuizResult").textContent="Your saved score today: "+dailyQuizScore+"/5. Come back tomorrow for a new challenge.";
+    $("#dailyQuizShare").hidden=false;$("#dailyQuizRestart").hidden=false;
+  }
+} catch {}
 const grammarNotes = {
   present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।","I work every day. · She works every day."],
   presentContinuous:["Present continuous","Use am/is/are + verb-ing for an action happening now or around the present time.","अभी हो रहे काम के लिए am/is/are + verb-ing का प्रयोग करें।","I am learning English. · They are waiting outside."],
@@ -1109,7 +1133,7 @@ $("#saveVocab").addEventListener("click",()=>{
 });
 renderVocabulary();
 renderDailyWord();
-$("#wordOfDayListen").addEventListener("click", () => speak(todayWord.word));
+$("#wordOfDayListen").addEventListener("click", () => speak(todayWord.word, $("#wordOfDayStatus")));
 $("#saveWordOfDay").addEventListener("click", () => {
   const saved = saveVocabularyWord(todayWord.word, todayWord.meaning);
   $("#saveWordOfDay").textContent = saved ? "✓ Saved to word book" : "Already in word book";
@@ -1269,24 +1293,23 @@ function renderStory() {
     const reveal=document.createElement("button"); reveal.type="button"; reveal.className="text-action"; reveal.textContent="Show Hindi meaning";
     reveal.addEventListener("click",()=>{meaning.hidden=!meaning.hidden;reveal.textContent=meaning.hidden?"Show Hindi meaning":"Hide Hindi meaning";});
     const listen=document.createElement("button"); listen.type="button"; listen.className="text-action"; listen.textContent="🔊 Listen";
-    listen.addEventListener("click",()=>speak(english));
+    listen.addEventListener("click",()=>speak(english, $("#storyAudioStatus")));
     actions.append(reveal,listen); content.append(sentence,meaning,actions); row.append(number,content); $("#storyLines").append(row);
   });
   $("#storyQuestion").textContent=story.question; $("#storyFeedback").textContent=""; $("#storyOptions").innerHTML="";
   story.options.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
     const correct=index===story.answer;$("#storyFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+story.explanation;
     $("#storyFeedback").style.color=correct?"#18845e":"#a45b32";
-    if(correct){
-      [...$("#storyOptions").querySelectorAll("button")].forEach(item=>item.disabled=true);
-      recordLearningActivity("practice", "Story completed: " + story.title);
-    }
+    [...$("#storyOptions").querySelectorAll("button")].forEach((item,itemIndex)=>{item.disabled=true;if(itemIndex===story.answer)item.classList.add("answer-correct");else if(itemIndex===index)item.classList.add("answer-wrong");});
+    if(correct){recordLearningActivity("practice", "Story completed: " + story.title);}
   });$("#storyOptions").append(button);});
 }
 $("#storyPicker").addEventListener("change",renderStory);
-$("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" ")));
+$("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" "), $("#storyAudioStatus")));
 $("#revealAllStory").addEventListener("click",()=>{
   const meanings=[...$("#storyLines").querySelectorAll(".story-hindi")], reveal=meanings.some(item=>item.hidden);
   meanings.forEach(item=>{item.hidden=!reveal;});
+  $("#storyLines").querySelectorAll(".story-line-actions button:first-child").forEach(button=>{button.textContent=reveal?"Hide Hindi meaning":"Show Hindi meaning";});
   $("#revealAllStory").textContent=reveal?"Hide all Hindi meanings":"Reveal all Hindi meanings";
 });
 renderStory();
@@ -1306,9 +1329,11 @@ function renderMistakes(){
     if(item.hindi){const meaning=document.createElement("p");meaning.className="hindi-line";meaning.textContent=item.hindi;card.append(meaning);}
     if(item.explanation){const note=document.createElement("p");note.textContent=item.explanation;card.append(note);}
     const actions=document.createElement("div");actions.className="mistake-actions";
-    const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";practise.addEventListener("click",()=>speak(item.natural));
+    const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";
+    const practiseStatus=document.createElement("p");practiseStatus.className="status-text";practiseStatus.setAttribute("role","status");
+    practise.addEventListener("click",()=>speak(item.natural,practiseStatus));
     const remove=document.createElement("button");remove.type="button";remove.className="text-action";remove.textContent="Remove";remove.addEventListener("click",()=>{savedMistakes.splice(index,1);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();renderDashboardProgress();});
-    actions.append(practise,remove);card.append(actions);list.append(card);
+    actions.append(practise,remove);card.append(actions,practiseStatus);list.append(card);
   });
 }
 renderMistakes();
@@ -1418,8 +1443,8 @@ async function checkAIServiceStatus() {
       status.textContent = "AI provider configured · free-tier availability may vary.";
       status.classList.remove("is-error");
     } else {
-      status.textContent = "AI tutor is temporarily unavailable because no provider is connected. Other lessons still work.";
-      status.classList.add("is-error");
+      status.textContent = "The tutor may use an available AI or local fallback. Replies can take 8–20 seconds; availability varies.";
+      status.classList.remove("is-error");
     }
   } catch {
     status.textContent = navigator.onLine ? "AI service status could not be checked. You can still try the tutor." : "AI tutor needs an internet connection. Your saved lessons still work offline.";
@@ -1465,4 +1490,22 @@ installAppButton.addEventListener("click", async () => {
 window.addEventListener("appinstalled", () => {
   installHint.textContent = "100NI is installed on your device. Happy learning!";
   installAppButton.hidden = true;
+});
+
+
+/* Translator audio and copy actions share the same visible status fallback. */
+$("#speakTranslation").addEventListener("click", () => {
+  const english=$("#englishOutput").textContent.trim();
+  if(!english || english==="Your English phrase will appear here."){$("#translationStatus").textContent="Translate a sentence first.";return;}
+  speak(english,$("#translationStatus"));
+});
+$("#copyTranslation").addEventListener("click", async () => {
+  const english=$("#englishOutput").textContent.trim();
+  if(!english || english==="Your English phrase will appear here."){$("#translationStatus").textContent="Translate a sentence first.";return;}
+  try {
+    await navigator.clipboard.writeText(english);
+    $("#translationStatus").textContent="English copied. You can paste it into another app.";
+  } catch {
+    $("#translationStatus").textContent="Copy is unavailable in this browser. Select the English text above to copy it.";
+  }
 });
