@@ -1,0 +1,1110 @@
+const $ = (selector) => document.querySelector(selector);
+
+const practiceText = $("#practiceText");
+const speechStatus = $("#speechStatus");
+const speakButton = $("#speakButton");
+const recordButton = $("#recordButton");
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    speechStatus.textContent = "Speech playback is not supported in this browser. Try a recent version of Chrome.";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-US";
+  // Prefer a natural English voice when the browser offers one. Voice names and
+  // availability vary by device; the lower pitch gives the voice a fuller tone.
+  const voices = window.speechSynthesis.getVoices();
+  const voiceSelect = $("#speechVoice");
+  const selectedVoice = voiceSelect && voiceSelect.value
+    ? voices.find((voice) => voice.name === voiceSelect.value)
+    : null;
+  const englishVoices = voices.filter((voice) => /^en(-|_)/i.test(voice.lang));
+  const preferredVoice = selectedVoice
+    || englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
+    || englishVoices.find((voice) => /^en-US/i.test(voice.lang))
+    || englishVoices[0];
+  if (preferredVoice) utterance.voice = preferredVoice;
+  utterance.pitch = 0.82;
+  const rateControl = $("#speechRate");
+  utterance.rate = rateControl ? Number(rateControl.value) : 0.86;
+  utterance.onstart = () => { speechStatus.textContent = "Listen carefully to the pronunciation…"; };
+  utterance.onend = () => { speechStatus.textContent = "Your turn — try saying the sentence aloud."; };
+  utterance.onerror = () => { speechStatus.textContent = "Could not play audio. Please try again."; };
+  window.speechSynthesis.speak(utterance);
+}
+
+const voiceSelect = $("#speechVoice");
+function populateSpeechVoices() {
+  if (!voiceSelect || !("speechSynthesis" in window)) return;
+  const voices = window.speechSynthesis.getVoices().filter((voice) => /^en(-|_)/i.test(voice.lang));
+  const previous = voiceSelect.value;
+  voiceSelect.innerHTML = "";
+  if (!voices.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "System default";
+    voiceSelect.append(option);
+    return;
+  }
+  voices.forEach((voice) => {
+    const option = document.createElement("option");
+    option.value = voice.name;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    voiceSelect.append(option);
+  });
+  const saved = localStorage.getItem("100ni-speech-voice");
+  const preferred = voices.find((voice) => voice.name === previous)
+    || voices.find((voice) => voice.name === saved)
+    || voices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
+    || voices.find((voice) => /^en-US/i.test(voice.lang))
+    || voices[0];
+  if (preferred) voiceSelect.value = preferred.name;
+}
+if ("speechSynthesis" in window) {
+  populateSpeechVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", populateSpeechVoices);
+}
+if (voiceSelect) {
+  voiceSelect.addEventListener("change", () => {
+    localStorage.setItem("100ni-speech-voice", voiceSelect.value);
+    speechStatus.textContent = "Voice selected. Tap Listen to hear it.";
+  });
+}
+
+speakButton.addEventListener("click", () => {
+  const text = practiceText.value.trim();
+  if (!text) { speechStatus.textContent = "Enter a word or sentence first."; return; }
+  speak(text);
+});
+
+document.querySelectorAll("[data-phrase]").forEach((button) => {
+  button.addEventListener("click", () => {
+    practiceText.value = button.dataset.phrase;
+    speak(button.dataset.phrase);
+  });
+});
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = () => {
+    listening = true;
+    recordButton.textContent = "Listening… tap to stop";
+    speechStatus.textContent = "Speak clearly in English. Listening now…";
+  };
+  recognition.onresult = (event) => {
+    const target = practiceText.value.trim();
+    const heard = event.results[0][0].transcript;
+    $("#targetText").textContent = target || "No target sentence was entered.";
+    $("#transcriptText").textContent = heard;
+    $("#transcriptBox").hidden = false;
+
+    // Compare recognised words with the practice sentence. This is a text
+    // comparison only; browser speech recognition cannot reliably grade sounds,
+    // accent, stress, or pronunciation quality.
+    let feedback = $("#practiceFeedback");
+    if (!feedback) {
+      feedback = document.createElement("div");
+      feedback.id = "practiceFeedback";
+      feedback.className = "practice-feedback";
+      $("#transcriptBox").append(feedback);
+    }
+    feedback.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "YOUR PRACTICE FEEDBACK";
+    feedback.append(heading);
+
+    const cleanWords = (value) => value.toLowerCase().match(/[a-z]+(?:'[a-z]+)?|[0-9]+/g) || [];
+    const expected = cleanWords(target);
+    const actual = cleanWords(heard);
+    const rows = Array(expected.length + 1).fill(null).map(() => Array(actual.length + 1).fill(0));
+    for (let i = expected.length - 1; i >= 0; i--) {
+      for (let j = actual.length - 1; j >= 0; j--) {
+        rows[i][j] = expected[i] === actual[j]
+          ? 1 + rows[i + 1][j + 1]
+          : Math.max(rows[i + 1][j], rows[i][j + 1]);
+      }
+    }
+    const matchedExpected = new Set(), matchedActual = new Set();
+    let i = 0, j = 0;
+    while (i < expected.length && j < actual.length) {
+      if (expected[i] === actual[j]) { matchedExpected.add(i++); matchedActual.add(j++); }
+      else if (rows[i + 1][j] >= rows[i][j + 1]) i++;
+      else j++;
+    }
+    const missing = expected.filter((word, index) => !matchedExpected.has(index));
+    const extra = actual.filter((word, index) => !matchedActual.has(index));
+    const addLine = (label, words, emptyText) => {
+      const line = document.createElement("p");
+      const labelNode = document.createElement("span");
+      labelNode.textContent = label + ": ";
+      line.append(labelNode, document.createTextNode(words.length ? words.join(", ") : emptyText));
+      feedback.append(line);
+    };
+    if (!expected.length) {
+      addLine("Tip", [], "Enter a practice sentence first so we can compare your words.");
+    } else if (!missing.length && !extra.length) {
+      addLine("Word match", [], "Great — the recognised words match your practice sentence.");
+    } else {
+      addLine("Words to practise again", missing, missing.length ? "" : "None");
+      if (extra.length) addLine("Other words recognised", extra, "");
+      const tip = document.createElement("p");
+      tip.textContent = "Try once more, a little slower, and say each word clearly.";
+      feedback.append(tip);
+    }
+    const note = document.createElement("small");
+    note.textContent = "This checks the words the browser recognised, not the exact quality of your pronunciation. A microphone transcript can be wrong even when you said the word correctly.";
+    feedback.append(note);
+    speechStatus.textContent = "Practice complete. Review the word comparison below and try again if you want.";
+  };
+  recognition.onnomatch = () => { speechStatus.textContent = "We could not recognise those words. Try speaking a little more slowly."; };
+  recognition.onerror = (event) => {
+    const messages = {
+      "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser settings to practise.",
+      "service-not-allowed": "Your browser blocked its speech service. Try another supported browser.",
+      "no-speech": "We did not hear speech. Check your microphone and try again.",
+      "audio-capture": "No microphone was found. Connect or enable a microphone, then try again.",
+      "network": "Speech recognition needs a network connection in this browser. Check your connection and retry.",
+      "aborted": "Speaking practice was stopped."
+    };
+    speechStatus.textContent = messages[event.error] || "Speech recognition stopped unexpectedly. Please try again.";
+  };
+  recognition.onend = () => {
+    listening = false;
+    recordButton.textContent = "Start speaking practice";
+  };
+} else {
+  recordButton.title = "Speech recognition is not supported in this browser";
+}
+recordButton.addEventListener("click", () => {
+  if (!recognition) {
+    speechStatus.textContent = "Speaking practice is not supported in this browser. You can still listen to each sentence and repeat it aloud.";
+    return;
+  }
+  if (listening) recognition.stop();
+  else {
+    try { $("#transcriptBox").hidden = true; recognition.start(); }
+    catch { speechStatus.textContent = "Please wait a moment and try starting the microphone again."; }
+  }
+});
+
+const scenarios = {
+  work: [
+    ["TUTOR", "Hi! How is your day going at work?", "नमस्ते! काम पर आपका दिन कैसा जा रहा है?"],
+    ["YOU", "It’s going well, thank you. How about yours?", ""],
+    ["TUTOR", "That sounds natural! You could also say, “Pretty good so far.”", "यह भी कह सकते हैं: अभी तक बहुत अच्छा।"]
+  ],
+  shop: [
+    ["TUTOR", "Hello! Can I help you find anything today?", "नमस्ते! क्या मैं आपको कुछ ढूँढने में मदद कर सकता हूँ?"],
+    ["YOU", "Yes, please. I’m looking for a blue shirt.", ""],
+    ["TUTOR", "Great sentence. You can also ask, “Do you have this in a different size?”", "क्या यह किसी दूसरे साइज़ में है?"]
+  ],
+  daily: [
+    ["TUTOR", "Hey! What did you do over the weekend?", "आपने सप्ताहांत में क्या किया?"],
+    ["YOU", "I relaxed at home and spent time with my family.", ""],
+    ["TUTOR", "Lovely. That is a clear and natural way to describe your weekend.", "बहुत अच्छा! आपने अपने सप्ताहांत के बारे में साफ़ और स्वाभाविक तरीके से बताया।"]
+  ],
+  interview: [
+    ["TUTOR", "Thanks for coming in. Could you tell me a little about yourself?", "आने के लिए धन्यवाद। क्या आप अपने बारे में कुछ बता सकते हैं?"],
+    ["YOU", "I am a reliable person and I enjoy learning new skills.", ""],
+    ["TUTOR", "Good start. You can make it stronger by adding one example from your experience.", "अच्छी शुरुआत। अपने अनुभव का एक उदाहरण जोड़कर इसे और प्रभावी बना सकते हैं।"]
+  ],
+  phone: [
+    ["TUTOR", "Good afternoon. How may I help you?", "नमस्कार। मैं आपकी कैसे मदद कर सकता हूँ?"],
+    ["YOU", "I’m calling to ask about your opening hours.", ""],
+    ["TUTOR", "That is polite and clear. You could also ask, “What time do you close today?”", "आप पूछ सकते हैं: आज आप कितने बजे बंद करते हैं?"]
+  ],
+  appointment: [
+    ["TUTOR", "Hello. I’d like to book an appointment, please.", "नमस्ते। मैं एक अपॉइंटमेंट बुक करना चाहता/चाहती हूँ।"],
+    ["YOU", "Would you have anything available on Friday afternoon?", ""],
+    ["TUTOR", "Excellent. Remember to confirm the date and time before you finish the call.", "कॉल खत्म करने से पहले तारीख और समय की पुष्टि ज़रूर करें।"]
+  ],
+  travel: [
+    ["TUTOR", "Excuse me. Are you looking for the train station?", "माफ़ कीजिए। क्या आप ट्रेन स्टेशन ढूँढ रहे हैं?"],
+    ["YOU", "Yes, please. Could you tell me how to get there?", ""],
+    ["TUTOR", "Of course. Go straight and turn left at the next street.", "सीधे जाइए और अगली सड़क पर बाएँ मुड़िए।"]
+  ],
+  meeting: [
+    ["TUTOR", "Hi, I don’t think we’ve met. I’m Aisha. What’s your name?", "नमस्ते, शायद हमारी पहले मुलाकात नहीं हुई। मैं आयशा हूँ। आपका नाम क्या है?"],
+    ["YOU", "Nice to meet you. My name is Rahul.", ""],
+    ["TUTOR", "Nice to meet you too. What brings you here today?", "आपसे मिलकर अच्छा लगा। आज आप यहाँ किस काम से आए हैं?"]
+  ]
+};
+function renderScenario(key) {
+  $("#chatMessages").innerHTML = "";
+  scenarios[key].forEach(([speaker, english, hindi]) => {
+    const item = document.createElement("div");
+    item.className = "message " + (speaker === "YOU" ? "user-message" : "tutor-message");
+    const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = speaker;
+    const p = document.createElement("p"); p.textContent = english;
+    item.append(label, p);
+    if (hindi) { const small = document.createElement("small"); small.textContent = hindi; item.append(small); }
+    $("#chatMessages").append(item);
+  });
+}
+document.querySelectorAll("[data-scenario]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("selected", b === button));
+    tutorHistory.length = 0;
+    activeLessonContext = "";
+    renderScenario(button.dataset.scenario);
+  });
+});
+$("#tutorReset").addEventListener("click", () => {
+  const selected = document.querySelector("[data-scenario].selected");
+  const key = selected?.dataset.scenario || "work";
+  tutorHistory.length = 0;
+  activeLessonContext = "";
+  renderScenario(key);
+  $("#chatInput").value = "";
+});
+
+const tutorHistory = [];
+let activeLessonContext = "";
+const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
+
+async function callLearningAPI(action, input, extra = {}) {
+  if (!AI_API_URL) throw new Error("The AI backend is not connected yet. The secure AI service URL must be configured first.");
+  const response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "The AI service could not complete this request.");
+  return data.result;
+}
+
+function addChatMessage(speaker, text, className = "") {
+  const item = document.createElement("div");
+  item.className = "message " + (speaker === "YOU" ? "user-message" : "tutor-message") + (className ? " " + className : "");
+  const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = speaker;
+  const p = document.createElement("p"); p.textContent = text;
+  item.append(label, p); $("#chatMessages").append(item); $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
+  return item;
+}
+
+function addTutorDetail(parent, labelText, value, className = "") {
+  if (!value) return;
+  const label = document.createElement("small"); label.textContent = labelText;
+  const text = document.createElement("p"); if (className) text.className = className; text.textContent = value;
+  parent.append(label, text);
+}
+
+function renderFollowupQuestions(text, hindiText = "") {
+  if (!text) return;
+  const raw = String(text).trim();
+  const questions = raw.split(/\r?\n+/).map(item => item.replace(/^\s*(?:[-•]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  const follow = addChatMessage("KEEP THE CONVERSATION GOING", "", "guided-followup");
+  const prompt = follow.querySelector("p"); if (prompt) prompt.textContent = "Choose a question to continue:";
+  if (hindiText) { const hindi = document.createElement("small"); hindi.textContent = hindiText; follow.append(hindi); }
+  const actions = document.createElement("div"); actions.className = "followup-question-list";
+  questions.forEach((question) => {
+    const ask = document.createElement("button");
+    ask.type = "button";
+    ask.className = "followup-question-button";
+    ask.textContent = question;
+    ask.addEventListener("click", () => {
+      const input = $("#chatInput");
+      input.value = question;
+      $("#chatForm").requestSubmit();
+    });
+    actions.append(ask);
+  });
+  follow.append(actions);
+}
+
+$("#chatForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("#chatInput"), value = input.value.trim();
+  if (!value) return;
+  const sendButton = $("#chatForm button[type=submit]");
+  const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
+  sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
+  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that…", "ai-loading");
+  try {
+    const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
+    loading.remove();
+    const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
+    const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
+    addTutorDetail(card, "A NATURAL WAY TO SAY IT", result.natural, "natural-sentence");
+    addTutorDetail(card, "HINDI MEANING", result.hindi || "");
+    addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
+    addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
+    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
+    $("#chatMessages").append(card);
+    if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
+    renderFollowupQuestions(result.followup, result.followupHindi || "");
+    tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
+    if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
+    $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
+  } catch (error) { loading.querySelector("p").textContent = error.message; loading.classList.add("ai-error"); }
+  finally { sendButton.disabled = false; input.disabled = false; input.focus(); }
+});
+
+const hindiInput = $("#hindiInput");
+const translationStyleControl = $("#translationStyle");
+const savedTranslationStyle = localStorage.getItem("100ni-translation-style");
+if (savedTranslationStyle && [...translationStyleControl.options].some(option => option.value === savedTranslationStyle)) translationStyleControl.value = savedTranslationStyle;
+translationStyleControl.addEventListener("change", () => localStorage.setItem("100ni-translation-style", translationStyleControl.value));
+async function translateInput() {
+  const value = hindiInput.value.trim();
+  if (!value) { $("#englishOutput").textContent = "Your English translation will appear here."; $("#translationStatus").textContent = "Enter a sentence first."; return; }
+  const button = $("#translateButton"); button.disabled = true; button.textContent = "Translating…";
+  $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning…";
+  try {
+    const style = $("#translationStyle").value;
+    const result = await callLearningAPI("translate", value, { style });
+    $("#englishOutput").textContent = result.translation || "No translation was returned.";
+    $("#translationStatus").textContent = [result.note, result.alternative ? "You can also say: " + result.alternative : ""].filter(Boolean).join(" ");
+  } catch (error) { $("#englishOutput").textContent = "Translation service is not connected."; $("#translationStatus").textContent = error.message; }
+  finally { button.disabled = false; button.textContent = "Translate sentence"; }
+}
+$("#translateButton").addEventListener("click", translateInput);
+document.querySelectorAll("[data-hindi]").forEach((button) => { button.addEventListener("click", () => { hindiInput.value = button.dataset.hindi; translateInput(); }); });
+// Keep the navigation highlight in sync with the section currently in view.
+const navLinks = [...document.querySelectorAll(".main-nav a")];
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) navLinks.forEach((link) => link.classList.toggle("active", link.hash === "#" + entry.target.id));
+    });
+  }, { rootMargin: "-35% 0px -55% 0px" });
+  ["pronunciation", "tutor", "translation"].forEach((id) => observer.observe(document.getElementById(id)));
+}
+
+
+// Four-tab app navigation with one reliable route for every section shortcut.
+const appPages = [...document.querySelectorAll(".app-page")];
+const tabButtons = [...document.querySelectorAll("[data-tab]")];
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function openAppPage(page, options = {}) {
+  const targetPage = appPages.find((section) => section.dataset.page === page);
+  if (!targetPage) return false;
+  appPages.forEach((section) => {
+    const active = section === targetPage;
+    section.classList.toggle("active", active);
+    section.setAttribute("aria-hidden", String(!active));
+  });
+  tabButtons.forEach((button) => {
+    const active = button.dataset.tab === page;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  try { localStorage.setItem("100ni-last-tab", page); } catch {}
+  if (options.scrollTop !== false) window.scrollTo({ top: 0, behavior: "auto" });
+  return true;
+}
+
+function navigateToTarget(target) {
+  if (!target) return false;
+  const ownerPage = target.closest(".app-page");
+  if (ownerPage && !ownerPage.classList.contains("active")) {
+    if (!openAppPage(ownerPage.dataset.page, { scrollTop: false })) return false;
+  }
+  const scroll = () => {
+    const top = target.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? "auto" : "smooth" });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(scroll));
+  return true;
+}
+
+tabButtons.forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.go)));
+document.querySelectorAll("[data-home-tab]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.homeTab)));
+document.querySelectorAll("[data-home-scroll]").forEach((button) => button.addEventListener("click", () => {
+  const target = document.getElementById(button.dataset.homeScroll);
+  openAppPage("home", { scrollTop: false });
+  navigateToTarget(target);
+}));
+document.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => {
+  navigateToTarget(document.getElementById(button.dataset.jump));
+}));
+
+// Internal links must switch to the owning tab before scrolling. This fixes
+// homepage links such as "Start with pronunciation" and "Explore the tutor".
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const id = decodeURIComponent(link.getAttribute("href").slice(1));
+  const target = document.getElementById(id);
+  if (!target || !target.closest(".app-page")) return;
+  event.preventDefault();
+  navigateToTarget(target);
+});
+
+const lastTab = (() => { try { return localStorage.getItem("100ni-last-tab"); } catch { return null; } })();
+if (lastTab && appPages.some((page) => page.dataset.page === lastTab)) openAppPage(lastTab);
+else openAppPage("home");
+
+
+const lessonSets = {
+  beginner: {
+    course: "Everyday English Foundations",
+    lessons: [
+      { title:"Making simple sentences", intro:"English usually follows Subject + Verb + Object. Hindi often puts the verb at the end, so the order may feel different. Start by saying who does something, then the action, then the thing.", examples:[["मैं पानी पीता हूँ।","I drink water.","Subject: I · Verb: drink · Object: water"],["वह क्रिकेट खेलता है।","He plays cricket.","Subject: He · Verb: plays · Object: cricket"],["हम अंग्रेज़ी सीखते हैं।","We learn English.","Subject: We · Verb: learn · Object: English"], ["मैं खाना खाता हूँ।","I eat food.","Subject: I · Verb: eat · Object: food"], ["वे बस का इंतज़ार करते हैं।","They wait for the bus.","Subject: They · Verb: wait · Object: for the bus"]], question:"Choose the natural English sentence for “मैं चाय पीता हूँ।”", options:["I tea drink.","I drink tea.","Drink I tea."], answer:1, explain:"Correct! English normally uses Subject + Verb + Object: I + drink + tea." },
+      { title:"Using am, is and are", intro:"Use am with I, is with he/she/it or one person, and are with you/we/they. These forms help describe people, feelings and places.", examples:[["मैं खुश हूँ।","I am happy.","I → am"],["वह घर पर है।","She is at home.","She → is"],["वे तैयार हैं।","They are ready.","They → are"], ["आप तैयार हैं।","You are ready.","You → are"], ["मेरा भाई डॉक्टर है।","My brother is a doctor.","My brother → is"]], question:"Complete: “They ___ busy today.”", options:["am","is","are"], answer:2, explain:"Correct! Use are with they." },
+      { title:"Everyday questions", intro:"Many simple questions begin with what, where, when, why or how. For questions with am/is/are, place the helping verb before the person.", examples:[["आप कहाँ हैं?","Where are you?","Where + are + you"],["वह कौन है?","Who is he?","Who + is + he"],["आप कैसे हैं?","How are you?","How + are + you"], ["आप कब आएँगे?","When will you come?","When asks about time"], ["यह कहाँ है?","Where is it?","Where asks about place"]], question:"Choose the correct question: “तुम कहाँ हो?”", options:["Where you are?","Where are you?","Where is you?"], answer:1, explain:"Correct! Put are before you in this question." },
+      {title:"Use a, an and the",intro:"Use a or an when you mention one thing for the first time. Use the when the listener knows which thing you mean. Choose an before a vowel sound.",examples:[["मेरे पास एक किताब है।","I have a book.","A book: one, not yet specified"],["वह एक सेब खाता है।","He eats an apple.","An before a vowel sound"],["किताब मेज़ पर है।","The book is on the table.","The book: a specific book"], ["मुझे एक छाता चाहिए।","I need an umbrella.","An before a vowel sound"], ["सूरज चमक रहा है।","The sun is shining.","The for something unique"]],question:"Choose the correct phrase: “___ umbrella”",options:["A umbrella","An umbrella","The umbrella always"],answer:1,explain:"Correct! Use an before the vowel sound in umbrella."},
+      {title:"Talk about what you have",intro:"Use have with I, you, we and they. Use has with he, she and it. Use these forms for possessions, relationships and things that are available.",examples:[["मेरे पास एक कार है।","I have a car.","I → have"],["उसके पास दो बहनें हैं।","She has two sisters.","She → has"],["उनके पास समय है।","They have time.","They → have"], ["हमारे पास एक कुत्ता है।","We have a dog.","We → have"], ["उसके पास समय नहीं है।","He has no time.","He → has"]],question:"Complete: “My brother ___ a new phone.”",options:["have","has","having"],answer:1,explain:"Correct! My brother means he, so use has."},
+      {title:"Use in, on and at",intro:"In, on and at are common prepositions of place and time. Use in for enclosed spaces or longer periods, on for surfaces and days, and at for exact places or times.",examples:[["मैं कनाडा में रहता हूँ।","I live in Canada.","In a country"],["किताब मेज़ पर है।","The book is on the table.","On a surface"],["मैं सात बजे आता हूँ।","I arrive at seven.","At an exact time"], ["वह कमरे में है।","She is in the room.","In an enclosed space"], ["बैठक सोमवार को है।","The meeting is on Monday.","On a day"]],question:"Choose the correct phrase: “My birthday is ___ Monday.”",options:["in Monday","on Monday","at Monday"],answer:1,explain:"Correct! Use on with days of the week."}
+      ,{"title":"Talk about your family","intro":"Use possessive words such as my, your, his and her to show who something belongs to. Use 's after a person's name or a singular noun.","examples":[["यह मेरी बहन है।","This is my sister.","My shows the relationship"],["उसका नाम रोहन है।","His name is Rohan.","His for a male person"],["उसकी कार नई है।","Her car is new.","Her for a female person"],["यह हमारे माता-पिता का घर है।","This is our parents' house.","Our shows shared connection"],["यह राहुल की किताब है।","This is Rahul's book.","'s shows possession"]],"question":"Choose the correct sentence.","options":["She name is Priya.","Her name is Priya.","Hers name is Priya."],"answer":1,"explain":"Use her before the noun name: her name."},
+      {"title":"Say what you can and cannot do","intro":"Use can + the base form of a verb for ability or permission. Use cannot or can't for something you are unable to do.","examples":[["मैं तैर सकता हूँ।","I can swim.","Can + base verb"],["वह गाड़ी नहीं चला सकती।","She can't drive.","Can't shows inability"],["क्या आप मेरी मदद कर सकते हैं?","Can you help me?","Can begins a question"],["हम अंग्रेज़ी समझ सकते हैं।","We can understand English.","Can does not change with the subject"],["मैं आज नहीं आ सकता।","I cannot come today.","Cannot is a little more formal"]],"question":"Complete: “He can ___ English.”","options":["speaks","speaking","speak"],"answer":2,"explain":"After can, use the base verb: speak."},
+      {"title":"Talk about likes and dislikes","intro":"Use like, love, enjoy and prefer to talk about preferences. After enjoy, use a noun or an -ing verb. After like, both to + verb and -ing are common.","examples":[["मुझे चाय पसंद है।","I like tea.","Like + noun"],["उसे गाना पसंद है।","She enjoys singing.","Enjoy + verb-ing"],["मुझे चलना पसंद है।","I like walking.","Like + verb-ing"],["मैं कॉफी से ज़्यादा चाय पसंद करता हूँ।","I prefer tea to coffee.","Prefer A to B"],["उन्हें फिल्में देखना पसंद है।","They love watching movies.","Love + verb-ing"]],"question":"Choose the correct sentence.","options":["I enjoy to read.","I enjoy reading.","I enjoying read."],"answer":1,"explain":"Enjoy is followed by a noun or an -ing verb: enjoy reading."},
+      {"title":"Describe places and things","intro":"Use adjectives to describe nouns. In English, adjectives usually come before the noun. Use is or are to describe something after the noun.","examples":[["यह एक बड़ा घर है।","This is a big house.","Adjective before noun"],["मेरे पास दो छोटी बिल्लियाँ हैं।","I have two small cats.","Small describes cats"],["मौसम बहुत अच्छा है।","The weather is very nice.","Very makes an adjective stronger"],["ये जूते आरामदायक हैं।","These shoes are comfortable.","These for plural things"],["वह एक दिलचस्प किताब है।","That is an interesting book.","Interesting describes book"]],"question":"Choose the natural word order.","options":["A car red","A red car","Red a car"],"answer":1,"explain":"In English, the adjective usually comes before the noun: a red car."}
+    ]
+  },
+  basic: {
+    course:"Everyday Conversations",
+    lessons:[
+      {title:"Talk about your daily routine",intro:"Use the simple present for habits and routines. Add -s or -es to the verb with he, she and it.",examples:[["मैं सुबह काम करता हूँ।","I work in the morning.","I work — no -s"],["वह बस से जाती है।","She goes by bus.","She goes — add -es"],["हम रात को पढ़ते हैं।","We study at night.","We study — no -s"], ["वह रोज़ जल्दी उठता है।","He wakes up early every day.","He → wakes"], ["मैं शाम को खाना बनाती हूँ।","I cook dinner in the evening.","I → cook"]],question:"Choose the correct sentence.",options:["He work every day.","He works every day.","He working every day."],answer:1,explain:"Correct! With he, use works in the simple present."},
+      {title:"Make polite requests",intro:"Use could you, would you and can you to ask for help. Could you often sounds softer and more polite.",examples:[["क्या आप मेरी मदद कर सकते हैं?","Could you help me?","A polite request"],["कृपया धीरे बोलें।","Could you speak slowly, please?","A polite request"],["क्या आप इसे दोहरा सकते हैं?","Could you repeat that?","A polite request"], ["क्या आप दरवाज़ा बंद कर सकते हैं?","Could you close the door?","A polite request"], ["क्या आप मेरी बात सुनेंगे?","Would you listen to me?","A polite request"]],question:"Which sounds most polite?",options:["Give me that.","Could you pass me that, please?","Pass that now."],answer:1,explain:"Correct! Could you... please? is a polite request."},
+      {title:"Talk about the past",intro:"Use the past form of a verb for finished actions. Regular verbs often add -ed; some common verbs change completely.",examples:[["मैंने काम किया।","I worked.","work → worked"],["वह घर गया।","He went home.","go → went"],["हमने फिल्म देखी।","We watched a movie.","watch → watched"], ["मैंने कल उसे देखा।","I saw him yesterday.","see → saw"], ["उसने फोन किया।","She called.","call → called"]],question:"Complete: “Yesterday, I ___ to the store.”",options:["go","went","going"],answer:1,explain:"Correct! Yesterday signals the past, and go becomes went."},
+      {title:"Talk about what is happening now",intro:"Use am, is or are + verb-ing for an action happening now or around the present time. Do not use the -ing form alone.",examples:[["मैं खाना बना रहा हूँ।","I am cooking.","I am + cooking"],["वह पढ़ रही है।","She is studying.","She is + studying"],["वे खेल रहे हैं।","They are playing.","They are + playing"], ["बच्चे बाहर खेल रहे हैं।","The children are playing outside.","They are + playing"], ["मैं अभी काम कर रहा हूँ।","I'm working right now.","I am + working"]],question:"Complete: “We ___ waiting for the bus.”",options:["is","am","are"],answer:2,explain:"Correct! Use are with we."},
+      {title:"Talk about future plans",intro:"Use going to for plans or intentions. Use will for quick decisions, promises and predictions. Both can talk about the future.",examples:[["मैं कल पढ़ने वाला हूँ।","I am going to study tomorrow.","A planned action"],["मैं आपकी मदद करूँगा।","I will help you.","A promise"],["बारिश होने वाली है।","It is going to rain.","A prediction based on signs"], ["हम अगले हफ्ते यात्रा करने वाले हैं।","We're going to travel next week.","A future plan"], ["मैं आपको बाद में संदेश भेजूँगा।","I'll message you later.","A future promise"]],question:"You decide to help someone right now. What can you say?",options:["I will help you.","I helped you yesterday.","I helping you."],answer:0,explain:"Correct! Will is natural for a decision or offer made now."},
+      {title:"Talk about amounts",intro:"Use many with countable plural nouns and much with uncountable nouns. Use some in positive sentences and any in many questions and negative sentences.",examples:[["मेरे पास कई किताबें हैं।","I have many books.","Books can be counted"],["मेरे पास ज़्यादा समय नहीं है।","I don't have much time.","Time is uncountable"],["क्या आपके पास पानी है?","Do you have any water?","Any is common in questions"], ["मेरे पास कुछ पैसे हैं।","I have some money.","Some in a positive sentence"], ["क्या आपके पास कोई सवाल है?","Do you have any questions?","Any in a question"]],question:"Choose the natural sentence.",options:["How many water do you need?","How much water do you need?","How much bottles do you need?"],answer:1,explain:"Correct! Water is uncountable, so use how much."}
+      ,{"title":"Compare people and things","intro":"Use comparative adjectives to compare two things. Short adjectives often take -er; longer adjectives often use more. Use than to introduce the second item.","examples":[["यह रास्ता छोटा है।","This road is shorter.","Short → shorter"],["मेरी कार तुम्हारी कार से तेज़ है।","My car is faster than yours.","Faster than"],["यह काम ज़्यादा मुश्किल है।","This task is more difficult.","More + long adjective"],["आज कल से बेहतर है।","Today is better than yesterday.","Good → better"],["यह सबसे आसान तरीका है।","This is the easiest way.","Easy → easiest"]],"question":"Complete: “This book is ___ than that one.”","options":["interesting","more interesting","most interesting"],"answer":1,"explain":"Use more interesting to compare two books."},
+      {"title":"Explain how often you do things","intro":"Adverbs of frequency tell us how often something happens. Usually place always, usually, often, sometimes and never before the main verb, but after am/is/are.","examples":[["मैं हमेशा समय पर आता हूँ।","I always arrive on time.","Before the main verb"],["वह अक्सर बस लेती है।","She often takes the bus.","Often before takes"],["हम कभी देर नहीं करते।","We are never late.","After are"],["मैं कभी-कभी बाहर खाना खाता हूँ।","I sometimes eat out.","Sometimes before eat"],["वह आमतौर पर घर से काम करता है।","He usually works from home.","Usually before works"]],"question":"Choose the correct sentence.","options":["I go always by bus.","I always go by bus.","Always I by bus go."],"answer":1,"explain":"Place always before the main verb: I always go."},
+      {"title":"Give directions and instructions","intro":"Use the imperative form to give directions or instructions. Start with the base verb. Add please to make instructions more polite.","examples":[["सीधे जाइए।","Go straight ahead.","Start with the base verb"],["बाएँ मुड़िए।","Turn left.","Turn is the instruction"],["दूसरी सड़क पर दाएँ मुड़ें।","Turn right at the second street.","At identifies the point"],["कृपया यहाँ इंतज़ार करें।","Please wait here.","Please softens the instruction"],["ट्रैफिक लाइट के पास रुकें।","Stop near the traffic lights.","Near shows location"]],"question":"Which is a polite direction?","options":["Wait here now!","Please wait here.","You waiting here."],"answer":1,"explain":"Please wait here is a clear, polite instruction."},
+      {"title":"Use should for advice","intro":"Use should + base verb to give advice or say what is a good idea. Use shouldn't for advice against an action.","examples":[["तुम्हें आराम करना चाहिए।","You should rest.","Should + base verb"],["आपको पानी पीना चाहिए।","You should drink water.","Advice"],["हमें देर नहीं करनी चाहिए।","We shouldn't be late.","Shouldn't for negative advice"],["उसे डॉक्टर से बात करनी चाहिए।","She should talk to a doctor.","Should does not change with she"],["क्या मुझे उसे फोन करना चाहिए?","Should I call him?","Should begins the question"]],"question":"Complete: “You should ___ more English.”","options":["practise","practises","practising"],"answer":0,"explain":"After should, use the base verb: practise."}
+    ]
+  },
+  intermediate: {
+    course:"Clear & Confident English",
+    lessons:[
+      {title:"Connect ideas naturally",intro:"Use because, although, so and however to connect ideas and make your English flow.",examples:[["बारिश हो रही थी, इसलिए मैं घर पर रहा।","It was raining, so I stayed home.","so shows a result"],["मैं थका था, लेकिन मैंने काम पूरा किया।","Although I was tired, I finished the work.","although shows contrast"],["मैं जल्दी गया क्योंकि मुझे काम था।","I left early because I had work.","because gives a reason"], ["मैं जल्दी निकला क्योंकि ट्रैफिक था।","I left early because there was traffic.","Because gives a reason"], ["वह व्यस्त था, फिर भी उसने मदद की।","He was busy; however, he helped.","However shows contrast"]],question:"Choose the best connector: “I was tired, ___ I went to bed early.”",options:["so","although","because"],answer:0,explain:"Correct! So introduces the result."},
+      {title:"Sound professional at work",intro:"Professional English is clear, respectful and specific. You can soften requests without making them confusing.",examples:[["मैं आपको अपडेट कर दूँगा।","I'll keep you updated.","A clear work update"],["क्या हम इस पर चर्चा कर सकते हैं?","Could we discuss this?","A polite suggestion"],["मुझे थोड़ा और समय चाहिए।","I need a little more time.","A direct, respectful request"], ["मैं इस पर काम कर रहा हूँ।","I'm working on this.","A clear work update"], ["मैं आपको दोपहर तक बता दूँगा।","I'll let you know by noon.","A polite commitment"]],question:"Choose a professional way to ask for clarification.",options:["What are you saying?","Could you clarify that point, please?","Say it again."],answer:1,explain:"Correct! This is respectful and specific."},
+      {title:"Explain your opinion",intro:"Give your opinion, explain the reason and add an example. This makes your answer easier to follow.",examples:[["मेरे विचार से यह अच्छा विकल्प है।","I think this is a good option.","State your opinion"],["इसका कारण यह है कि यह समय बचाता है।","The reason is that it saves time.","Explain why"],["उदाहरण के लिए, हम जल्दी काम पूरा कर सकते हैं।","For example, we can finish the work sooner.","Give an example"], ["मुझे लगता है कि हमें योजना बदलनी चाहिए।","I think we should change the plan.","Give a clear opinion"], ["मेरी राय में, यह बेहतर है।","In my opinion, this is better.","Another way to state an opinion"]],question:"Which phrase introduces an example?",options:["For example,","On the other hand,","In conclusion,"],answer:0,explain:"Correct! Use “For example” to introduce an example."},
+      {title:"Use the present perfect",intro:"Use have or has + the past participle to connect a past action to the present. It is common for experiences and actions that have a result now.",examples:[["मैंने अपना काम पूरा कर लिया है।","I have finished my work.","I have + finished"],["वह पहले कभी टोरंटो गई है।","She has been to Toronto before.","Experience"],["हम अभी तक शुरू नहीं हुए हैं।","We haven't started yet.","An action not completed until now"], ["मैंने यह फिल्म देखी है।","I have seen this movie.","An experience"], ["उसने अभी तक जवाब नहीं दिया है।","She hasn't replied yet.","Not completed until now"]],question:"Complete: “He ___ already eaten lunch.”",options:["have","has","is"],answer:1,explain:"Correct! Use has with he: he has eaten."},
+      {title:"Use if to talk about possibilities",intro:"Use if to introduce a condition. The first conditional describes a real future possibility: if + present simple, will + base verb.",examples:[["अगर बारिश हुई, तो हम घर पर रहेंगे।","If it rains, we will stay home.","Present simple + will"],["अगर आप अभ्यास करेंगे, तो सुधार होगा।","If you practise, you will improve.","A likely result"],["अगर वह जल्दी आया, तो हम शुरू करेंगे।","If he arrives early, we will start.","No will after if in this pattern"], ["अगर आप जल्दी निकलेंगे, तो समय पर पहुँचेंगे।","If you leave early, you'll arrive on time.","A likely future result"], ["अगर मुझे मदद चाहिए होगी, तो मैं पूछूँगा।","If I need help, I'll ask.","If + present simple"]],question:"Choose the correct sentence.",options:["If I will have time, I call you.","If I have time, I will call you.","If I had time, I will called you."],answer:1,explain:"Correct! Use present simple after if, then will in the result."},
+      {title:"Understand the passive voice",intro:"Use the passive when the action or result matters more than the person doing it. Form it with be + past participle. The tense is shown by the form of be.",examples:[["यह इमारत 1990 में बनाई गई थी।","This building was built in 1990.","Was + built: past passive"],["रिपोर्ट हर सोमवार भेजी जाती है।","The report is sent every Monday.","Is + sent: present passive"],["काम कल पूरा किया जाएगा।","The work will be completed tomorrow.","Will be + completed: future passive"], ["यह पुल 2010 में बनाया गया था।","This bridge was built in 2010.","Was + built"], ["कमरा हर दिन साफ़ किया जाता है।","The room is cleaned every day.","Is + cleaned"]],question:"Choose the correct passive sentence.",options:["The email sent yesterday.","The email was sent yesterday.","The email was send yesterday."],answer:1,explain:"Correct! Use was + past participle: was sent."}
+      ,{"title":"Use reported speech","intro":"Reported speech tells someone what another person said. In many past reporting sentences, the tense moves one step back: am becomes was, will becomes would, and can becomes could.","examples":[["उसने कहा, 'मैं व्यस्त हूँ।'","She said that she was busy.","Am → was"],["उसने कहा, 'मैं आऊँगा।'","He said that he would come.","Will → would"],["उसने कहा, 'मैं मदद कर सकता हूँ।'","She said that she could help.","Can → could"],["उन्होंने कहा, 'हम तैयार हैं।'","They said that they were ready.","Are → were"],["उसने कहा, 'मुझे समय चाहिए।'","He said that he needed time.","Need → needed"]],"question":"Report this: “She said, 'I am tired.'”","options":["She said she is tired.","She said she was tired.","She said she tired."],"answer":1,"explain":"In this past reporting sentence, am usually changes to was."},
+      {"title":"Use relative clauses","intro":"Relative clauses add information about a person or thing. Use who for people, which for things, and that for people or things in many defining clauses.","examples":[["वह आदमी मेरा शिक्षक है जो यहाँ रहता है।","The man who lives here is my teacher.","Who for a person"],["यह वह किताब है जो मैंने खरीदी।","This is the book that I bought.","That for a thing"],["मेरी कार, जो बाहर खड़ी है, नई है।","My car, which is parked outside, is new.","Which adds information"],["वह महिला जिसने मुझे फोन किया मेरी बॉस है।","The woman who called me is my boss.","Who for a person"],["यह वह जगह है जहाँ हम मिले थे।","This is the place where we met.","Where for a place"]],"question":"Choose the correct phrase: “The person ___ helped me was kind.”","options":["which","who","where"],"answer":1,"explain":"Use who for a person."},
+      {"title":"Make sentences more concise","intro":"Clear English avoids unnecessary repetition. Replace repeated nouns with pronouns, remove extra words, and choose direct verbs while keeping the meaning.","examples":[["मेरी राय में, मुझे लगता है कि यह अच्छा है।","I think this is good.","Avoid repeating opinion phrases"],["उसने एक निर्णय लिया।","He decided.","A direct verb is shorter"],["इस कारण से, हम देर से पहुँचे।","Because of this, we arrived late.","Remove unnecessary wording"],["वह व्यक्ति जो मेरा पड़ोसी है, डॉक्टर है।","My neighbour is a doctor.","Remove an unnecessary relative clause"],["मैं आपको बाद में जवाब दूँगा।","I'll reply later.","Use a concise verb"]],"question":"Choose the clearest version.","options":["We made a decision to start.","We decided to start.","We did the making of a decision to start."],"answer":1,"explain":"We decided to start is direct and natural."},
+      {"title":"Handle common workplace discussions","intro":"In meetings, signal agreement, polite disagreement and next steps clearly. Acknowledge the other person's point before giving a different view.","examples":[["मैं आपकी बात समझता हूँ।","I see your point.","Acknowledge an idea"],["मैं थोड़ा अलग सोचता हूँ।","I see it a little differently.","Polite disagreement"],["क्या हम अगले कदम तय कर सकते हैं?","Could we agree on the next steps?","Move toward action"],["मैं इस काम की ज़िम्मेदारी ले सकता हूँ।","I can take responsibility for this task.","Offer ownership"],["चलो इस पर बाद में बात करते हैं।","Let's discuss this later.","Suggest a follow-up"]],"question":"Which is the most diplomatic disagreement?","options":["You're wrong.","I see your point, but I have a different view.","That makes no sense."],"answer":1,"explain":"Acknowledge the other person's view, then explain your difference politely."}
+    ]
+  }
+};
+function readLocalArray(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+let selectedLevel = localStorage.getItem("100ni-level") || "beginner";
+let completedLessons = readLocalArray("100ni-completed-lessons").filter(item => typeof item === "string");
+// Short placement check: this is a starting recommendation, not a formal exam.
+const placementQuestions = [
+  {q:"Choose the correct greeting.",hint:"किसी से सुबह मिलने पर क्या कहेंगे?",a:["Good morning.","Good night yesterday.","I morning good."],correct:0,level:0,why:"“Good morning” is a common morning greeting."},
+  {q:"Complete: “I ___ happy.”",hint:"मैं खुश हूँ।",a:["is","am","are"],correct:1,level:0,why:"Use “am” with “I”: I am happy."},
+  {q:"Choose the natural sentence.",hint:"मैं रोज़ काम पर जाता हूँ।",a:["I go to work every day.","I goes to work every day.","I going work every day."],correct:0,level:1,why:"Use “I go” for a regular action."},
+  {q:"Complete: “She has lived here ___ 2022.”",hint:"वह 2022 से यहाँ रह रही है।",a:["for","since","during"],correct:1,level:1,why:"Use “since” with a starting point in time."},
+  {q:"Choose the best response: “Would you mind opening the window?”",hint:"यह एक विनम्र अनुरोध है।",a:["Not at all. I’ll open it.","Yes, I would mind opening yesterday.","I am open window."],correct:0,level:2,why:"“Not at all. I’ll open it” is a natural, polite response."},
+  {q:"Choose the clearest sentence.",hint:"अपनी राय और कारण स्पष्ट रूप से बताइए।",a:["Despite it was raining, we went out.","Although it was raining, we went out.","Although raining, but we went out."],correct:1,level:2,why:"“Although” correctly introduces a contrast clause."}
+];
+let placementIndex=0,placementScore=0,placementSuggested="beginner";
+function renderPlacementQuestion(){
+ const item=placementQuestions[placementIndex];
+ $("#placementStep").textContent="Question "+(placementIndex+1)+" of "+placementQuestions.length;
+ $("#placementProgress").style.width=(placementIndex/placementQuestions.length*100)+"%";
+ $("#placementQuestion").textContent=item.q;$("#placementHint").textContent=item.hint;$("#placementFeedback").textContent="";
+ $("#placementOptions").innerHTML="";
+ item.a.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
+  const correct=index===item.correct;if(correct){placementScore++;placementSuggested=placementScore>=5?"intermediate":placementScore>=3?"basic":"beginner";}
+  $("#placementFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.why;
+  [...$("#placementOptions").querySelectorAll("button")].forEach((choice,i)=>{choice.disabled=true;if(i===item.correct)choice.classList.add("answer-correct");else if(i===index)choice.classList.add("answer-wrong");});
+  const next=document.createElement("button");next.type="button";next.className="button button-primary placement-next";next.textContent=placementIndex===placementQuestions.length-1?"See my suggested level →":"Next question →";
+  next.addEventListener("click",()=>{placementIndex++;if(placementIndex<placementQuestions.length)renderPlacementQuestion();else showPlacementResult();});
+  $("#placementOptions").append(next);
+ });$("#placementOptions").append(button);});
+}
+function showPlacementResult(){
+ const labels={beginner:"Absolute Beginner",basic:"Basic & Everyday",intermediate:"Intermediate"};
+ const correct=placementScore;
+ placementSuggested=correct>=5?"intermediate":correct>=3?"basic":"beginner";
+ $("#placementStep").textContent="Your result · "+correct+"/"+placementQuestions.length+" correct";
+ $("#placementProgress").style.width="100%";$("#placementQuestion").textContent="Your suggested starting level";
+ $("#placementHint").textContent="This quick check is only a guide. You can change levels whenever you like.";
+ $("#placementOptions").innerHTML="";$("#placementFeedback").textContent="";
+ $("#placementResult").hidden=false;$("#placementResult").textContent=labels[placementSuggested]+" — "+(placementSuggested==="beginner"?"Start with simple words, sentence order and everyday phrases.":placementSuggested==="basic"?"You know some foundations. Build confidence with daily conversations and grammar.":"You’re ready to practise longer sentences, polite expressions and more complex grammar.");
+ $("#usePlacementLevel").hidden=false;
+ localStorage.setItem("100ni-placement-result",JSON.stringify({level:placementSuggested,score:correct,date:new Date().toISOString().slice(0,10)}));
+}
+$("#startPlacement").addEventListener("click",()=>{$("#placementPanel").hidden=false;placementIndex=0;placementScore=0;$("#placementResult").hidden=true;$("#usePlacementLevel").hidden=true;renderPlacementQuestion();$("#placementPanel").scrollIntoView({behavior:"smooth",block:"center"});});
+$("#closePlacement").addEventListener("click",()=>{$("#placementPanel").hidden=true;});
+$("#usePlacementLevel").addEventListener("click",()=>{selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;$("#courseList").scrollIntoView({behavior:"smooth",block:"start"});});
+
+function updateCourseProgress() {
+  const set = lessonSets[selectedLevel];
+  const completed = set.lessons.filter((lesson,index) => completedLessons.includes(selectedLevel + "-" + index)).length;
+  $("#courseProgress").textContent = completed + " of " + set.lessons.length + " lessons completed";
+  $("#courseProgressFill").style.width = (completed / set.lessons.length * 100) + "%";
+}
+function updateContinueLearningCard() {
+  const set = lessonSets[selectedLevel];
+  const nextIndex = set.lessons.findIndex((lesson,index) => !completedLessons.includes(selectedLevel + "-" + index));
+  const title = $("#continueTitle"), description = $("#continueDescription"), button = $("#continueLearningButton");
+  if (nextIndex < 0) {
+    title.textContent = "You completed this level!";
+    description.textContent = "Explore another level or revisit any lesson to keep improving.";
+    button.textContent = "Explore learning levels →";
+  } else {
+    title.textContent = set.lessons[nextIndex].title;
+    description.textContent = "Next in " + set.course + " · Lesson " + (nextIndex + 1) + " of " + set.lessons.length;
+    button.textContent = "Continue lesson →";
+  }
+  button.onclick = () => {
+    openAppPage("learn");
+    renderCourses();
+    if (nextIndex >= 0) document.querySelectorAll("#courseList .course-row")[nextIndex]?.click();
+    else $("#courseList").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+}
+function renderCourses() {
+  const set = lessonSets[selectedLevel];
+  $("#courseTitle").textContent = set.course;
+  document.querySelectorAll("[data-level]").forEach((button) => button.classList.toggle("selected", button.dataset.level === selectedLevel));
+  $("#courseList").innerHTML = "";
+  set.lessons.forEach((lesson, index) => {
+    const row = document.createElement("button");
+    row.className = "course-row"; row.type = "button"; row.dataset.lesson = String(index + 1);
+    const number = document.createElement("span"); number.className = "lesson-number"; number.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "✓" : String(index + 1).padStart(2,"0");
+    const detail = document.createElement("span"); const title = document.createElement("b"); title.textContent = lesson.title;
+    const subtitle = document.createElement("small"); subtitle.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "Completed · Review anytime" : "Learn with examples and a quick checkpoint";
+    detail.append(title, subtitle); const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = (6 + index) + " min →";
+    row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
+  });
+  $("#lessonView").hidden = true; $("#courseList").hidden = false;
+  updateCourseProgress();
+  updateContinueLearningCard();
+}
+function openLesson(index) {
+  const lesson = lessonSets[selectedLevel].lessons[index];
+  $("#lessonEyebrow").textContent = "LESSON " + String(index + 1).padStart(2,"0") + " · " + selectedLevel.toUpperCase();
+  $("#lessonTitle").textContent = lesson.title; $("#lessonIntro").textContent = lesson.intro;
+  $("#lessonExamples").innerHTML = "";
+  lesson.examples.forEach(([hindi, english, tip]) => {
+    const card = document.createElement("div"); card.className = "lesson-example";
+    const hi = document.createElement("small"); hi.textContent = hindi;
+    const en = document.createElement("b"); en.textContent = english;
+    const note = document.createElement("small"); note.textContent = tip;
+    card.append(hi,en,note); $("#lessonExamples").append(card);
+  });
+  $("#checkpointQuestion").textContent = lesson.question; $("#checkpointFeedback").textContent = "";
+  $("#checkpointOptions").innerHTML = "";
+  lesson.options.forEach((option, optionIndex) => {
+    const button = document.createElement("button"); button.type = "button"; button.textContent = option;
+    button.addEventListener("click", () => {
+      const correct = optionIndex === lesson.answer;
+      $("#checkpointFeedback").textContent = (correct ? "✓ Well done! " : "Not quite. ") + lesson.explain;
+      $("#checkpointFeedback").style.color = correct ? "#18845e" : "#a45b32";
+      if (correct) {
+        const key = selectedLevel + "-" + index;
+        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); recordLearningActivity("lesson", "Completed: " + lesson.title); }
+        [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => { item.disabled = true; if (item === button) item.classList.add("answer-correct"); });
+      } else {
+        button.disabled = true; button.classList.add("answer-wrong");
+      }
+    });
+    $("#checkpointOptions").append(button);
+  });
+  $("#courseList").hidden = true; $("#lessonView").hidden = false;
+  $("#lessonView").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.querySelectorAll("[data-level]").forEach((button) => button.addEventListener("click", () => {
+  selectedLevel = button.dataset.level; localStorage.setItem("100ni-level", selectedLevel); renderCourses();
+}));
+$("#backToLessons").addEventListener("click", renderCourses);
+renderCourses();
+
+// Device-only activity history. A day counts only after a real learning action.
+let learningActivity = readLocalArray("100ni-activity").filter(item => item && typeof item === "object" && typeof item.date === "string" && typeof item.label === "string");
+let learningActivityDays = readLocalArray("100ni-activity-days").filter(date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date));
+learningActivity.forEach(item => { if (item.date && !learningActivityDays.includes(item.date)) learningActivityDays.push(item.date); });
+learningActivityDays = [...new Set(learningActivityDays)].sort().reverse().slice(0,365);
+localStorage.setItem("100ni-activity-days", JSON.stringify(learningActivityDays));
+function localDateKey(date = new Date()) {
+  const year = date.getFullYear(), month = String(date.getMonth()+1).padStart(2,"0"), day = String(date.getDate()).padStart(2,"0");
+  return year + "-" + month + "-" + day;
+}
+function recordLearningActivity(type, label) {
+  const entry = { date: localDateKey(), type, label, time: new Date().toISOString() };
+  learningActivity.unshift(entry);
+  learningActivity = learningActivity.slice(0, 120);
+  if (!learningActivityDays.includes(entry.date)) { learningActivityDays.unshift(entry.date); learningActivityDays = learningActivityDays.slice(0, 365); localStorage.setItem("100ni-activity-days", JSON.stringify(learningActivityDays)); }
+  localStorage.setItem("100ni-activity", JSON.stringify(learningActivity));
+  renderDashboardProgress();
+}
+function getActivityStats() {
+  const dates = [...new Set(learningActivityDays)].sort().reverse();
+  const today = localDateKey();
+  const yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate()-1);
+  let streak = 0, cursor = new Date();
+  if (!dates.includes(today) && !dates.includes(localDateKey(yesterdayDate))) return {streak:0,week:dates.filter(date => { const diff=(new Date(today+"T12:00:00")-new Date(date+"T12:00:00"))/86400000; return diff>=0&&diff<7; }).length};
+  if (!dates.includes(today)) cursor = yesterdayDate;
+  while (dates.includes(localDateKey(cursor))) { streak++; cursor.setDate(cursor.getDate()-1); }
+  const week = dates.filter(date => { const diff=(new Date(today+"T12:00:00")-new Date(date+"T12:00:00"))/86400000; return diff>=0&&diff<7; }).length;
+  return {streak,week};
+}
+function renderActivityHistory() {
+  const list=$("#activityHistory");
+  if (!list) return;
+  list.innerHTML="";
+  if (!learningActivity.length) {
+    const empty=document.createElement("p"); empty.className="empty-vocab";
+    empty.textContent="Complete a lesson, quiz or practice activity to see your history here.";
+    list.append(empty); return;
+  }
+  learningActivity.slice(0,6).forEach(item => {
+    const row=document.createElement("div"); row.className="activity-row";
+    const marker=document.createElement("span"); marker.className="activity-marker"; marker.textContent=item.type==="lesson"?"📘":item.type==="quiz"?"⚡":item.type==="word"?"🔤":"💬";
+    const detail=document.createElement("span"); detail.className="activity-detail";
+    const label=document.createElement("b"); label.textContent=item.label;
+    const date=document.createElement("small"); date.textContent=item.date;
+    detail.append(label,date); row.append(marker,detail); list.append(row);
+  });
+}
+
+function renderWeeklyActivity() {
+  const chart = $("#weeklyActivityChart");
+  if (!chart) return;
+  chart.replaceChildren();
+  const days = Array.from({length:7}, (_,index) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (6 - index));
+    const key = localDateKey(date);
+    return { key, label: date.toLocaleDateString(undefined, {weekday:"short"}), count: learningActivity.filter(item => item.date === key).length };
+  });
+  days.forEach(day => {
+    const column = document.createElement("div");
+    column.className = "weekly-day";
+    column.setAttribute("aria-label", day.label + ": " + day.count + " learning actions");
+    const count = document.createElement("small");
+    count.textContent = String(day.count);
+    const track = document.createElement("span");
+    track.className = "weekly-bar-track";
+    const fill = document.createElement("span");
+    fill.className = "weekly-bar-fill";
+    fill.style.height = Math.max(day.count ? Math.min(day.count / 3 * 100, 100) : 0, day.count ? 8 : 0) + "%";
+    track.append(fill);
+    const label = document.createElement("b");
+    label.textContent = day.label;
+    column.append(count, track, label);
+    chart.append(column);
+  });
+}
+function renderDashboardProgress() {
+  const lessons=Array.isArray(completedLessons)?completedLessons.length:0;
+  const words=Array.isArray(savedVocabulary)?savedVocabulary.length:0;
+  const mistakes=Array.isArray(savedMistakes)?savedMistakes.length:0;
+  const best=Number(localStorage.getItem("100ni-daily-quiz-best")||0);
+  $("#progressLessons").textContent=String(lessons);
+  $("#progressWords").textContent=String(words);
+  $("#progressMistakes").textContent=String(mistakes);
+  $("#progressQuiz").textContent=best?best+"/5":"—";
+  const activity=getActivityStats();
+  $("#progressStreak").textContent=String(activity.streak);
+  $("#progressWeek").textContent=activity.week+"/7";
+  const todayActions = learningActivity.filter(item => item.date === localDateKey()).length;
+  $("#dailyGoalText").textContent = Math.min(todayActions,3) + "/3 learning actions" + (todayActions >= 3 ? " · Goal reached!" : "");
+  $("#dailyGoalFill").style.width = Math.min(todayActions / 3 * 100,100) + "%";
+  renderWeeklyActivity();
+  renderActivityHistory();
+  updateCourseProgress();
+  updateContinueLearningCard();
+}
+const profileButton = $("#profileButton");
+profileButton?.addEventListener("click", () => {
+  const count = completedLessons.length;
+  const activity=getActivityStats();
+  window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\nLearning streak: " + activity.streak + " day(s)\nActive days this week: " + activity.week + "/7\n\nYour progress is saved on this device.");
+});
+document.querySelectorAll("[data-say]").forEach((button) => button.addEventListener("click", () => speak(button.dataset.say)));
+
+
+// Listening practice, quick challenge, grammar lab and local vocabulary book.
+// Section shortcut clicks are handled by the shared navigation router above.
+const listeningLibrary = {
+  work: {title:"A quick chat at work",script:"Good morning, Ravi. Are you free for a minute? I need your help with the delivery schedule for today.",meaning:"सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।",question:"What does the speaker need?",options:["A day off","Help with the schedule","A new phone"],answer:1,explain:"The speaker needs help with the delivery schedule."},
+  store: {title:"Asking for help at a store",script:"Excuse me. Could you tell me where the milk is? I checked the drinks section, but I cannot find it.",meaning:"माफ़ कीजिए। क्या आप बता सकते हैं कि दूध कहाँ है? मैंने ड्रिंक्स वाला सेक्शन देख लिया है, लेकिन मुझे दूध नहीं मिला।",question:"What is the customer looking for?",options:["Milk","A new shirt","The checkout"],answer:0,explain:"The customer is looking for milk."},
+  appointment: {title:"Booking an appointment",script:"Hello, I would like to book an appointment for Friday afternoon. Do you have anything available after 2 PM?",meaning:"नमस्ते, मैं शुक्रवार दोपहर के लिए अपॉइंटमेंट बुक करना चाहता/चाहती हूँ। क्या दो बजे के बाद कोई समय उपलब्ध है?",question:"When would the caller like the appointment?",options:["Monday morning","Friday after 2 PM","Saturday evening"],answer:1,explain:"The caller asks for Friday after 2 PM."},
+  travel: {"title":"Asking for directions","script":"Excuse me. Could you tell me how to get to the train station? Should I turn left at the next street?","meaning":"माफ़ कीजिए। क्या आप बता सकते हैं कि ट्रेन स्टेशन कैसे पहुँचना है? क्या मुझे अगली सड़क पर बाएँ मुड़ना चाहिए?","question":"Where does the visitor want to go?","options":["The train station","The airport","The shopping centre"],"answer":0,"explain":"The visitor asks for directions to the train station."},
+  phone: {"title":"A phone call from work","script":"Hi, this is Daniel from the office. The meeting has moved to 3 PM. Could you let Priya know?","meaning":"नमस्ते, मैं ऑफिस से डैनियल बोल रहा हूँ। मीटिंग अब दोपहर 3 बजे होगी। क्या आप प्रिया को बता सकते हैं?","question":"What changed?","options":["The meeting room","The meeting time","The meeting date"],"answer":1,"explain":"The meeting has moved to 3 PM, so the time changed."},
+  restaurant: {"title":"Ordering at a café","script":"Could I have a chicken sandwich and a glass of water, please? No onions, if possible. Is that okay?","meaning":"क्या मुझे एक चिकन सैंडविच और एक गिलास पानी मिल सकता है? अगर हो सके तो प्याज़ मत डालिए। क्या यह ठीक है?","question":"What does the customer request without?","options":["Tomatoes","Cheese","Onions"],"answer":2,"explain":"The customer asks for the sandwich without onions."},
+  neighbour: {"title":"Talking to a neighbour","script":"Hello! I am your new neighbour from apartment 204. We moved in yesterday. Please let me know if the music is ever too loud.","meaning":"नमस्ते! मैं अपार्टमेंट 204 से आपका नया पड़ोसी हूँ। हम कल यहाँ आए हैं। अगर कभी संगीत ज़्यादा तेज़ हो तो कृपया मुझे बता दीजिए।","question":"When did the neighbours move in?","options":["Yesterday","Last week","This morning"],"answer":0,"explain":"The speaker says they moved in yesterday."},
+  meeting: {"title":"A short team meeting","script":"Before we finish, let's review the tasks. Maya will prepare the report, I will contact the supplier, and we will meet again on Thursday.","meaning":"खत्म करने से पहले, चलिए कामों की समीक्षा करते हैं। माया रिपोर्ट तैयार करेंगी, मैं सप्लायर से संपर्क करूँगा, और हम गुरुवार को फिर मिलेंगे।","question":"Who will prepare the report?","options":["The speaker","Maya","The supplier"],"answer":1,"explain":"Maya is responsible for preparing the report."}
+};
+function renderListeningTask() {
+  const task = listeningLibrary[$("#listeningPicker").value] || listeningLibrary.work;
+  $("#listeningTitle").textContent = task.title;
+  $("#listeningScript").textContent = task.script;
+  $("#listeningScript").hidden = true;
+  $("#listeningMeaning").textContent = task.meaning;
+  $("#listeningMeaning").hidden = true;
+  $("#revealListening").textContent = "Show Hindi meaning";
+  $("#listeningQuestion").textContent = task.question;
+  $("#listeningFeedback").textContent = "";
+  $("#listeningOptions").innerHTML = "";
+  task.options.forEach((option,index) => {
+    const button = document.createElement("button"); button.type = "button"; button.textContent = option;
+    button.dataset.correct = String(index === task.answer);
+    button.addEventListener("click", () => {
+      $("#listeningScript").hidden = false;
+      if (index === task.answer) {
+        $("#listeningFeedback").textContent = "✓ Correct! " + task.explain;
+        [...$("#listeningOptions").querySelectorAll("button")].forEach(choice => { choice.disabled = true; if (choice.dataset.correct === "true") choice.classList.add("answer-correct"); });
+        recordLearningActivity("practice", "Listening: " + task.title);
+      } else {
+        $("#listeningFeedback").textContent = "Not quite. Listen again and try once more.";
+        button.disabled = true; button.classList.add("answer-wrong");
+      }
+    });
+    $("#listeningOptions").append(button);
+  });
+}
+$("#listeningPicker").addEventListener("change", renderListeningTask);
+$("#listenStory").addEventListener("click", () => speak($("#listeningScript").textContent));
+$("#revealListening").addEventListener("click", () => {
+  const meaning = $("#listeningMeaning"); meaning.hidden = !meaning.hidden;
+  $("#revealListening").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
+});
+renderListeningTask();
+const dailyQuizQuestionBank = [
+  { topic:"Grammar", question:"Choose the correct sentence.", options:["She go to work every day.","She goes to work every day.","She going to work every day."], answer:1, explanation:"With he, she or it in the simple present, add -s or -es: she goes." },
+  { topic:"Sentence order", question:"Choose the natural English sentence for “मैं पानी पीता हूँ।”", options:["I water drink.","I drink water.","Drink water I."], answer:1, explanation:"English usually follows Subject + Verb + Object: I + drink + water." },
+  { topic:"Polite English", question:"You need someone to repeat something. What sounds polite?", options:["Say again.","Repeat now.","Could you repeat that, please?"], answer:2, explanation:"Could you… please? is a polite way to make a request." },
+  { topic:"Vocabulary", question:"What does “confident” mean?", options:["आत्मविश्वासी","थका हुआ","भूखा"], answer:0, explanation:"Confident means feeling sure about yourself: आत्मविश्वासी." },
+  { topic:"Past tense", question:"Complete: “Yesterday, we ___ a movie.”", options:["watch","watched","watching"], answer:1, explanation:"Yesterday refers to the past. The past form of watch is watched." }
+,
+  { topic:"Articles", question:"Complete: “I saw ___ elephant at the zoo.”", options:["a","an","the"], answer:1, explanation:"Use an before a vowel sound: an elephant." },
+  { topic:"Prepositions", question:"Complete: “Your keys are ___ the table.”", options:["in","on","at"], answer:1, explanation:"Use on when something is resting on a surface." },
+  { topic:"Present continuous", question:"Complete: “She ___ cooking dinner right now.”", options:["are","is","am"], answer:1, explanation:"Use is with she: she is cooking." },
+  { topic:"Present perfect", question:"Complete: “They have ___ the report.”", options:["finish","finished","finishing"], answer:1, explanation:"Use have + past participle: have finished." },
+  { topic:"First conditional", question:"Complete: “If it rains, we ___ stay home.”", options:["will","would have","are"], answer:0, explanation:"For a real future possibility, use if + present simple, then will + base verb." }
+];
+const dailyQuizDayNumber = Math.floor(new Date(localDateKey() + "T12:00:00").getTime() / 86400000);
+const dailyQuizStartIndex = dailyQuizDayNumber % dailyQuizQuestionBank.length;
+const dailyQuizQuestions = Array.from({length:5}, (_,offset) => dailyQuizQuestionBank[(dailyQuizStartIndex + offset) % dailyQuizQuestionBank.length]);
+let dailyQuizIndex = 0, dailyQuizScore = 0;
+function renderDailyQuizQuestion() {
+  const item=dailyQuizQuestions[dailyQuizIndex];
+  $("#dailyQuizStep").textContent="Question "+(dailyQuizIndex+1)+" of "+dailyQuizQuestions.length+" · "+item.topic;
+  $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+  $("#dailyQuizProgress").style.width=(dailyQuizIndex/dailyQuizQuestions.length*100)+"%";
+  $("#dailyQuizQuestion").textContent=item.question;
+  $("#dailyQuizFeedback").textContent="";
+  $("#dailyQuizNext").hidden=true;
+  $("#dailyQuizOptions").innerHTML="";
+  item.options.forEach((option,index)=>{
+    const button=document.createElement("button");button.type="button";button.textContent=option;
+    button.addEventListener("click",()=>{
+      const correct=index===item.answer;if(correct)dailyQuizScore++;
+      $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+      $("#dailyQuizFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.explanation;
+      $("#dailyQuizFeedback").style.color=correct?"#18845e":"#a45b32";
+      [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice,choiceIndex)=>{choice.disabled=true;if(choiceIndex===item.answer)choice.classList.add("answer-correct");else if(choiceIndex===index)choice.classList.add("answer-wrong");});
+      $("#dailyQuizNext").hidden=false;
+      $("#dailyQuizNext").textContent=dailyQuizIndex===dailyQuizQuestions.length-1?"See my result →":"Next question →";
+    });
+    $("#dailyQuizOptions").append(button);
+  });
+}
+$("#dailyQuizNext").addEventListener("click",()=>{
+  if(dailyQuizIndex<dailyQuizQuestions.length-1){dailyQuizIndex++;renderDailyQuizQuestion();return;}
+  const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
+  localStorage.setItem("100ni-daily-quiz-best",String(best));
+  localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:localDateKey()}));
+  recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
+  $("#dailyQuizProgress").style.width="100%";
+  $("#dailyQuizQuestion").textContent="You completed today's challenge!";
+  $("#dailyQuizOptions").innerHTML="";
+  $("#dailyQuizFeedback").textContent="";
+  $("#dailyQuizNext").hidden=true;
+  $("#dailyQuizResult").hidden=false;
+  $("#dailyQuizResult").textContent="You scored "+dailyQuizScore+" out of "+dailyQuizQuestions.length+". "+(dailyQuizScore===5?"Excellent work!":dailyQuizScore>=3?"Good effort — review the explanations and try again.":"Keep practising. Every attempt helps you improve.");
+  $("#dailyQuizRestart").hidden=false;
+});
+$("#dailyQuizRestart").addEventListener("click",()=>{
+  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;renderDailyQuizQuestion();
+});
+renderDailyQuizQuestion();
+const grammarNotes = {
+  present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।"],
+  past:["Simple past","Use the past form for finished actions. Regular verbs often add -ed; irregular verbs change (go → went).","बीते हुए और पूरे हो चुके कामों के लिए।"],
+  future:["Talking about the future","Use will for a decision or prediction. Use going to for a plan or intention.","आने वाले समय की बात या योजना बताने के लिए।"],
+  question:["Asking questions","With am, is and are, put the verb before the subject: “Where are you?” Use do/does for many present-simple questions.","सवाल बनाते समय helping verb को subject से पहले रखें।"]
+};
+$("#grammarPattern").addEventListener("change", (event) => {
+  const note=grammarNotes[event.target.value], box=$("#grammarExplanation"); box.innerHTML="";
+  const title=document.createElement("b"); title.textContent=note[0];
+  const body=document.createElement("p"); body.textContent=note[1];
+  const hindi=document.createElement("p"); hindi.className="hindi-line"; hindi.textContent=note[2];
+  box.append(title,body,hindi);
+});
+let savedVocabulary = readLocalArray("100ni-vocabulary").filter(item => item && typeof item === "object" && typeof item.word === "string");
+function renderVocabulary() {
+  const list=$("#vocabularyList"); list.innerHTML="";
+  $("#startVocabReview").disabled = savedVocabulary.length === 0;
+  if(!savedVocabulary.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Your saved words will appear here.";list.append(empty);return;}
+  savedVocabulary.forEach((item,index)=>{
+    const row=document.createElement("div");row.className="vocab-row";
+    const words=document.createElement("span");const word=document.createElement("b");word.textContent=item.word;const meaning=document.createElement("small");meaning.textContent=item.meaning;words.append(word,meaning);
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+item.word);
+    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));renderVocabulary();renderDashboardProgress();});
+    row.append(words,remove);list.append(row);
+  });
+}
+$("#saveVocab").addEventListener("click",()=>{
+  const word=$("#vocabWord").value.trim(), meaning=$("#vocabMeaning").value.trim();
+  if(!word||!meaning){$("#vocabWord").focus();return;}
+  const isNewWord=!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase());
+  if(isNewWord) savedVocabulary.unshift({word,meaning});
+  localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
+  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();
+  if(isNewWord) recordLearningActivity("word", "Saved vocabulary: " + word); else renderDashboardProgress();
+});
+renderVocabulary();
+
+let vocabReviewQueue = [];
+let vocabReviewIndex = 0;
+let vocabNeedsPractice = 0;
+function renderVocabFlashcard() {
+  const review = $("#vocabReview");
+  const start = $("#startVocabReview");
+  if (vocabReviewIndex >= vocabReviewQueue.length) {
+    review.hidden = false;
+    $("#vocabReviewWord").textContent = "Review complete!";
+    $("#vocabReviewMeaning").hidden = true;
+    $("#vocabReviewCount").textContent = vocabReviewQueue.length + " cards";
+    $("#vocabReveal").hidden = true;
+    $("#vocabAgain").hidden = true;
+    $("#vocabKnow").hidden = true;
+    $("#endVocabReview").hidden = true;
+    $("#vocabReviewStatus").textContent = vocabNeedsPractice ? vocabNeedsPractice + " word(s) marked to practise again. You can start another round whenever you like." : "Great work — you reviewed every saved word.";
+    start.disabled = false;
+    start.textContent = "Review saved words again";
+    recordLearningActivity("practice", "Reviewed " + vocabReviewQueue.length + " vocabulary words");
+    return;
+  }
+  const item = vocabReviewQueue[vocabReviewIndex];
+  review.hidden = false;
+  $("#vocabReviewWord").textContent = item.word;
+  $("#vocabReviewMeaning").textContent = item.meaning;
+  $("#vocabReviewMeaning").hidden = true;
+  $("#vocabReviewCount").textContent = "Card " + (vocabReviewIndex + 1) + " of " + vocabReviewQueue.length;
+  $("#vocabReveal").hidden = false;
+  $("#vocabAgain").hidden = false;
+  $("#vocabKnow").hidden = false;
+  $("#endVocabReview").hidden = false;
+  $("#vocabReveal").textContent = "Show Hindi meaning";
+  $("#vocabReviewStatus").textContent = "";
+}
+$("#startVocabReview").addEventListener("click", () => {
+  if (!savedVocabulary.length) return;
+  vocabReviewQueue = [...savedVocabulary];
+  vocabReviewIndex = 0;
+  vocabNeedsPractice = 0;
+  $("#startVocabReview").textContent = "Reviewing…";
+  $("#startVocabReview").disabled = true;
+  renderVocabFlashcard();
+});
+$("#vocabReveal").addEventListener("click", () => {
+  const meaning = $("#vocabReviewMeaning");
+  meaning.hidden = !meaning.hidden;
+  $("#vocabReveal").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
+});
+$("#vocabAgain").addEventListener("click", () => {
+  vocabNeedsPractice++;
+  vocabReviewIndex++;
+  renderVocabFlashcard();
+});
+$("#vocabKnow").addEventListener("click", () => {
+  vocabReviewIndex++;
+  renderVocabFlashcard();
+});
+$("#endVocabReview").addEventListener("click", () => {
+  $("#vocabReview").hidden = true;
+  $("#startVocabReview").disabled = savedVocabulary.length === 0;
+  $("#startVocabReview").textContent = "Review saved words";
+});
+
+function openLessonTutor(question = "") {
+  const title=$("#lessonTitle").textContent || "this lesson";
+  const lesson = lessonSets[selectedLevel].lessons.find(item => item.title === title);
+  activeLessonContext = lesson ? JSON.stringify({title:lesson.title,introduction:lesson.intro,examples:lesson.examples,checkpoint:lesson.question}) : "";
+  openAppPage("practice");
+  $("#chatInput").value=question ? "About my lesson, " + title + ": " + question : "I am learning about " + title + ". Can you explain it in simple Hindi with examples?";
+  setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
+}
+$("#askTutorFromLesson").addEventListener("click", () => openLessonTutor());
+$("#askTutorFromLearn")?.addEventListener("click", () => openLessonTutor());
+const LessonSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let lessonRecognition = null;
+$("#lessonHelpMic").addEventListener("click", () => {
+  if (!LessonSpeechRecognition) {
+    $("#lessonHelpStatus").textContent = "Voice questions are not supported in this browser. You can type your question instead.";
+    return;
+  }
+  if (lessonRecognition) { try { lessonRecognition.stop(); } catch {} }
+  lessonRecognition = new LessonSpeechRecognition();
+  lessonRecognition.lang = $("#lessonHelpLanguage").value;
+  lessonRecognition.interimResults = false;
+  lessonRecognition.maxAlternatives = 1;
+  const mic = $("#lessonHelpMic");
+  lessonRecognition.onstart = () => { mic.disabled = true; mic.textContent = "Listening…"; $("#lessonHelpStatus").textContent = "Speak your question now. You can review the words before sending."; };
+  lessonRecognition.onresult = event => {
+    const heard = event.results[0][0].transcript;
+    const input = $("#lessonHelpInput");
+    input.value = (input.value.trim() ? input.value.trim() + " " : "") + heard;
+    $("#lessonHelpStatus").textContent = "Voice captured. Review your question, then tap Ask tutor.";
+    input.focus();
+  };
+  lessonRecognition.onerror = event => {
+    const messages = {"not-allowed":"Microphone permission was blocked. Allow microphone access to use voice questions.","no-speech":"No speech was heard. Try again or type your question.","network":"Voice recognition needs an internet connection in this browser.","audio-capture":"No microphone was found."};
+    $("#lessonHelpStatus").textContent = messages[event.error] || "Voice input could not start. Please try again.";
+  };
+  lessonRecognition.onend = () => { mic.disabled = false; mic.textContent = "🎙 Speak"; };
+  try { lessonRecognition.start(); } catch { $("#lessonHelpStatus").textContent = "Please wait a moment, then try the microphone again."; }
+});
+$("#askLessonQuestion").addEventListener("click", () => {
+  const question=$("#lessonHelpInput").value.trim();
+  if(!question){$("#lessonHelpStatus").textContent="Type your question first, in Hindi, Hinglish or English.";$("#lessonHelpInput").focus();return;}
+  $("#lessonHelpStatus").textContent="Opening your tutor with this lesson context…";
+  openLessonTutor(question);
+});
+$("#lessonHelpInput").addEventListener("keydown", event => { if(event.key==="Enter") $("#askLessonQuestion").click(); });
+
+
+// Short bilingual stories: meanings are revealed only when the learner asks.
+const storyLibrary = {
+  firstDay: {
+    title:"My First Day at Work", intro:"A simple story about starting a new job.", level:"Beginner · Everyday life",
+    lines:[
+      ["Ravi started a new job on Monday.","रवि ने सोमवार को नई नौकरी शुरू की।"],
+      ["He felt a little nervous, but his manager welcomed him.","वह थोड़ा घबराया हुआ था, लेकिन उसके मैनेजर ने उसका स्वागत किया।"],
+      ["A colleague showed him where everything was.","एक सहकर्मी ने उसे हर चीज़ की जगह दिखाई।"],
+      ["By the end of the day, Ravi felt more confident.","दिन के अंत तक रवि को अधिक आत्मविश्वास महसूस हुआ।"]
+    ],
+    question:"How did Ravi feel by the end of the day?", options:["More confident","Angry with his manager","Ready to go on holiday"], answer:0,
+    explanation:"The last sentence says Ravi felt more confident."
+  },
+  helpfulNeighbour: {
+    title:"A Helpful Neighbour", intro:"A short story about kindness in a neighbourhood.", level:"Beginner · Community",
+    lines:[
+      ["Meena saw her neighbour carrying two heavy bags.","मीना ने अपने पड़ोसी को दो भारी बैग उठाते हुए देखा।"],
+      ["She walked over and asked, “Would you like some help?”","वह पास गई और पूछा, “क्या आपको थोड़ी मदद चाहिए?”"],
+      ["Her neighbour smiled and gave her one bag.","उसके पड़ोसी ने मुस्कुराकर उसे एक बैग दे दिया।"],
+      ["They talked for a few minutes and became friends.","उन्होंने कुछ मिनट बात की और दोस्त बन गए।"]
+    ],
+    question:"What did Meena offer to do?", options:["Carry a bag","Cook dinner","Drive to work"], answer:0,
+    explanation:"Meena offered to help carry the heavy bags."
+  },
+  busJourney: {"title":"A Bus Journey","intro":"Practise asking about public transport.","level":"Beginner · Travel","lines":[["Aman arrived at the bus stop early.","अमन बस स्टॉप पर जल्दी पहुँच गया।"],["He checked the number on the front of the bus.","उसने बस के आगे लिखा नंबर देखा।"],["He asked the driver, “Does this bus go downtown?”","उसने ड्राइवर से पूछा, “क्या यह बस डाउनटाउन जाती है?”"],["The driver said yes and told him the fare.","ड्राइवर ने हाँ कहा और उसे किराया बताया।"],["Aman paid and found a seat near the window.","अमन ने पैसे दिए और खिड़की के पास सीट ढूँढ ली।"]],"question":"What did Aman ask the driver?","options":["Where to buy a ticket","Whether the bus goes downtown","When the bus was built"],"answer":1,"explanation":"Aman asked whether the bus went downtown."},
+  groceryTrip: {"title":"At the Grocery Store","intro":"Learn useful shopping words and questions.","level":"Beginner · Shopping","lines":[["Neha went to the grocery store after work.","नेहा काम के बाद किराने की दुकान गई।"],["She needed milk, bread and some apples.","उसे दूध, ब्रेड और कुछ सेब चाहिए थे।"],["She checked the price of the apples before choosing them.","सेब चुनने से पहले उसने उनकी कीमत देखी।"],["At the checkout, she asked for a paper bag.","बिलिंग काउंटर पर उसने पेपर बैग माँगा।"],["She thanked the cashier and went home.","उसने कैशियर को धन्यवाद दिया और घर चली गई।"]],"question":"What did Neha ask for at the checkout?","options":["A paper bag","A bus ticket","A receipt for a phone"],"answer":0,"explanation":"Neha asked for a paper bag at the checkout."},
+  englishHabit: {"title":"A Small Daily Habit","intro":"A short story about building confidence through practice.","level":"Beginner · Learning","lines":[["Every morning, Kabir learns five new English words.","हर सुबह कबीर अंग्रेज़ी के पाँच नए शब्द सीखता है।"],["He writes one sentence with each word.","वह हर शब्द से एक वाक्य लिखता है।"],["On his way to work, he listens to a short English conversation.","काम पर जाते समय वह एक छोटी अंग्रेज़ी बातचीत सुनता है।"],["At first, speaking feels difficult.","शुरुआत में बोलना मुश्किल लगता है।"],["After a few weeks, he notices that he speaks more confidently.","कुछ हफ्तों बाद, वह महसूस करता है कि अब वह अधिक आत्मविश्वास से बोलता है।"]],"question":"What does Kabir do every morning?","options":["He watches a movie","He learns five new words","He calls his manager"],"answer":1,"explanation":"The first sentence says Kabir learns five new English words every morning."},
+  helpfulCustomer: {"title":"Helping a Customer","intro":"Practise a simple workplace conversation.","level":"Basic · Work","lines":[["Sara works at the customer service desk.","सारा ग्राहक सेवा डेस्क पर काम करती है।"],["A customer asks where to return an item.","एक ग्राहक पूछता है कि सामान कहाँ लौटाना है।"],["Sara explains the return process step by step.","सारा वापसी की प्रक्रिया एक-एक करके समझाती है।"],["The customer asks whether a receipt is required.","ग्राहक पूछता है कि क्या रसीद ज़रूरी है।"],["Sara confirms that the receipt will make the process easier.","सारा बताती है कि रसीद से प्रक्रिया आसान हो जाएगी।"]],"question":"What does the customer want to know?","options":["How to return an item","How to apply for a job","Where to park a car"],"answer":0,"explanation":"The customer asks where and how to return an item."}
+};
+function renderStory() {
+  const story=storyLibrary[$("#storyPicker").value];
+  $("#storyTitle").textContent=story.title; $("#storyIntro").textContent=story.intro; $("#storyLevel").textContent=story.level;
+  $("#storyLines").innerHTML="";
+  story.lines.forEach(([english,hindi],index)=>{
+    const row=document.createElement("article"); row.className="story-line";
+    const number=document.createElement("span"); number.className="story-line-number"; number.textContent=String(index+1).padStart(2,"0");
+    const content=document.createElement("div"); content.className="story-line-content";
+    const sentence=document.createElement("p"); sentence.textContent=english;
+    const meaning=document.createElement("p"); meaning.className="story-hindi"; meaning.textContent=hindi; meaning.hidden=true;
+    const actions=document.createElement("div"); actions.className="story-line-actions";
+    const reveal=document.createElement("button"); reveal.type="button"; reveal.className="text-action"; reveal.textContent="Show Hindi meaning";
+    reveal.addEventListener("click",()=>{meaning.hidden=!meaning.hidden;reveal.textContent=meaning.hidden?"Show Hindi meaning":"Hide Hindi meaning";});
+    const listen=document.createElement("button"); listen.type="button"; listen.className="text-action"; listen.textContent="🔊 Listen";
+    listen.addEventListener("click",()=>speak(english));
+    actions.append(reveal,listen); content.append(sentence,meaning,actions); row.append(number,content); $("#storyLines").append(row);
+  });
+  $("#storyQuestion").textContent=story.question; $("#storyFeedback").textContent=""; $("#storyOptions").innerHTML="";
+  story.options.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
+    const correct=index===story.answer;$("#storyFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+story.explanation;
+    $("#storyFeedback").style.color=correct?"#18845e":"#a45b32";
+    if(correct){
+      [...$("#storyOptions").querySelectorAll("button")].forEach(item=>item.disabled=true);
+      recordLearningActivity("practice", "Story completed: " + story.title);
+    }
+  });$("#storyOptions").append(button);});
+}
+$("#storyPicker").addEventListener("change",renderStory);
+$("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" ")));
+$("#revealAllStory").addEventListener("click",()=>{
+  const meanings=[...$("#storyLines").querySelectorAll(".story-hindi")], reveal=meanings.some(item=>item.hidden);
+  meanings.forEach(item=>{item.hidden=!reveal;});
+  $("#revealAllStory").textContent=reveal?"Hide all Hindi meanings":"Reveal all Hindi meanings";
+});
+renderStory();
+
+// Learners choose which tutor corrections to keep in their device-only notebook.
+let savedMistakes=readLocalArray("100ni-mistakes").filter(item => item && typeof item === "object" && typeof item.original === "string" && typeof item.natural === "string");
+function renderMistakes(){
+  const list=$("#mistakeList");list.innerHTML="";
+  if(!savedMistakes.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Corrections you save from your tutor will appear here.";list.append(empty);return;}
+  savedMistakes.forEach((item,index)=>{
+    const card=document.createElement("article");card.className="mistake-entry";
+    const original=document.createElement("small");original.textContent="YOUR ORIGINAL SENTENCE";
+    const before=document.createElement("p");before.textContent=item.original;
+    const corrected=document.createElement("small");corrected.textContent="A NATURAL WAY TO SAY IT";
+    const after=document.createElement("p");after.className="mistake-correction";after.textContent=item.natural;
+    card.append(original,before,corrected,after);
+    if(item.hindi){const meaning=document.createElement("p");meaning.className="hindi-line";meaning.textContent=item.hindi;card.append(meaning);}
+    if(item.explanation){const note=document.createElement("p");note.textContent=item.explanation;card.append(note);}
+    const actions=document.createElement("div");actions.className="mistake-actions";
+    const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";practise.addEventListener("click",()=>speak(item.natural));
+    const remove=document.createElement("button");remove.type="button";remove.className="text-action";remove.textContent="Remove";remove.addEventListener("click",()=>{savedMistakes.splice(index,1);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();renderDashboardProgress();});
+    actions.append(practise,remove);card.append(actions);list.append(card);
+  });
+}
+renderMistakes();
+renderDashboardProgress();
+
+// Keep the lesson library and device-saved learning tools available offline.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+const networkStatus = $("#networkStatus");
+function updateNetworkStatus() {
+  if (!networkStatus) return;
+  networkStatus.textContent = navigator.onLine ? "" : "Offline mode · lessons and saved progress still work";
+  networkStatus.hidden = navigator.onLine;
+}
+window.addEventListener("online", updateNetworkStatus);
+window.addEventListener("offline", updateNetworkStatus);
+updateNetworkStatus();
+
+// Offer installation only after the learner chooses the install button.
+let deferredInstallPrompt = null;
+const installAppButton = $("#installAppButton");
+const installHint = $("#installHint");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installAppButton.hidden = false;
+});
+installAppButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    installHint.textContent = "Use your browser menu and choose Add to Home Screen.";
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  installHint.textContent = choice.outcome === "accepted" ? "100NI was added to your home screen." : "No problem. You can install 100NI later from your browser menu.";
+  deferredInstallPrompt = null;
+  installAppButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  installHint.textContent = "100NI is installed on your device. Happy learning!";
+  installAppButton.hidden = true;
+});

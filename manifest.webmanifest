@@ -1,0 +1,19 @@
+{
+  "name": "100NI — Speak English",
+  "short_name": "100NI",
+  "description": "Free English learning with Hindi and Hinglish support.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eff8ff",
+  "theme_color": "#eff8ff",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

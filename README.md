@@ -1,1 +1,69 @@
-# speak-english
+# 100NI — Speak English
+
+A responsive English-learning website with Hindi and Hinglish support. Tutor and translation use open-ended AI rather than fixed phrase matching.
+
+## Learning experience
+
+The current first-version course library includes ten bilingual lessons in each of three levels (30 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, weekly activity, quiz scores, saved words and corrections remain on the device. The vocabulary book includes flashcard review. Six short stories provide line-by-line Hindi meaning and comprehension checks. Listening practice includes eight everyday situations: work, store, appointments, travel, phone calls, cafés, neighbours and team meetings.
+
+1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading.
+2. AI tutor — accepts Hindi, Roman Hindi/Hinglish and English; corrects complete sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
+3. AI translation — translates complete Hindi, Hinglish or English sentences by meaning.
+
+## Zero-cost AI setup
+
+The backend supports free-tier providers and best-effort failover. It does not automatically switch to a paid plan.
+
+Provider order:
+1. Groq — primary, model openai/gpt-oss-120b.
+2. Google Gemini API — fallback, model gemini-3.5-flash-lite.
+3. Cloudflare Workers AI — fallback, model @cf/openai/gpt-oss-20b.
+
+Free tiers have changing quotas and can temporarily reject requests. The backend tries the next configured provider after a provider error or quota response. If all providers are unavailable, the website shows a retry message. This does not guarantee unlimited capacity or 100 simultaneous users.
+
+### Configure provider keys
+
+GitHub Pages is static hosting and must never contain private API keys. Store keys as Cloudflare Worker secrets:
+
+    cd worker
+    npx wrangler secret put GROQ_API_KEY
+    npx wrangler secret put GEMINI_API_KEY
+    npx wrangler deploy
+
+Wrangler prompts for each value. Never paste keys into chat, commit them to GitHub, or put them in config.js. You can configure only Groq initially and add Gemini later. Cloudflare Workers AI uses the [ai] binding and does not need a separate provider key, but its free allocation is limited.
+
+Set config.js apiUrl to the deployed Worker URL plus /api/learning. ALLOWED_ORIGIN is set to https://100nii.github.io. GitHub Pages and the Cloudflare Worker deploy separately: after changing worker/src/index.js, deploy the Worker from the worker directory with `npx wrangler deploy`.
+
+If updating through the Cloudflare dashboard instead of Wrangler, open the existing `100ni-ai` Worker, choose **Edit code**, replace its module code with `worker/src/index.js`, and deploy. Edit the existing Worker rather than creating a new one so its current secrets, variables and AI binding stay attached.
+
+### Free-tier and privacy notes
+
+- Groq Free has organization-wide request and token limits. Its currently published table lists 30 requests/minute, 1,000 requests/day and 200,000 tokens/day for openai/gpt-oss-120b. Your account's limits may differ.
+- Gemini free-tier limits vary by model and project. Google's free-tier terms state submitted content may be used to improve its products. Do not send sensitive personal information through the free tier.
+- Cloudflare Workers AI currently includes 10,000 Neurons/day on Workers Free. Usage beyond that requires a paid plan. This project does not enable paid billing automatically.
+- Do not upgrade provider accounts or add paid billing if the project must remain at $0.
+- CORS origin checking is not authentication and cannot prevent scripted abuse. Before a public launch, add abuse controls and monitor provider quotas. This implementation does not promise a fixed number of simultaneous users.
+- Tutor and translation text is sent to whichever configured provider answers. The interface warns learners not to submit sensitive information. Review each provider’s privacy terms before public launch.
+- Core lessons, saved progress, vocabulary, mistakes, placement results and activity history are stored locally in the learner’s browser. The installable web app caches its lesson shell for offline access; AI tutor and translation still need internet. Learners can install it from the Tools tab or their browser menu. No account is required.
+
+Official quota references:
+- Groq: https://console.groq.com/docs/rate-limits
+- Gemini: https://ai.google.dev/gemini-api/docs/pricing
+- Cloudflare Workers AI: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+## Local development
+
+Serve the repository over localhost or HTTPS. For local testing, change ALLOWED_ORIGIN to the exact local origin and set config.js to the Worker endpoint.
+
+## Project files
+
+- index.html — page structure, placement check, daily dashboard and four-tab navigation
+- styles.css — responsive blue-and-white learning-app design
+- app.js — bilingual lessons for three levels, local progress and activity tracking, listening and speaking practice, and AI tutor/translation client
+- language-engine.js — legacy local examples
+- config.js — public Worker endpoint only; never store secrets here
+- worker/src/index.js — multi-provider secure AI backend and fallback
+- worker/wrangler.toml — Worker configuration and Cloudflare AI binding
+- scripts/check.js — content, UI, accessibility and regression checks
+- scripts/worker-check.cjs — automated Worker tests for CORS, validation, provider fallback and lesson context
+- sw.js / manifest.webmanifest / offline.html / icon.svg — installable offline web-app shell

@@ -1,0 +1,267 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const html = fs.readFileSync("index.html", "utf8");
+const css = fs.readFileSync("styles.css", "utf8");
+const js = fs.readFileSync("app.js", "utf8");
+const readme = fs.readFileSync("README.md", "utf8");
+const config = fs.readFileSync("config.js", "utf8");
+const worker = fs.readFileSync("worker/src/index.js", "utf8");
+const wrangler = fs.readFileSync("worker/wrangler.toml", "utf8");
+new Function(js);
+new Function(worker.replace("export default {", "return {"));
+const sectionOrder = ["pronunciation", "tutor", "translation"];
+const positions = sectionOrder.map((id) => html.indexOf('id="' + id + '"'));
+assert(positions.every((position) => position >= 0), "All learning sections must exist");
+assert(positions[0] < positions[1] && positions[1] < positions[2], "Sections must remain in approved order");
+assert.equal((html.match(/class="brand"/g) || []).length, 1, "The wordmark must appear once");
+assert(html.includes('id="translateButton"'), "AI translation action must exist");
+assert(html.includes("config.js"), "AI endpoint config must load before the app");
+assert(js.includes('callLearningAPI("tutor"'), "Tutor must call the open-ended AI backend");
+assert(js.includes('callLearningAPI("translate"'), "Translator must call the open-ended AI backend");
+assert(js.includes("history: tutorHistory"), "Tutor must preserve recent conversation context");
+assert(js.includes("result.followup"), "Tutor must continue the conversation");
+assert(js.includes("result.explanation"), "Tutor must explain corrections");
+assert(js.includes("fetch(AI_API_URL"), "Browser must call the configured backend");
+assert(worker.includes("GROQ_API_KEY"), "Worker must support Groq secrets");
+assert(worker.includes("GEMINI_API_KEY"), "Worker must support Gemini fallback secrets");
+assert(worker.includes("env.AI"), "Worker must support Cloudflare Workers AI fallback");
+assert(worker.includes("fallbackUsed"), "Worker must report when failover was needed");
+assert(worker.includes("ALLOWED_ORIGIN"), "Worker must restrict allowed browser origins");
+assert(!worker.includes("OPENAI_API_KEY"), "Worker must not depend on paid OpenAI API");
+assert(wrangler.includes('binding = "AI"'), "Cloudflare AI binding must be configured");
+assert(!config.includes("sk-") && !config.includes("AIza"), "No API key may appear in frontend config");
+assert(readme.includes("Never paste keys into chat"), "Secret handling must be documented");
+assert(readme.includes("does not automatically switch to a paid plan"), "Zero-cost constraint must be documented");
+assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
+assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
+assert(html.includes('id="speechVoice"'), "English voice selector must be available");
+assert(js.includes("populateSpeechVoices"), "Available English voices must populate the selector");
+assert(js.includes('localStorage.setItem("100ni-speech-voice"'), "Selected voice must be remembered on the device");
+assert(js.includes('window.speechSynthesis.addEventListener?.("voiceschanged"'), "Voice list must refresh when browser voices become available");
+assert(js.includes("const cleanWords ="), "Speaking practice must compare recognised words with the target sentence");
+assert(js.includes("Words to practise again"), "Speaking feedback must identify words to practise again");
+assert(js.includes("not the exact quality of your pronunciation"), "Speaking feedback must not claim to grade pronunciation quality");
+assert(css.includes(".practice-feedback"), "Word-by-word feedback must have a styled feedback panel");
+assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must remain available");
+console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails and responsive layout.");
+
+assert(html.includes('id="stories"'), "Bilingual short stories must be available");
+assert(html.includes('id="mistakeNotebook"'), "Mistake notebook must be available");
+assert(js.includes("storyLibrary"), "Story library must provide selectable bilingual stories");
+assert(js.includes("100ni-mistakes"), "Mistake notebook must persist locally");
+assert(js.includes("Save correction to Mistake Notebook"), "Tutor corrections must be saveable");
+
+assert(html.includes('id="dailyQuizNext"'), "Daily quiz must support multiple questions");
+assert(js.includes("dailyQuizQuestions") && js.includes("dailyQuizQuestions.length"), "Daily quiz must progress through a question bank");
+assert(js.includes('100ni-daily-quiz-best'), "Daily quiz best score must persist locally");
+assert(css.includes(".quiz-progress-track"), "Daily quiz progress must be styled");
+
+assert(html.includes('id="progressLessons"') && html.includes('id="progressWords"'), "Home must show saved learning progress");
+assert(js.includes("function renderDashboardProgress"), "Home progress summary must be driven by local learner data");
+assert(js.includes('100ni-daily-quiz-best'), "Progress summary must include the best daily quiz score");
+
+assert(html.includes('id="startPlacement"') && html.includes('id="placementOptions"'), "Learn page must include a placement check");
+assert(js.includes("placementQuestions") && js.includes("showPlacementResult"), "Placement check must score questions and recommend a level");
+assert(js.includes("100ni-placement-result"), "Placement result must be saved locally");
+assert(css.includes(".placement-invite"), "Placement check must have responsive styling");
+
+assert(html.includes('data-scenario="interview"') && html.includes('data-scenario="phone"') && html.includes('data-scenario="appointment"'), "Speaking practice must include more real-life scenarios");
+assert(js.includes('interview: [') && js.includes('phone: [') && js.includes('appointment: ['), "Each added speaking scenario must have bilingual sample dialogue");
+
+assert(html.includes('id="progressStreak"') && html.includes('id="progressWeek"'), "Home must show learning streak and active days this week");
+assert(html.includes('id="activityHistory"'), "Home must show recent learning activity");
+assert(js.includes('100ni-activity') && js.includes("function recordLearningActivity"), "Learning activity history must persist locally");
+assert(js.includes("function getActivityStats") && js.includes("while (dates.includes(localDateKey(cursor)))"), "Streak must count consecutive active local dates honestly");
+assert(js.includes('recordLearningActivity("lesson"') && js.includes('recordLearningActivity("quiz"') && js.includes('recordLearningActivity("word"'), "Learning actions must add activity history");
+assert(css.includes(".activity-history") && css.includes("@media(max-width:480px)"), "Activity history must be responsive");
+
+assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use in, on and at|Talk about what is happening now|Talk about future plans|Talk about amounts|Use the present perfect|Use if to talk about possibilities|Understand the passive voice)"/g)||[]).length, 9, "Each level must include three additional bilingual lessons");
+
+assert(js.includes("const isNewWord=") && js.includes("if(isNewWord) recordLearningActivity"), "Only newly saved vocabulary should add a learning activity");
+assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
+
+assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend must recognise every real-life speaking scenario");
+
+assert(html.includes('id="listeningPicker"'), "Listening practice must offer multiple real-life situations");
+assert(js.includes("const listeningLibrary") && js.includes("store: {title:") && js.includes("appointment: {title:"), "Listening practice must include workplace, store and appointment tasks");
+assert(js.includes("function renderListeningTask") && js.includes('recordLearningActivity("practice", "Listening: "'), "Listening tasks must render and add completed listening activity");
+
+const lessonLibrary = js.slice(js.indexOf("const lessonSets"), js.indexOf("let selectedLevel"));
+for (const level of ["beginner", "basic", "intermediate"]) {
+  const start = lessonLibrary.indexOf(level + ": {");
+  const next = ["beginner", "basic", "intermediate"].map(name => lessonLibrary.indexOf(name + ": {")).filter(position => position > start).sort((a,b) => a-b)[0] ?? lessonLibrary.length;
+  const count = (lessonLibrary.slice(start, next).match(/\n      \{ ?title:/g) || []).length;
+  assert.equal(count, 6, level + " must have six lessons");
+}
+
+assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect listening answers must allow another attempt");
+
+assert(html.includes('id="continueTitle"') && html.includes('id="continueLearningButton"'), "Home must provide a dynamic continue-learning card");
+assert(js.includes("function updateContinueLearningCard") && js.includes('description.textContent = "Next in " + set.course'), "Continue-learning card must point to the next incomplete lesson");
+assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect lesson answers must allow another attempt");
+
+assert(html.includes('id="listeningScript" hidden'), "Listening transcript must stay hidden until the learner attempts the question");
+assert(js.includes('$("#listeningScript").hidden = false;'), "Listening transcript must be revealed after an attempt");
+
+assert(html.includes('id="courseProgress"'), "Each course must show its completion count");
+assert(js.includes("function updateCourseProgress") && js.includes("lessons completed"), "Course completion count must update from saved lesson progress");
+
+const lessonTitles = ["Making simple sentences","Using am, is and are","Everyday questions","Use a, an and the","Talk about what you have","Use in, on and at","Talk about your daily routine","Make polite requests","Talk about the past","Talk about what is happening now","Talk about future plans","Talk about amounts","Connect ideas naturally","Sound professional at work","Explain your opinion","Use the present perfect","Use if to talk about possibilities","Understand the passive voice"];
+for (const title of lessonTitles) {
+  const titleAt = js.indexOf(title);
+  const examplesAt = js.indexOf("examples:", titleAt);
+  const questionAt = js.indexOf("question:", examplesAt);
+  const exampleCount = (js.slice(examplesAt, questionAt).match(/\["/g) || []).length;
+  assert.equal(exampleCount, 5, title + " must include five bilingual examples");
+}
+
+assert(html.includes('id="lessonHelpInput"') && html.includes('id="askLessonQuestion"'), "Learners must be able to ask a question from inside a lesson");
+assert(js.includes("function openLessonTutor(question = \"\"") && js.includes('"About my lesson, "'), "Lesson questions must carry the current lesson context into the tutor");
+assert(css.includes(".lesson-help-compose"), "Inline lesson tutor question box must be styled responsively");
+
+assert(html.includes('id="lessonHelpMic"') && html.includes('id="lessonHelpLanguage"'), "Lesson tutor must support optional Hindi or English voice questions");
+assert(js.includes("const LessonSpeechRecognition = window.SpeechRecognition") && js.includes("Voice captured."), "Voice questions must use explicit microphone action and let learners review before sending");
+
+assert(js.includes("lessonContext: activeLessonContext") && js.includes("activeLessonContext = lesson ? JSON.stringify"), "Tutor requests from lessons must include the lesson content, not only its title");
+assert(worker.includes('const lessonContext = typeof body.lessonContext === "string"') && worker.includes("Current lesson context"), "AI backend must pass lesson context into tutor instructions");
+
+assert(html.includes('id="courseProgressFill"'), "Course completion must include a visual progress bar");
+assert(js.includes('$("#courseProgressFill").style.width'), "Course progress bar must update from completed lessons");
+assert(css.includes(".course-progress-track"), "Course progress bar must be styled");
+
+const htmlIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+assert.equal(new Set(htmlIds).size, htmlIds.length, "HTML must not contain duplicate IDs");
+const referencedIds = [...js.matchAll(/\$\("#([^"]+)"\)/g)].map(match => match[1]).filter(id => !id.includes(" ") && !id.includes("[") && id !== "practiceFeedback");
+const missingIds = [...new Set(referencedIds.filter(id => !htmlIds.includes(id)))];
+assert.deepEqual(missingIds, [], "Every static app selector must point to an element in index.html");
+
+assert(html.includes('id="translationStyle"'), "Translator must let learners choose an English style");
+assert(js.includes('callLearningAPI("translate", value, { style })'), "Translator must send the selected style to the AI backend");
+assert(worker.includes("const translationStyle =") && worker.includes('polite: "Use respectful, professional English suitable for work or office situations."'), "AI translation must support natural, casual, polite and simple styles");
+assert(css.includes(".translation-style"), "Translator style selector must be styled");
+
+assert(js.includes('localStorage.setItem("100ni-translation-style"'), "Selected translation style must persist on the learner device");
+
+assert(js.includes("const dailyQuizQuestionBank = [") && js.includes("Array.from({length:5}"), "Daily quiz must rotate five questions from a larger question bank");
+assert(js.includes("dailyQuizQuestionBank.length"), "Daily quiz rotation must use the full question bank");
+
+assert(js.includes('100ni-activity-days') && js.includes("learningActivityDays = learningActivityDays.slice(0, 365)"), "Streak dates must be retained separately from the short recent-activity list");
+assert(js.includes("new Set(learningActivityDays)"), "Streak calculations must use unique active dates");
+
+const lessonSetSource = js.slice(js.indexOf("const lessonSets ="), js.indexOf("\nlet selectedLevel")).replace("const lessonSets =", "return ");
+const lessonSets = new Function(lessonSetSource)();
+for (const [level, set] of Object.entries(lessonSets)) {
+  assert.equal(set.lessons.length, 10, level + " must contain ten lessons");
+  for (const lesson of set.lessons) {
+    assert.equal(lesson.examples.length, 5, lesson.title + " must contain five examples");
+    assert.ok(lesson.answer >= 0 && lesson.answer < lesson.options.length, lesson.title + " must have a valid checkpoint answer");
+  }
+}
+const quizStart = js.indexOf("const dailyQuizQuestionBank =");
+const quizEnd = js.indexOf("\n];", quizStart) + 2;
+const quizSource = js.slice(quizStart, quizEnd).replace("const dailyQuizQuestionBank =", "return ");
+const quizBank = new Function(quizSource)();
+assert.equal(quizBank.length, 10, "Daily quiz bank must contain ten questions");
+for (const question of quizBank) assert.ok(question.answer >= 0 && question.answer < question.options.length, "Every daily quiz question must have a valid answer");
+
+assert(js.includes("travel: [") && js.includes("meeting: ["), "Speaking practice must include travel and meeting-new-people scenarios");
+assert(html.includes('data-scenario="travel"') && html.includes('data-scenario="meeting"'), "New speaking scenarios must be selectable in the interface");
+assert(worker.includes('"travel", "meeting"'), "AI tutor backend must recognise travel and meeting scenarios");
+
+assert(html.includes('id="dailyGoalText"') && html.includes('id="dailyGoalFill"'), "Home must show a daily learning goal");
+assert(js.includes("const todayActions = learningActivity.filter") && js.includes('$("#dailyGoalFill").style.width'), "Daily goal progress must update from real learning actions");
+assert(css.includes(".daily-goal-track"), "Daily goal progress must be styled");
+
+assert(js.includes('travel: {') && js.includes('phone: {') && js.includes('restaurant: {') && js.includes('neighbour: {') && js.includes('meeting: {'), "Listening library must include travel, phone, café, neighbour and meeting exercises");
+assert(html.includes('<option value="restaurant">Ordering at a café</option>'), "Listening exercises must be selectable in the interface");
+
+assert(html.includes("Avoid sharing passwords, financial details or other private information"), "AI tutor must disclose provider processing and warn against sharing sensitive information");
+assert(html.includes("AI translation sends your text to the configured provider"), "Translator must disclose external AI processing");
+assert(worker.includes("rawBody.length > 10000") && worker.includes("This request is too large") && worker.includes("}, 413, allowedOrigin)"), "Worker must cap oversized request bodies before JSON parsing");
+
+assert(js.includes('busJourney: {') && js.includes('groceryTrip: {') && js.includes('englishHabit: {') && js.includes('helpfulCustomer: {'), "Story library must include travel, shopping, daily learning and workplace stories");
+assert(html.includes('<option value="englishHabit">A Small Daily Habit</option>'), "New stories must be selectable in the story picker");
+
+assert(html.includes('rel="manifest" href="./manifest.webmanifest"') && html.includes('id="networkStatus"'), "The app must expose its install manifest and offline status");
+assert(js.includes('navigator.serviceWorker.register("./sw.js")') && js.includes("Offline mode"), "The app must register offline support and explain offline availability");
+assert(fs.existsSync("sw.js") && fs.existsSync("manifest.webmanifest") && fs.existsSync("offline.html") && fs.existsSync("icon.svg"), "PWA shell files must exist");
+
+assert(html.includes("Skip to main content") && html.includes('aria-pressed="true"'), "Keyboard users must have a skip link and accessible active-tab state");
+assert(js.includes('setAttribute("aria-pressed", String(active))') && js.includes('prefers-reduced-motion: reduce'), "Tab navigation must announce its state and respect reduced-motion preferences");
+assert(css.includes("@media(prefers-reduced-motion:reduce)") && css.includes(".skip-link:focus"), "Accessibility styles must support reduced motion and keyboard skip navigation");
+
+const storyStart = js.indexOf("const storyLibrary =");
+const storyEnd = js.indexOf("\n};\nfunction renderStory", storyStart) + 3;
+const storySource = js.slice(storyStart, storyEnd).replace("const storyLibrary =", "return ");
+const stories = new Function(storySource)();
+assert.equal(Object.keys(stories).length, 6, "The story library must contain six stories");
+for (const story of Object.values(stories)) {
+  assert.ok(story.lines.length >= 4, story.title + " must contain at least four bilingual lines");
+  assert.ok(story.lines.every(line => line.length === 2 && line.every(value => typeof value === "string" && value.length > 0)), story.title + " must have complete English and Hindi lines");
+  assert.ok(story.answer >= 0 && story.answer < story.options.length, story.title + " must have a valid comprehension answer");
+}
+const listeningStart = js.indexOf("const listeningLibrary =");
+const listeningEnd = js.indexOf("\n};\nfunction renderListeningTask", listeningStart) + 3;
+const listeningSource = js.slice(listeningStart, listeningEnd).replace("const listeningLibrary =", "return ");
+const listeningTasks = new Function(listeningSource)();
+assert.equal(Object.keys(listeningTasks).length, 8, "Listening practice must contain eight situations");
+for (const task of Object.values(listeningTasks)) {
+  assert.ok(task.script && task.meaning && task.question, task.title + " must include a script, Hindi meaning and question");
+  assert.ok(task.answer >= 0 && task.answer < task.options.length, task.title + " must have a valid listening answer");
+}
+
+assert(html.includes('id="installAppButton"') && html.includes('id="installHint"'), "Tools must explain how to install 100NI on a home screen");
+assert(js.includes('beforeinstallprompt') && js.includes('deferredInstallPrompt.prompt()'), "Install prompt must be shown only after the learner taps the install button");
+assert(css.includes(".install-card"), "Install instructions must be responsive");
+
+assert(js.includes("function readLocalArray(key)") && js.includes("return Array.isArray(value) ? value : []"), "Corrupted or non-array local progress data must not crash app startup");
+assert(js.includes('readLocalArray("100ni-vocabulary").filter') && js.includes('readLocalArray("100ni-mistakes").filter'), "Saved words and mistakes must be validated before rendering");
+
+assert(html.includes('id="weeklyActivityChart"'), "Home must show a seven-day activity chart");
+assert(js.includes("function renderWeeklyActivity()") && js.includes("learning actions"), "Weekly activity chart must use real local activity records");
+assert(css.includes(".weekly-activity-chart") && css.includes(".weekly-bar-fill"), "Weekly activity chart must be styled");
+
+assert(html.includes("Today’s goal · 3 actions") && !html.includes("Today’s goal · 10 min"), "Home daily goal label must match the three-action progress tracker");
+
+const dailySentenceSection = html.match(/<small>5 DAILY USE SENTENCES<\/small>[\s\S]*?<ul>([\s\S]*?)<\/ul>/)?.[1] || "";
+assert.equal((dailySentenceSection.match(/<li>/g) || []).length, 5, "Home must display all five daily-use sentences promised by its heading");
+
+assert(html.includes('id="startVocabReview"') && html.includes('id="vocabReviewMeaning"'), "Vocabulary book must include a flashcard review mode");
+assert(js.includes("function renderVocabFlashcard()") && js.includes("vocabNeedsPractice++"), "Flashcard review must let learners reveal meanings and mark words for another practice round");
+assert(css.includes(".vocab-flashcard"), "Vocabulary flashcards must be styled responsively");
+
+assert(js.includes('recordLearningActivity("practice", "Story completed: " + story.title)'), "Completing a story must count toward learner activity and daily goals");
+
+assert(html.includes('id="endVocabReview"') && js.includes('$("#endVocabReview").addEventListener("click"'), "Learners must be able to end a flashcard session before finishing all cards");
+
+
+// Approved first-release UI refinement: clear illustrated navigation and independent tutor follow-ups.
+assert.equal((html.match(/class="main-section-card /g) || []).length, 4, "Home must show four illustrated section cards");
+for (const tab of ["home", "learn", "practice", "tools"]) {
+  assert(html.includes('data-tab="' + tab + '"'), "Bottom navigation must include " + tab);
+}
+assert(html.includes('data-home-tab="learn"') && html.includes('data-home-tab="practice"') && html.includes('data-home-tab="tools"'), "Illustrated cards must open the correct app sections");
+assert(html.includes('data-home-scroll="homeDashboard"'), "Home card must take learners to their dashboard");
+assert(html.includes('id="learn"') && html.includes('id="grammarLab"') && html.includes('id="vocabularyBook"') && html.includes('id="mistakeNotebook"'), "Section shortcuts must point to real destinations");
+assert(html.includes('id="askTutorFromLearn"'), "Learn hub must provide a tutor shortcut");
+assert(js.includes('document.querySelectorAll("[data-home-tab]")') && js.includes('document.querySelectorAll("[data-home-scroll]")'), "Illustrated dashboard cards must be interactive");
+assert(js.includes("function renderFollowupQuestions") && js.includes('questions.forEach((question)') && js.includes('ask.addEventListener("click"'), "Every AI follow-up question must get its own click handler");
+assert(js.includes('$("#chatForm").requestSubmit()'), "A follow-up question must submit through the normal tutor conversation flow");
+assert(css.includes(".main-section-card") && css.includes(".inner-section-card") && css.includes(".followup-question-button"), "Illustrated cards, inner section cards and follow-up actions must be styled");
+
+
+// Navigation regression checks: every shortcut must resolve to a real target
+// and use the same router so hidden tabs are opened before scrolling.
+const shortcutIds = [...html.matchAll(/data-jump="([^"]+)"/g)].map(match => match[1]);
+const documentIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+for (const id of shortcutIds) assert(documentIds.has(id), "Section shortcut must resolve to #" + id);
+assert(js.includes("function navigateToTarget(target)"), "All section shortcuts must use the shared navigation router");
+assert(js.includes('target.closest(".app-page")') && js.includes('openAppPage(ownerPage.dataset.page, { scrollTop: false })'), "Shortcuts must activate hidden tabs before scrolling");
+assert(js.includes("requestAnimationFrame(() => requestAnimationFrame(scroll))"), "Target scrolling must wait for the destination tab to render");
+assert(js.includes('document.addEventListener("click"') && js.includes('a[href^="#"]'), "Internal links must open their destination tab before scrolling");
+assert(!js.includes('target?.scrollIntoView({behavior:"smooth",block:"start"})'), "The old conflicting jump handler must not remain");
+assert(css.includes(".main-section-card{grid-template-columns:58px minmax(0,1fr)") && css.includes(".main-section-card{grid-template-columns:46px minmax(0,1fr)"), "Homepage section cards must stay compact on desktop and mobile");
+assert(css.includes(".app-page [id]{scroll-margin-top:92px}"), "Section destinations must clear the sticky header");
+
+const serviceWorker = fs.readFileSync("sw.js", "utf8");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v2"'), "The service worker cache must be bumped when the app shell changes");
