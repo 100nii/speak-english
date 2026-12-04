@@ -114,3 +114,7 @@ for (const title of lessonTitles) {
   const exampleCount = (js.slice(examplesAt, questionAt).match(/\["/g) || []).length;
   assert.equal(exampleCount, 5, title + " must include five bilingual examples");
 }
+
+assert(html.includes('id="lessonHelpInput"') && html.includes('id="askLessonQuestion"'), "Learners must be able to ask a question from inside a lesson");
+assert(js.includes("function openLessonTutor(question = \"\"") && js.includes('"About my lesson, "'), "Lesson questions must carry the current lesson context into the tutor");
+assert(css.includes(".lesson-help-compose"), "Inline lesson tutor question box must be styled responsively");
