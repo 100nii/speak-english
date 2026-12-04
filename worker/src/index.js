@@ -74,7 +74,7 @@ export default {
     const history = Array.isArray(body.history) ? body.history.slice(-8).filter((item) =>
       item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
     ).map((item) => ({ role: item.role, content: item.content.slice(0, 700) })) : [];
-    const scenario = ["work", "shop", "daily", "interview", "phone", "appointment"].includes(body.scenario) ? body.scenario : "daily";
+    const scenario = ["work", "shop", "daily", "interview", "phone", "appointment", "travel", "meeting"].includes(body.scenario) ? body.scenario : "daily";
     const lessonContext = typeof body.lessonContext === "string" ? body.lessonContext.slice(0, 3000) : "";
     const translationStyle = ["natural", "casual", "polite", "simple"].includes(body.style) ? body.style : "natural";
     const styleGuidance = { natural: "Use natural everyday English.", casual: "Use relaxed, friendly conversational English.", polite: "Use respectful, professional English suitable for work or office situations.", simple: "Use short, simple English with familiar words while preserving the full meaning." };
