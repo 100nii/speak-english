@@ -9,7 +9,7 @@ function speak(text, statusTarget = speechStatus, rateOverride = null) {
   const status = statusTarget || speechStatus;
   const transcript = String(text || "").trim();
   if (status) status.textContent = transcript ? "Preparing audio… English transcript: " + transcript : "No text to read.";
-  if (!("speechSynthesis" in window)) {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;
   }
@@ -747,7 +747,7 @@ function openLesson(index) {
   $("#lessonGoalEnglish").textContent = first[1];
   $("#lessonGoalHindi").textContent = first[0];
   $("#lessonIntro").textContent = lesson.intro;
-  $("#lessonAudioStatus").textContent = "Choose Listen on an example. Audio errors from another lesson have been cleared.";
+  $("#lessonAudioStatus").textContent = "Choose Listen on an example. If audio is unavailable, the English sentence will be shown here.";
   $("#lessonContrast").innerHTML = "";
   const contrastHindi = document.createElement("b"); contrastHindi.textContent = first[0];
   const contrastEnglish = document.createElement("strong"); contrastEnglish.textContent = first[1];
