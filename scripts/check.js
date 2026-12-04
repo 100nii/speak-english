@@ -266,7 +266,7 @@ assert(css.includes(".app-page [id]{scroll-margin-top:92px}"), "Section destinat
 // End-to-end navigation contract: every in-app shortcut and internal anchor
 // must resolve to an existing page or element before a release is considered.
 const pageNames = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]));
-const allIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
+const allIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
 for (const target of [...html.matchAll(/data-home-tab="([^"]+)"/g)].map(match => match[1])) assert(pageNames.has(target), "Home tab shortcut must resolve to page " + target);
 for (const target of [...html.matchAll(/data-go="([^"]+)"/g)].map(match => match[1])) assert(pageNames.has(target), "Quick navigation must resolve to page " + target);
 for (const target of [...html.matchAll(/data-home-scroll="([^"]+)"/g)].map(match => match[1])) assert(allIds.has(target), "Home dashboard shortcut must resolve to #" + target);
