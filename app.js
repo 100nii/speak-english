@@ -297,8 +297,9 @@ function addTutorDetail(parent, labelText, value, className = "") {
 function renderFollowupQuestions(text, hindiText = "") {
   if (!text) return;
   const raw = String(text).trim();
-  const questions = raw.split(/\\n+|(?<=[?])\\s+(?=[A-Z“])/).map(item => item.replace(/^\\s*(?:[-•]|\\d+[.)])\\s*/, "").trim()).filter(Boolean);
+  const questions = raw.split(/\r?\n+/).map(item => item.replace(/^\s*(?:[-•]|\d+[.)])\s*/, "").trim()).filter(Boolean);
   const follow = addChatMessage("KEEP THE CONVERSATION GOING", "", "guided-followup");
+  const prompt = follow.querySelector("p"); if (prompt) prompt.textContent = "Choose a question to continue:";
   if (hindiText) { const hindi = document.createElement("small"); hindi.textContent = hindiText; follow.append(hindi); }
   const actions = document.createElement("div"); actions.className = "followup-question-list";
   questions.forEach((question) => {
