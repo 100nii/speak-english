@@ -3,5 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-12-03"
 
 [vars]
-OPENAI_MODEL = "gpt-6.2-astra"
+GROQ_MODEL = "openai/gpt-oss-120b"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b"
 ALLOWED_ORIGIN = "https://100nii.github.io"
+
+[ai]
+binding = "AI"
