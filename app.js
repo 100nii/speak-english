@@ -643,57 +643,151 @@ function updateContinueLearningCard() {
     else $("#courseList").scrollIntoView({behavior:"smooth",block:"start"});
   };
 }
+let activeLessonIndex = 0;
+let lessonQuizCorrect = [false, false];
+let lessonSpeechRate = 0.72;
+function completeCurrentLesson(index, lesson) {
+  const key = selectedLevel + "-" + index;
+  if (!completedLessons.includes(key)) {
+    completedLessons.push(key);
+    localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons));
+    recordLearningActivity("lesson", "Completed: " + lesson.title);
+  }
+  $("#lessonCompleteSummary").textContent = "You completed both questions and practised: " + lesson.title + ".";
+  $("#lessonComplete").hidden = false;
+  $("#lessonComplete").scrollIntoView({behavior:"smooth",block:"nearest"});
+  updateCourseProgress();
+  updateContinueLearningCard();
+}
+function buildLessonQuestion(question, options, answer, feedback, container, onCorrect) {
+  $(container).innerHTML = "";
+  $(feedback).textContent = "";
+  options.forEach((option, optionIndex) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = option;
+    button.addEventListener("click", () => {
+      const correct = optionIndex === answer;
+      if (correct) {
+        $(feedback).textContent = "✓ Correct! " + (onCorrect.explain || "Good work.");
+        $(feedback).style.color = "#18845e";
+        [...$(container).querySelectorAll("button")].forEach(item => {
+          item.disabled = true;
+          if (item === button) item.classList.add("answer-correct");
+        });
+        onCorrect.done();
+      } else {
+        $(feedback).textContent = "Not quite. Try another answer.";
+        $(feedback).style.color = "#a45b32";
+        button.disabled = true;
+        button.classList.add("answer-wrong");
+      }
+    });
+    $(container).append(button);
+  });
+}
 function renderCourses() {
   const set = lessonSets[selectedLevel];
   $("#courseTitle").textContent = set.course;
-  document.querySelectorAll("[data-level]").forEach((button) => button.classList.toggle("selected", button.dataset.level === selectedLevel));
+  document.querySelectorAll("[data-level]").forEach(button => button.classList.toggle("selected", button.dataset.level === selectedLevel));
   $("#courseList").innerHTML = "";
   set.lessons.forEach((lesson, index) => {
     const row = document.createElement("button");
     row.className = "course-row"; row.type = "button"; row.dataset.lesson = String(index + 1);
-    const number = document.createElement("span"); number.className = "lesson-number"; number.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "✓" : String(index + 1).padStart(2,"0");
+    const number = document.createElement("span"); number.className = "lesson-number";
+    number.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "✓" : String(index + 1).padStart(2,"0");
     const detail = document.createElement("span"); const title = document.createElement("b"); title.textContent = lesson.title;
-    const subtitle = document.createElement("small"); subtitle.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "Completed · Review anytime" : "Learn with examples and a quick checkpoint";
-    detail.append(title, subtitle); const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = (6 + index) + " min →";
+    const subtitle = document.createElement("small");
+    subtitle.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "Completed · Review anytime" : "5-minute guided lesson · goal, examples and practice";
+    detail.append(title, subtitle);
+    const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = "5 min →";
     row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
   });
   $("#lessonView").hidden = true; $("#courseList").hidden = false;
+  document.body.classList.remove("lesson-active");
   updateCourseProgress();
   updateContinueLearningCard();
 }
 function openLesson(index) {
   const lesson = lessonSets[selectedLevel].lessons[index];
-  $("#lessonEyebrow").textContent = "LESSON " + String(index + 1).padStart(2,"0") + " · " + selectedLevel.toUpperCase();
-  $("#lessonTitle").textContent = lesson.title; $("#lessonIntro").textContent = lesson.intro;
+  activeLessonIndex = index;
+  lessonQuizCorrect = [false, false];
+  lessonSpeechRate = 0.72;
+  const examples = lesson.examples.slice(0, 4);
+  const first = examples[0] || ["","",lesson.intro];
+  $("#lessonEyebrow").textContent = "LESSON " + String(index + 1).padStart(2,"0") + " · " + selectedLevel.toUpperCase() + " · ABOUT 5 MIN";
+  $("#lessonTitle").textContent = lesson.title;
+  $("#lessonGoalEnglish").textContent = first[1];
+  $("#lessonGoalHindi").textContent = first[0];
+  $("#lessonIntro").textContent = lesson.intro;
+  $("#lessonContrast").innerHTML = "";
+  const contrastHindi = document.createElement("b"); contrastHindi.textContent = first[0];
+  const contrastEnglish = document.createElement("strong"); contrastEnglish.textContent = first[1];
+  const contrastTip = document.createElement("small"); contrastTip.textContent = first[2] || "Notice the word order and the verb.";
+  $("#lessonContrast").append(contrastHindi, contrastEnglish, contrastTip);
   $("#lessonExamples").innerHTML = "";
-  lesson.examples.forEach(([hindi, english, tip]) => {
-    const card = document.createElement("div"); card.className = "lesson-example";
+  examples.forEach(([hindi, english, tip]) => {
+    const card = document.createElement("div"); card.className = "lesson-example lesson-audio-example";
     const hi = document.createElement("small"); hi.textContent = hindi;
     const en = document.createElement("b"); en.textContent = english;
     const note = document.createElement("small"); note.textContent = tip;
-    card.append(hi,en,note); $("#lessonExamples").append(card);
-  });
-  $("#checkpointQuestion").textContent = lesson.question; $("#checkpointFeedback").textContent = "";
-  $("#checkpointOptions").innerHTML = "";
-  lesson.options.forEach((option, optionIndex) => {
-    const button = document.createElement("button"); button.type = "button"; button.textContent = option;
-    button.addEventListener("click", () => {
-      const correct = optionIndex === lesson.answer;
-      $("#checkpointFeedback").textContent = (correct ? "✓ Well done! " : "Not quite. ") + lesson.explain;
-      $("#checkpointFeedback").style.color = correct ? "#18845e" : "#a45b32";
-      if (correct) {
-        const key = selectedLevel + "-" + index;
-        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); recordLearningActivity("lesson", "Completed: " + lesson.title); }
-        [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => { item.disabled = true; if (item === button) item.classList.add("answer-correct"); });
-      } else {
-        button.disabled = true; button.classList.add("answer-wrong");
-      }
+    const listen = document.createElement("button"); listen.type = "button"; listen.className = "copy-button"; listen.textContent = "🔊 Listen";
+    listen.addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) { $("#lessonAudioStatus").textContent = "Audio playback is not supported in this browser."; return; }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(english);
+      utterance.lang = "en-US"; utterance.rate = lessonSpeechRate;
+      utterance.onstart = () => { $("#lessonAudioStatus").textContent = "Playing: " + english; };
+      utterance.onend = () => { $("#lessonAudioStatus").textContent = "Finished. Repeat the sentence aloud."; };
+      utterance.onerror = () => { $("#lessonAudioStatus").textContent = "Audio could not play. Please try another example."; };
+      window.speechSynthesis.speak(utterance);
     });
-    $("#checkpointOptions").append(button);
+    card.append(hi,en,note,listen); $("#lessonExamples").append(card);
   });
+  document.querySelectorAll("[data-lesson-rate]").forEach(button => {
+    const active = Number(button.dataset.lessonRate) === lessonSpeechRate;
+    button.classList.toggle("selected", active); button.setAttribute("aria-pressed", String(active));
+    button.onclick = () => {
+      lessonSpeechRate = Number(button.dataset.lessonRate);
+      document.querySelectorAll("[data-lesson-rate]").forEach(item => {
+        const selected = item === button; item.classList.toggle("selected", selected); item.setAttribute("aria-pressed", String(selected));
+      });
+      $("#lessonAudioStatus").textContent = lessonSpeechRate < 1 ? "Slow speed selected." : "Normal speed selected.";
+    };
+  });
+  $("#lessonSpeakingText").textContent = first[1];
+  $("#lessonSpeakingHindi").textContent = first[0];
+  $("#lessonComplete").hidden = true;
+  $("#lessonCheckHeading").textContent = "Two-question quick check";
+  const questionOne = lesson.question;
+  buildLessonQuestion(questionOne, lesson.options, lesson.answer, "#checkpointFeedback", "#checkpointOptions", {
+    explain: lesson.explain,
+    done: () => { lessonQuizCorrect[0] = true; if (lessonQuizCorrect.every(Boolean)) completeCurrentLesson(index, lesson); }
+  });
+  const secondExample = examples[1] || first;
+  const alternatives = [secondExample, examples[2] || first, examples[3] || examples[0] || first];
+  $("#checkpointQuestionTwo").textContent = "2. Which English sentence means: “" + secondExample[0] + "”";
+  buildLessonQuestion($("#checkpointQuestionTwo").textContent, alternatives.map(item => item[1]), 0, "#checkpointFeedbackTwo", "#checkpointOptionsTwo", {
+    explain: "Good job. You matched the Hindi meaning to the English sentence.",
+    done: () => { lessonQuizCorrect[1] = true; if (lessonQuizCorrect.every(Boolean)) completeCurrentLesson(index, lesson); }
+  });
+  $("#checkpointQuestion").textContent = "1. " + questionOne;
   $("#courseList").hidden = true; $("#lessonView").hidden = false;
+  document.body.classList.add("lesson-active");
   $("#lessonView").scrollIntoView({behavior:"smooth",block:"start"});
 }
+$("#nextLessonButton").addEventListener("click", () => {
+  const nextIndex = activeLessonIndex + 1;
+  if (nextIndex < lessonSets[selectedLevel].lessons.length) openLesson(nextIndex);
+  else renderCourses();
+});
+$("#startLessonSpeaking").addEventListener("click", () => {
+  const phrase = $("#lessonSpeakingText").textContent;
+  $("#practiceText").value = phrase;
+  document.body.classList.remove("lesson-active");
+  openAppPage("practice");
+  navigateToTarget($("#pronunciation"));
+});
 document.querySelectorAll("[data-level]").forEach((button) => button.addEventListener("click", () => {
   selectedLevel = button.dataset.level; localStorage.setItem("100ni-level", selectedLevel); renderCourses();
 }));
@@ -915,10 +1009,21 @@ $("#dailyQuizNext").addEventListener("click",()=>{
   $("#dailyQuizNext").hidden=true;
   $("#dailyQuizResult").hidden=false;
   $("#dailyQuizResult").textContent="You scored "+dailyQuizScore+" out of "+dailyQuizQuestions.length+". "+(dailyQuizScore===5?"Excellent work!":dailyQuizScore>=3?"Good effort — review the explanations and try again.":"Keep practising. Every attempt helps you improve.");
+  $("#dailyQuizShare").hidden=false;
   $("#dailyQuizRestart").hidden=false;
 });
+$("#dailyQuizShare").addEventListener("click", async () => {
+  const text = "I scored " + dailyQuizScore + "/" + dailyQuizQuestions.length + " in the 100NI English challenge. Practise English with me: " + window.location.origin + window.location.pathname;
+  try {
+    if (navigator.share) { await navigator.share({title:"My 100NI English challenge score",text}); $("#dailyQuizShareStatus").textContent="Share sheet opened."; }
+    else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); $("#dailyQuizShareStatus").textContent="Score copied. Share it on WhatsApp or Telegram."; }
+    else { $("#dailyQuizShareStatus").textContent=text; }
+  } catch (error) {
+    if (error?.name !== "AbortError") $("#dailyQuizShareStatus").textContent="Sharing is not available here. Your score is " + dailyQuizScore + "/" + dailyQuizQuestions.length + ".";
+  }
+});
 $("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;renderDailyQuizQuestion();
+  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
 });
 renderDailyQuizQuestion();
 const grammarNotes = {
