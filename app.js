@@ -910,3 +910,28 @@ function updateNetworkStatus() {
 window.addEventListener("online", updateNetworkStatus);
 window.addEventListener("offline", updateNetworkStatus);
 updateNetworkStatus();
+
+// Offer installation only after the learner chooses the install button.
+let deferredInstallPrompt = null;
+const installAppButton = $("#installAppButton");
+const installHint = $("#installHint");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installAppButton.hidden = false;
+});
+installAppButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    installHint.textContent = "Use your browser menu and choose Add to Home Screen.";
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  installHint.textContent = choice.outcome === "accepted" ? "100NI was added to your home screen." : "No problem. You can install 100NI later from your browser menu.";
+  deferredInstallPrompt = null;
+  installAppButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  installHint.textContent = "100NI is installed on your device. Happy learning!";
+  installAppButton.hidden = true;
+});
