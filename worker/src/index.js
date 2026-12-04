@@ -75,9 +75,10 @@ export default {
       item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
     ).map((item) => ({ role: item.role, content: item.content.slice(0, 700) })) : [];
     const scenario = ["work", "shop", "daily", "interview", "phone", "appointment"].includes(body.scenario) ? body.scenario : "daily";
+    const lessonContext = typeof body.lessonContext === "string" ? body.lessonContext.slice(0, 3000) : "";
     const task = action === "translate"
       ? "Translate this complete Hindi/Hinglish/English text into natural English. Return JSON with exactly: translation (string), note (short Hindi note or empty string), alternative (natural alternative or empty string). Text: " + input
-      : "Tutor task. Scenario: " + scenario + ". Recent conversation (oldest first): " + JSON.stringify(history) + ". Learner's latest message: " + input + ". Return JSON with exactly: natural, hindi, explanation, alternative, reply, replyHindi, followup, followupHindi. All values are strings. Hindi values must be Devanagari.";
+      : "Tutor task. Scenario: " + scenario + ". Current lesson context (use this to answer the learner accurately; if empty, ignore it): " + lessonContext + ". Recent conversation (oldest first): " + JSON.stringify(history) + ". Learner's latest message: " + input + ". Return JSON with exactly: natural, hindi, explanation, alternative, reply, replyHindi, followup, followupHindi. All values are strings. Hindi values must be Devanagari.";
     const providers = [
       env.GROQ_API_KEY ? ["Groq", () => callGroq(env, task)] : null,
       env.GEMINI_API_KEY ? ["Gemini", () => callGemini(env, task)] : null,
