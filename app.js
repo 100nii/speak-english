@@ -541,7 +541,8 @@ function renderDashboardProgress() {
 const profileButton = $("#profileButton");
 profileButton?.addEventListener("click", () => {
   const count = completedLessons.length;
-  window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\n\nYour progress is saved on this device.");
+  const activity=getActivityStats();
+  window.alert("Your learning progress\n\nLessons completed: " + count + "\nCurrent level: " + selectedLevel + "\nLearning streak: " + activity.streak + " day(s)\nActive days this week: " + activity.week + "/7\n\nYour progress is saved on this device.");
 });
 document.querySelectorAll("[data-say]").forEach((button) => button.addEventListener("click", () => speak(button.dataset.say)));
 
@@ -637,9 +638,11 @@ function renderVocabulary() {
 $("#saveVocab").addEventListener("click",()=>{
   const word=$("#vocabWord").value.trim(), meaning=$("#vocabMeaning").value.trim();
   if(!word||!meaning){$("#vocabWord").focus();return;}
-  if(!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase())) savedVocabulary.unshift({word,meaning});
+  const isNewWord=!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase());
+  if(isNewWord) savedVocabulary.unshift({word,meaning});
   localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
-  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();recordLearningActivity("word", "Saved vocabulary: " + word);
+  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();
+  if(isNewWord) recordLearningActivity("word", "Saved vocabulary: " + word); else renderDashboardProgress();
 });
 renderVocabulary();
 
