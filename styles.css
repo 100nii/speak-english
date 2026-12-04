@@ -81,3 +81,7 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 .empty-vocab{font-size:12px;color:#8498a9}
 @media(max-width:800px){.practice-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.practice-hub-grid{grid-template-columns:1fr 1fr}.practice-hub-card{padding:14px}.listening-card,.daily-quiz-card,.grammar-lab-card,.vocabulary-card{padding:18px}.vocab-entry{display:grid}.vocab-entry input{width:100%}}
+
+.tutor-nudge{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;margin:22px 0 34px;border:1px solid #d9ebf7;border-radius:15px;background:linear-gradient(110deg,#edf8ff,#fff)}
+.tutor-nudge b{font:800 15px Manrope,sans-serif}.tutor-nudge p{font-size:12px;color:#71879a;margin:4px 0 0}
+@media(max-width:600px){.tutor-nudge{align-items:start;flex-direction:column}}
