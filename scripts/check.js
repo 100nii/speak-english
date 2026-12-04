@@ -236,12 +236,11 @@ assert(html.includes('id="endVocabReview"') && js.includes('$("#endVocabReview")
 
 
 // Approved first-release UI refinement: clear illustrated navigation and independent tutor follow-ups.
-assert.equal((html.match(/class="main-section-card /g) || []).length, 4, "Home must show four illustrated section cards");
+assert.equal((html.match(/class="main-section-card /g) || []).length, 0, "Focused Home must not show a second set of navigation cards");
 for (const tab of ["home", "learn", "practice", "tools"]) {
   assert(html.includes('data-tab="' + tab + '"'), "Bottom navigation must include " + tab);
 }
-assert(html.includes('data-home-tab="learn"') && html.includes('data-home-tab="practice"') && html.includes('data-home-tab="tools"'), "Illustrated cards must open the correct app sections");
-assert(html.includes('data-home-scroll="homeDashboard"'), "Home card must take learners to their dashboard");
+assert(html.includes('class="home-v2"') && html.includes('today-practice-card') && html.includes('home-goal-card') && html.includes('home-continue-card') && html.includes('home-level-card'), "Home must focus on today's phrase, daily goal, continue learning and level selection");
 assert(html.includes('id="learn"') && html.includes('id="grammarLab"') && html.includes('id="vocabularyBook"') && html.includes('id="mistakeNotebook"'), "Section shortcuts must point to real destinations");
 assert(html.includes('id="askTutorFromLearn"'), "Learn hub must provide a tutor shortcut");
 assert(js.includes('document.querySelectorAll("[data-home-tab]")') && js.includes('document.querySelectorAll("[data-home-scroll]")'), "Illustrated dashboard cards must be interactive");
@@ -334,3 +333,18 @@ assert(html.includes('data-level="beginner"') && html.includes('data-level="basi
 assert(js.includes('document.querySelectorAll("[data-copy-phrase]")') && js.includes('navigator.clipboard?.writeText'), "Today's phrase must support copy");
 assert(js.includes('document.querySelectorAll("[data-share-phrase]")') && js.includes('navigator.share'), "Today's phrase must support native sharing when available");
 assert(css.includes(".home-v2") && css.includes(".home-level-option.selected"), "Focused Home and selected level states must be styled responsively");
+
+assert(html.includes('class="home-dashboard section" id="homeDashboard" hidden'), "Legacy progress dashboard must not clutter the focused Home screen");
+assert(html.includes('id="lessonGoalEnglish"') && html.includes('id="lessonGoalHindi"'), "Every lesson must expose a bilingual real-world goal");
+assert(html.includes('id="lessonContrast"') && html.includes('id="lessonIntro"'), "Every lesson must explain the English pattern and Hindi-English contrast");
+assert(html.includes('data-lesson-rate="0.72"') && html.includes('data-lesson-rate="1"'), "Lesson audio must offer slow and normal speed");
+assert(html.includes('id="checkpointOptionsTwo"') && html.includes('id="checkpointOptions"'), "Every lesson must contain two separate quick-check questions");
+assert(html.includes('id="lessonSpeakingText"') && html.includes('id="startLessonSpeaking"'), "Every lesson must finish with an actionable speaking prompt");
+assert(html.includes('id="lessonComplete"') && html.includes('id="nextLessonButton"'), "Lesson completion must offer a clear next-lesson action");
+assert(js.includes('lessonQuizCorrect.every(Boolean)') && js.includes('function completeCurrentLesson'), "A lesson must only complete after both quick-check questions are answered correctly");
+assert(js.includes('new SpeechSynthesisUtterance(english)') && js.includes('utterance.rate = lessonSpeechRate'), "Lesson examples must use browser speech at the selected speed");
+assert(js.includes('document.body.classList.add("lesson-active")') && css.includes(".lesson-active .bottom-nav"), "Active lessons must hide unrelated navigation for distraction-free learning");
+assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
+
+assert(css.includes(".topic-page") && css.includes(".topic-resource-grid"), "Topic articles and their Learn page links must have responsive styling");
+assert(js.includes('$("#dailyQuizShare").hidden=false') && js.includes('$("#dailyQuizShare").hidden=true'), "Quiz share control must appear after results and reset for a new round");
