@@ -5,10 +5,12 @@ const speechStatus = $("#speechStatus");
 const speakButton = $("#speakButton");
 const recordButton = $("#recordButton");
 
-function speak(text, statusTarget = speechStatus) {
+function speak(text, statusTarget = speechStatus, rateOverride = null) {
   const status = statusTarget || speechStatus;
+  const transcript = String(text || "").trim();
+  if (status) status.textContent = transcript ? "English transcript: " + transcript : "No text to read.";
   if (!("speechSynthesis" in window)) {
-    status.textContent = "Speech playback is not supported in this browser. Try a recent version of Chrome.";
+    if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;
   }
   window.speechSynthesis.cancel();
@@ -29,10 +31,10 @@ function speak(text, statusTarget = speechStatus) {
   if (preferredVoice) utterance.voice = preferredVoice;
   utterance.pitch = 0.82;
   const rateControl = $("#speechRate");
-  utterance.rate = rateControl ? Number(rateControl.value) : 0.86;
-  utterance.onstart = () => { status.textContent = "Listen carefully to the pronunciation…"; };
-  utterance.onend = () => { status.textContent = "Your turn — try saying the sentence aloud."; };
-  utterance.onerror = () => { status.textContent = "Could not play audio. Please try again."; };
+  utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
+  utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
+  utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
+  utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -45,7 +47,7 @@ function populateSpeechVoices() {
   if (!voices.length) {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "System default";
+    option.textContent = ("speechSynthesis" in window) ? "System default (device voice)" : "Audio unavailable — read transcript";
     voiceSelect.append(option);
     return;
   }
@@ -722,6 +724,7 @@ function openLesson(index) {
   $("#lessonGoalEnglish").textContent = first[1];
   $("#lessonGoalHindi").textContent = first[0];
   $("#lessonIntro").textContent = lesson.intro;
+  $("#lessonAudioStatus").textContent = "Choose Listen on an example. Audio errors from another lesson have been cleared.";
   $("#lessonContrast").innerHTML = "";
   const contrastHindi = document.createElement("b"); contrastHindi.textContent = first[0];
   const contrastEnglish = document.createElement("strong"); contrastEnglish.textContent = first[1];
@@ -734,16 +737,7 @@ function openLesson(index) {
     const en = document.createElement("b"); en.textContent = english;
     const note = document.createElement("small"); note.textContent = tip;
     const listen = document.createElement("button"); listen.type = "button"; listen.className = "copy-button"; listen.textContent = "🔊 Listen";
-    listen.addEventListener("click", () => {
-      if (!("speechSynthesis" in window)) { $("#lessonAudioStatus").textContent = "Audio playback is not supported in this browser."; return; }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(english);
-      utterance.lang = "en-US"; utterance.rate = lessonSpeechRate;
-      utterance.onstart = () => { $("#lessonAudioStatus").textContent = "Playing: " + english; };
-      utterance.onend = () => { $("#lessonAudioStatus").textContent = "Finished. Repeat the sentence aloud."; };
-      utterance.onerror = () => { $("#lessonAudioStatus").textContent = "Audio could not play. Please try another example."; };
-      window.speechSynthesis.speak(utterance);
-    });
+    listen.addEventListener("click", () => speak(english, $("#lessonAudioStatus"), lessonSpeechRate));
     card.append(hi,en,note,listen); $("#lessonExamples").append(card);
   });
   document.querySelectorAll("[data-lesson-rate]").forEach(button => {
@@ -921,7 +915,7 @@ function renderListeningTask() {
   $("#listeningStatus").textContent = "Listen to the conversation before answering.";
   $("#listeningTitle").textContent = task.title;
   $("#listeningScript").textContent = task.script;
-  $("#listeningScript").hidden = true;
+  $("#listeningScript").hidden = false;
   $("#listeningMeaning").textContent = task.meaning;
   $("#listeningMeaning").hidden = true;
   $("#revealListening").textContent = "Show Hindi meaning";
@@ -1109,7 +1103,7 @@ $("#saveVocab").addEventListener("click",()=>{
 });
 renderVocabulary();
 renderDailyWord();
-$("#wordOfDayListen").addEventListener("click", () => speak(todayWord.word));
+$("#wordOfDayListen").addEventListener("click", () => speak(todayWord.word, $("#wordOfDayStatus")));
 $("#saveWordOfDay").addEventListener("click", () => {
   const saved = saveVocabularyWord(todayWord.word, todayWord.meaning);
   $("#saveWordOfDay").textContent = saved ? "✓ Saved to word book" : "Already in word book";
@@ -1269,7 +1263,7 @@ function renderStory() {
     const reveal=document.createElement("button"); reveal.type="button"; reveal.className="text-action"; reveal.textContent="Show Hindi meaning";
     reveal.addEventListener("click",()=>{meaning.hidden=!meaning.hidden;reveal.textContent=meaning.hidden?"Show Hindi meaning":"Hide Hindi meaning";});
     const listen=document.createElement("button"); listen.type="button"; listen.className="text-action"; listen.textContent="🔊 Listen";
-    listen.addEventListener("click",()=>speak(english));
+    listen.addEventListener("click",()=>speak(english, $("#storyAudioStatus")));
     actions.append(reveal,listen); content.append(sentence,meaning,actions); row.append(number,content); $("#storyLines").append(row);
   });
   $("#storyQuestion").textContent=story.question; $("#storyFeedback").textContent=""; $("#storyOptions").innerHTML="";
@@ -1283,7 +1277,7 @@ function renderStory() {
   });$("#storyOptions").append(button);});
 }
 $("#storyPicker").addEventListener("change",renderStory);
-$("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" ")));
+$("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" "), $("#storyAudioStatus")));
 $("#revealAllStory").addEventListener("click",()=>{
   const meanings=[...$("#storyLines").querySelectorAll(".story-hindi")], reveal=meanings.some(item=>item.hidden);
   meanings.forEach(item=>{item.hidden=!reveal;});
