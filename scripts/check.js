@@ -167,3 +167,7 @@ for (const question of quizBank) assert.ok(question.answer >= 0 && question.answ
 assert(js.includes("travel: [") && js.includes("meeting: ["), "Speaking practice must include travel and meeting-new-people scenarios");
 assert(html.includes('data-scenario="travel"') && html.includes('data-scenario="meeting"'), "New speaking scenarios must be selectable in the interface");
 assert(worker.includes('"travel", "meeting"'), "AI tutor backend must recognise travel and meeting scenarios");
+
+assert(html.includes('id="dailyGoalText"') && html.includes('id="dailyGoalFill"'), "Home must show a daily learning goal");
+assert(js.includes("const todayActions = learningActivity.filter") && js.includes('$("#dailyGoalFill").style.width'), "Daily goal progress must update from real learning actions");
+assert(css.includes(".daily-goal-track"), "Daily goal progress must be styled");
