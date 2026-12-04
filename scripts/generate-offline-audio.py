@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 100NI's synthetic English audio starter pack. Requires eSpeak and FFmpeg."""
+"""Generate 100NI's synthetic English audio starter pack. Requires eSpeak and FFmpeg. Includes every daily Word of the Day entry."""
 from pathlib import Path
 import json, re, shutil, subprocess, tempfile
 
