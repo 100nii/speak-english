@@ -343,7 +343,7 @@ assert(html.includes('id="checkpointOptionsTwo"') && html.includes('id="checkpoi
 assert(html.includes('id="lessonSpeakingText"') && html.includes('id="startLessonSpeaking"'), "Every lesson must finish with an actionable speaking prompt");
 assert(html.includes('id="lessonComplete"') && html.includes('id="nextLessonButton"'), "Lesson completion must offer a clear next-lesson action");
 assert(js.includes('lessonQuizCorrect.every(Boolean)') && js.includes('function completeCurrentLesson'), "A lesson must only complete after both quick-check questions are answered correctly");
-assert(js.includes('speak(english, $("#lessonAudioStatus"), lessonSpeechRate)') && js.includes('function speak(text, statusTarget = speechStatus, rateOverride = null)'), "Lesson examples must use shared playback with a visible transcript fallback and selected speed");
+assert(js.includes('speak(english, $("#lessonAudioStatus"), lessonSpeechRate)') && js.includes('function speak(text, statusTarget = speechStatus, rateOverride = null, skipOfflineAudio = false)'), "Lesson examples must use shared playback with a visible transcript fallback and selected speed");
 assert(js.includes('document.body.classList.add("lesson-active")') && css.includes(".lesson-active .bottom-nav"), "Active lessons must hide unrelated navigation for distraction-free learning");
 assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
 
