@@ -137,3 +137,5 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 .translation-style-label{display:block;margin-top:13px}.translation-style{display:block;width:100%;max-width:360px;margin-top:6px;padding:11px 13px;border:1px solid #dceaf4;border-radius:10px;background:#fff;color:#193047;font:inherit;font-size:12px}.translation-style:focus-visible{outline:3px solid rgba(50,139,210,.25);outline-offset:2px}
 
 .daily-goal{margin-top:18px;padding:13px 15px;border-radius:11px;background:#f4faff}.daily-goal-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.daily-goal-header small{font-size:10px;font-weight:800;letter-spacing:1px;color:#6e8ba1}.daily-goal-header b{font-size:11px;color:#2b658f}.daily-goal-track{height:7px;margin-top:9px;border-radius:99px;background:#dfebf3;overflow:hidden}.daily-goal-track span{display:block;height:100%;width:0;border-radius:99px;background:#328bd2;transition:width .2s ease}
+
+.network-status{display:block;font-size:10px;color:#a45b32}.network-status[hidden]{display:none}
