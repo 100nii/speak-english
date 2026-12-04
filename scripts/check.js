@@ -356,4 +356,4 @@ assert(js.includes('new URLSearchParams(window.location.search).get("tab")') && 
 
 assert(serviceWorker.includes('"./sitemap.xml"') && serviceWorker.includes('"./robots.txt"'), "The sitemap and crawler guidance must be included in the refreshed static shell");
 
-assert(html.indexOf('data-page="practice"') < html.indexOf('class="practice-daily-bites"') && html.indexOf('data-page="tools"') < html.indexOf('class="tools-progress-section"'), "Daily warm-up and progress panels must live inside their dedicated tabs");
+assert(html.indexOf('data-page="practice"') < html.indexOf("practice-daily-bites") && html.indexOf('data-page="tools"') < html.indexOf("tools-progress-section"), "Daily warm-up and progress panels must live inside their dedicated tabs");
