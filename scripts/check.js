@@ -323,3 +323,14 @@ assert.deepEqual(validateBackup({format:"100ni-progress-backup",version:1,progre
 assert.throws(() => validateBackup({...validBackup,progress:{...validBackup.progress,"unknown-key":"[]"}}),/recognised 100NI/,"Unknown storage keys must be rejected");
 assert.throws(() => validateBackup({...validBackup,progress:{"100ni-activity-days":JSON.stringify(["not-a-date"])}}),/activity dates/,"Invalid activity dates must be rejected");
 assert.throws(() => validateBackup({...validBackup,progress:{"100ni-daily-quiz-best":"99"}}),/quiz score/,"Out-of-range quiz scores must be rejected");
+
+
+// Focused Home redesign regression checks.
+assert(html.includes('class="home-v2"') && html.includes('id="homeTitle"'), "Home must use the focused daily-learning layout");
+for (const benefit of ["Free","Hindi &amp; Hinglish support","Works offline","No sign-up"]) assert(html.includes(benefit), "Home must communicate the benefit: " + benefit);
+assert(html.includes('id="dailyGoalText"') && html.includes('id="dailyGoalFill"'), "Focused Home must expose the real daily goal tracker");
+assert(html.includes('id="continueTitle"') && html.includes('id="continueLearningButton"'), "Focused Home must expose the live continue-learning card");
+assert(html.includes('data-level="beginner"') && html.includes('data-level="basic"') && html.includes('data-level="intermediate"'), "Home must provide all three level choices");
+assert(js.includes('document.querySelectorAll("[data-copy-phrase]")') && js.includes('navigator.clipboard?.writeText'), "Today's phrase must support copy");
+assert(js.includes('document.querySelectorAll("[data-share-phrase]")') && js.includes('navigator.share'), "Today's phrase must support native sharing when available");
+assert(css.includes(".home-v2") && css.includes(".home-level-option.selected"), "Focused Home and selected level states must be styled responsively");
