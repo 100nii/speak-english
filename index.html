@@ -27,6 +27,46 @@
 
   <main id="home">
     <div class="app-page active" data-page="home">
+    <section class="home-v2" aria-labelledby="homeTitle">
+      <div class="home-v2-heading">
+        <p class="eyebrow">YOUR DAILY ENGLISH SPACE</p>
+        <h1 id="homeTitle">Speak English with <span>confidence.</span></h1>
+        <p>Small, practical lessons with support whenever you need it.</p>
+        <div class="home-value-points" aria-label="100NI benefits">
+          <span>✓ Free</span><span>✓ Hindi &amp; Hinglish support</span><span>✓ Works offline</span><span>✓ No sign-up</span>
+        </div>
+      </div>
+      <article class="home-v2-card today-practice-card">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">TODAY'S PRACTICE</p><h2>आज का वाक्य</h2></div><span class="home-v2-icon" aria-hidden="true">💬</span></div>
+        <p class="today-phrase">“I agree.”</p>
+        <p class="today-meaning">मैं सहमत हूँ।</p>
+        <p class="today-tip"><b>Remember:</b> Say “I agree”, not “I am agree”. <span>Agree is already a verb.</span></p>
+        <div class="today-phrase-actions">
+          <button class="button button-primary" type="button" data-copy-phrase>Copy phrase</button>
+          <button class="button button-soft" type="button" data-share-phrase>Share phrase</button>
+        </div>
+        <p class="home-action-status" id="phraseShareStatus" role="status" aria-live="polite"></p>
+      </article>
+      <section class="home-v2-card home-goal-card" aria-labelledby="homeGoalTitle">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">YOUR DAILY GOAL</p><h2 id="homeGoalTitle">Three small actions</h2></div><b class="goal-count" id="dailyGoalText">0/3 learning actions</b></div>
+        <div class="daily-goal-track"><span id="dailyGoalFill"></span></div>
+        <p class="home-goal-caption">A lesson, a new word or a little speaking practice all count.</p>
+      </section>
+      <section class="home-v2-card home-continue-card" aria-labelledby="homeContinueTitle">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2 id="homeContinueTitle">Continue learning</h2></div><span class="home-v2-icon" aria-hidden="true">📘</span></div>
+        <h3 id="continueTitle">Start with everyday English</h3>
+        <p id="continueDescription">Build useful sentences, one step at a time.</p>
+        <button class="button button-primary" id="continueLearningButton" type="button">Continue lesson →</button>
+      </section>
+      <section class="home-v2-card home-level-card" aria-labelledby="homeLevelTitle">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">YOUR STARTING POINT</p><h2 id="homeLevelTitle">Choose your level</h2></div><span class="home-v2-icon" aria-hidden="true">🌱</span></div>
+        <div class="home-level-options">
+          <button type="button" data-level="beginner" class="home-level-option"><span>🌱</span><b>Absolute Beginner</b><small>Start from zero</small></button>
+          <button type="button" data-level="basic" class="home-level-option"><span>🌿</span><b>Basic</b><small>Everyday conversations</small></button>
+          <button type="button" data-level="intermediate" class="home-level-option"><span>🌳</span><b>Intermediate</b><small>Speak more naturally</small></button>
+        </div>
+      </section>
+    </section>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">YOUR ENGLISH PRACTICE SPACE</p>
