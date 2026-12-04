@@ -253,7 +253,7 @@ assert(css.includes(".main-section-card") && css.includes(".inner-section-card")
 // Navigation regression checks: every shortcut must resolve to a real target
 // and use the same router so hidden tabs are opened before scrolling.
 const shortcutIds = [...html.matchAll(/data-jump="([^"]+)"/g)].map(match => match[1]);
-const documentIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
+const documentIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
 for (const id of shortcutIds) assert(documentIds.has(id), "Section shortcut must resolve to #" + id);
 assert(js.includes("function navigateToTarget(target)"), "All section shortcuts must use the shared navigation router");
 assert(js.includes('target.closest(".app-page")') && js.includes('openAppPage(ownerPage.dataset.page, { scrollTop: false })'), "Shortcuts must activate hidden tabs before scrolling");
