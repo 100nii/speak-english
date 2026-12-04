@@ -233,3 +233,18 @@ assert(css.includes(".vocab-flashcard"), "Vocabulary flashcards must be styled r
 assert(js.includes('recordLearningActivity("practice", "Story completed: " + story.title)'), "Completing a story must count toward learner activity and daily goals");
 
 assert(html.includes('id="endVocabReview"') && js.includes('$("#endVocabReview").addEventListener("click"'), "Learners must be able to end a flashcard session before finishing all cards");
+
+
+// Approved first-release UI refinement: clear illustrated navigation and independent tutor follow-ups.
+assert.equal((html.match(/class="main-section-card /g) || []).length, 4, "Home must show four illustrated section cards");
+for (const tab of ["home", "learn", "practice", "tools"]) {
+  assert(html.includes('data-tab="' + tab + '"'), "Bottom navigation must include " + tab);
+}
+assert(html.includes('data-home-tab="learn"') && html.includes('data-home-tab="practice"') && html.includes('data-home-tab="tools"'), "Illustrated cards must open the correct app sections");
+assert(html.includes('data-home-scroll="homeDashboard"'), "Home card must take learners to their dashboard");
+assert(html.includes('id="learn"') && html.includes('id="grammarLab"') && html.includes('id="vocabularyBook"') && html.includes('id="mistakeNotebook"'), "Section shortcuts must point to real destinations");
+assert(html.includes('id="askTutorFromLearn"'), "Learn hub must provide a tutor shortcut");
+assert(js.includes('document.querySelectorAll("[data-home-tab]")') && js.includes('document.querySelectorAll("[data-home-scroll]")'), "Illustrated dashboard cards must be interactive");
+assert(js.includes("function renderFollowupQuestions") && js.includes('questions.forEach((question)') && js.includes('ask.addEventListener("click"'), "Every AI follow-up question must get its own click handler");
+assert(js.includes('$("#chatForm").requestSubmit()'), "A follow-up question must submit through the normal tutor conversation flow");
+assert(css.includes(".main-section-card") && css.includes(".inner-section-card") && css.includes(".followup-question-button"), "Illustrated cards, inner section cards and follow-up actions must be styled");
