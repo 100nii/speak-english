@@ -93,3 +93,5 @@ for (const level of ["beginner", "basic", "intermediate"]) {
   const count = (lessonLibrary.slice(start, next).match(/\n      \{ ?title:/g) || []).length;
   assert.equal(count, 6, level + " must have six lessons");
 }
+
+assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect listening answers must allow another attempt");
