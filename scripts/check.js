@@ -174,3 +174,7 @@ assert(css.includes(".daily-goal-track"), "Daily goal progress must be styled");
 
 assert(js.includes('travel: {') && js.includes('phone: {') && js.includes('restaurant: {') && js.includes('neighbour: {') && js.includes('meeting: {'), "Listening library must include travel, phone, café, neighbour and meeting exercises");
 assert(html.includes('<option value="restaurant">Ordering at a café</option>'), "Listening exercises must be selectable in the interface");
+
+assert(html.includes("Avoid sharing passwords, financial details or other private information"), "AI tutor must disclose provider processing and warn against sharing sensitive information");
+assert(html.includes("AI translation sends your text to the configured provider"), "Translator must disclose external AI processing");
+assert(worker.includes("rawBody.length > 10000") && worker.includes("status: 413") === false, "Worker must cap oversized request bodies before JSON parsing");
