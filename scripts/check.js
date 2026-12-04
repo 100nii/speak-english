@@ -181,3 +181,7 @@ assert(worker.includes("rawBody.length > 10000") && worker.includes("status: 413
 
 assert(js.includes('busJourney: {') && js.includes('groceryTrip: {') && js.includes('englishHabit: {') && js.includes('helpfulCustomer: {'), "Story library must include travel, shopping, daily learning and workplace stories");
 assert(html.includes('<option value="englishHabit">A Small Daily Habit</option>'), "New stories must be selectable in the story picker");
+
+assert(html.includes('rel="manifest" href="./manifest.webmanifest"') && html.includes('id="networkStatus"'), "The app must expose its install manifest and offline status");
+assert(js.includes('navigator.serviceWorker.register("./sw.js")') && js.includes("Offline mode"), "The app must register offline support and explain offline availability");
+assert(fs.existsSync(path.join(root, "sw.js")) && fs.existsSync(path.join(root, "manifest.webmanifest")) && fs.existsSync(path.join(root, "offline.html")) && fs.existsSync(path.join(root, "icon.svg")), "PWA shell files must exist");
