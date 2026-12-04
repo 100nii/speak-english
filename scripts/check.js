@@ -147,3 +147,19 @@ assert(js.includes("dailyQuizQuestionBank.length"), "Daily quiz rotation must us
 
 assert(js.includes('100ni-activity-days') && js.includes("learningActivityDays = learningActivityDays.slice(0, 365)"), "Streak dates must be retained separately from the short recent-activity list");
 assert(js.includes("new Set(learningActivityDays)"), "Streak calculations must use unique active dates");
+
+const lessonSetSource = js.slice(js.indexOf("const lessonSets ="), js.indexOf("\nlet selectedLevel")).replace("const lessonSets =", "return ");
+const lessonSets = new Function(lessonSetSource)();
+for (const [level, set] of Object.entries(lessonSets)) {
+  assert.equal(set.lessons.length, 6, level + " must contain six lessons");
+  for (const lesson of set.lessons) {
+    assert.equal(lesson.examples.length, 5, lesson.title + " must contain five examples");
+    assert.ok(lesson.answer >= 0 && lesson.answer < lesson.options.length, lesson.title + " must have a valid checkpoint answer");
+  }
+}
+const quizStart = js.indexOf("const dailyQuizQuestionBank =");
+const quizEnd = js.indexOf("\n];", quizStart) + 2;
+const quizSource = js.slice(quizStart, quizEnd).replace("const dailyQuizQuestionBank =", "return ");
+const quizBank = new Function(quizSource)();
+assert.equal(quizBank.length, 10, "Daily quiz bank must contain ten questions");
+for (const question of quizBank) assert.ok(question.answer >= 0 && question.answer < question.options.length, "Every daily quiz question must have a valid answer");
