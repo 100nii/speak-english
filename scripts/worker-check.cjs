@@ -14,7 +14,8 @@ const sandbox = {
   fetch: async (url, options) => {
     providerCalls.push({ url, options });
     if (url.includes("api.groq.com") && failGroq) return new Response("quota", { status: 429 });
-    const task = JSON.parse(options.body).messages[1].content;
+    const requestBody = JSON.parse(options.body);
+    const task = requestBody.messages?.[1]?.content || requestBody.contents?.[0]?.parts?.[0]?.text || "";
     const result = task.startsWith("Translate")
       ? { translation: "I am on my way.", note: "मैं रास्ते में हूँ।", alternative: "I'm coming." }
       : { natural: "I am learning.", hindi: "मैं सीख रहा हूँ।", explanation: "Use am with I.", alternative: "I'm studying.", reply: "Good work!", replyHindi: "बहुत अच्छा!", followup: "What are you learning?", followupHindi: "आप क्या सीख रहे हैं?" };
