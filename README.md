@@ -32,7 +32,7 @@ GitHub Pages is static hosting and must never contain private API keys. Store ke
 
 Wrangler prompts for each value. Never paste keys into chat, commit them to GitHub, or put them in config.js. You can configure only Groq initially and add Gemini later. Cloudflare Workers AI uses the [ai] binding and does not need a separate provider key, but its free allocation is limited.
 
-Set config.js apiUrl to the deployed Worker URL plus /api/learning. ALLOWED_ORIGIN is set to https://100nii.github.io.
+Set config.js apiUrl to the deployed Worker URL plus /api/learning. ALLOWED_ORIGIN is set to https://100nii.github.io. GitHub Pages and the Cloudflare Worker deploy separately: after changing worker/src/index.js, deploy the Worker from the worker directory with `npx wrangler deploy`.
 
 ### Free-tier and privacy notes
 
