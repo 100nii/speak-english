@@ -184,4 +184,4 @@ assert(html.includes('<option value="englishHabit">A Small Daily Habit</option>'
 
 assert(html.includes('rel="manifest" href="./manifest.webmanifest"') && html.includes('id="networkStatus"'), "The app must expose its install manifest and offline status");
 assert(js.includes('navigator.serviceWorker.register("./sw.js")') && js.includes("Offline mode"), "The app must register offline support and explain offline availability");
-assert(fs.existsSync(path.join(root, "sw.js")) && fs.existsSync(path.join(root, "manifest.webmanifest")) && fs.existsSync(path.join(root, "offline.html")) && fs.existsSync(path.join(root, "icon.svg")), "PWA shell files must exist");
+assert(fs.existsSync("sw.js") && fs.existsSync("manifest.webmanifest") && fs.existsSync("offline.html") && fs.existsSync("icon.svg"), "PWA shell files must exist");
