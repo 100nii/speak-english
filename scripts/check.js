@@ -77,7 +77,7 @@ assert(css.includes(".activity-history") && css.includes("@media(max-width:480px
 
 assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use in, on and at|Talk about what is happening now|Talk about future plans|Talk about amounts|Use the present perfect|Use if to talk about possibilities|Understand the passive voice)"/g)||[]).length, 9, "Each level must include three additional bilingual lessons");
 
-assert(js.includes("const isNewWord=") && js.includes("if(isNewWord) recordLearningActivity"), "Only newly saved vocabulary should add a learning activity");
+assert(js.includes("function saveVocabularyWord(word, meaning)") && js.includes("if (!exists) {") && js.includes('recordLearningActivity("word", "Saved vocabulary: " + cleanWord)'), "Only newly saved vocabulary should add a learning activity");
 assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
 
 assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend must recognise every real-life speaking scenario");
@@ -262,6 +262,27 @@ assert(js.includes('document.addEventListener("click"') && js.includes('a[href^=
 assert(!js.includes('target?.scrollIntoView({behavior:"smooth",block:"start"})'), "The old conflicting jump handler must not remain");
 assert(css.includes(".main-section-card{grid-template-columns:58px minmax(0,1fr)") && css.includes(".main-section-card{grid-template-columns:46px minmax(0,1fr)"), "Homepage section cards must stay compact on desktop and mobile");
 assert(css.includes(".app-page [id]{scroll-margin-top:92px}"), "Section destinations must clear the sticky header");
+
+// End-to-end navigation contract: every in-app shortcut and internal anchor
+// must resolve to an existing page or element before a release is considered.
+const pageNames = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]));
+const allIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+for (const target of [...html.matchAll(/data-home-tab="([^"]+)"/g)].map(match => match[1])) assert(pageNames.has(target), "Home tab shortcut must resolve to page " + target);
+for (const target of [...html.matchAll(/data-go="([^"]+)"/g)].map(match => match[1])) assert(pageNames.has(target), "Quick navigation must resolve to page " + target);
+for (const target of [...html.matchAll(/data-home-scroll="([^"]+)"/g)].map(match => match[1])) assert(allIds.has(target), "Home dashboard shortcut must resolve to #" + target);
+for (const target of [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1])) assert(allIds.has(target), "Internal link must resolve to #" + target);
+assert(js.includes("Object.prototype.hasOwnProperty.call(lessonSets, storedLevel)"), "An invalid saved level must safely fall back to beginner");
+assert(html.includes('id="wordOfDay"') && html.includes('id="saveWordOfDay"'), "The daily word must be dynamic and saveable");
+assert(js.includes("const dailyWordBank = [") && js.includes("function renderDailyWord()") && js.includes("function saveVocabularyWord("), "Daily vocabulary must rotate and save to the learner's word book");
+assert(js.includes('$("#wordOfDayListen").addEventListener("click"'), "The daily word must have a working listen action");
+assert.equal((html.match(/<option value="(?:present|presentContinuous|past|presentPerfect|future|question|modals|articles)">/g) || []).length, 8, "Grammar lab must offer eight distinct patterns");
+assert(js.includes("presentContinuous:[") && js.includes("presentPerfect:[") && js.includes("modals:[") && js.includes("articles:["), "Every new grammar pattern must have an explanation");
+assert(html.includes('id="chatMic"') && html.includes('id="chatSpeechLanguage"') && html.includes('id="chatMicStatus"'), "AI tutor must offer optional English and Hindi voice input with status feedback");
+assert(js.includes("const TutorSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition") && js.includes('$("#chatMicStatus").textContent = "Voice captured.'), "Tutor voice input must let learners review transcription before sending");
+assert(html.includes('id="listeningStatus"') && html.includes('<div class="listening-question" hidden>'), "Listening questions must remain hidden until the learner listens");
+assert(js.includes('$("#listeningQuestion").parentElement.hidden = true;') && js.includes('const questionPanel = $("#listeningQuestion").parentElement;') && js.includes("questionPanel.hidden = false;"), "Changing a listening task must reset the listen-first gate");
+assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus"))'), "Listening playback must report status in its own section");
+assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
 assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v3"'), "The service worker cache must be bumped when the app shell changes");

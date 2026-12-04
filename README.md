@@ -4,9 +4,9 @@ A responsive English-learning website with Hindi and Hinglish support. Tutor and
 
 ## Learning experience
 
-The current first-version course library includes ten bilingual lessons in each of three levels (30 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, weekly activity, quiz scores, saved words and corrections remain on the device. The vocabulary book includes flashcard review. Six short stories provide line-by-line Hindi meaning and comprehension checks. Listening practice includes eight everyday situations: work, store, appointments, travel, phone calls, cafés, neighbours and team meetings.
+The current first-version course library includes ten bilingual lessons in each of three levels (30 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, weekly activity, quiz scores, saved words and corrections remain on the device. The vocabulary book includes flashcard review and a rotating daily word that can be saved directly to the learner's word list. The grammar lab offers eight guided sentence patterns. Listening exercises reveal the comprehension question only after the learner starts playback. Six short stories provide line-by-line Hindi meaning and comprehension checks. Listening practice includes eight everyday situations: work, store, appointments, travel, phone calls, cafés, neighbours and team meetings.
 
-1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading.
+1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading. The tutor chat also supports optional English or Hindi voice transcription, with a review-before-send step.
 2. AI tutor — accepts Hindi, Roman Hindi/Hinglish and English; corrects complete sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
 3. AI translation — translates complete Hindi, Hinglish or English sentences by meaning.
 
