@@ -363,6 +363,47 @@ const lessonSets = {
 };
 let selectedLevel = localStorage.getItem("100ni-level") || "beginner";
 let completedLessons = JSON.parse(localStorage.getItem("100ni-completed-lessons") || "[]");
+// Short placement check: this is a starting recommendation, not a formal exam.
+const placementQuestions = [
+  {q:"Choose the correct greeting.",hint:"किसी से सुबह मिलने पर क्या कहेंगे?",a:["Good morning.","Good night yesterday.","I morning good."],correct:0,level:0,why:"“Good morning” is a common morning greeting."},
+  {q:"Complete: “I ___ happy.”",hint:"मैं खुश हूँ।",a:["is","am","are"],correct:1,level:0,why:"Use “am” with “I”: I am happy."},
+  {q:"Choose the natural sentence.",hint:"मैं रोज़ काम पर जाता हूँ।",a:["I go to work every day.","I goes to work every day.","I going work every day."],correct:0,level:1,why:"Use “I go” for a regular action."},
+  {q:"Complete: “She has lived here ___ 2022.”",hint:"वह 2022 से यहाँ रह रही है।",a:["for","since","during"],correct:1,level:1,why:"Use “since” with a starting point in time."},
+  {q:"Choose the best response: “Would you mind opening the window?”",hint:"यह एक विनम्र अनुरोध है।",a:["Not at all. I’ll open it.","Yes, I would mind opening yesterday.","I am open window."],correct:0,level:2,why:"“Not at all. I’ll open it” is a natural, polite response."},
+  {q:"Choose the clearest sentence.",hint:"अपनी राय और कारण स्पष्ट रूप से बताइए।",a:["Despite it was raining, we went out.","Although it was raining, we went out.","Although raining, but we went out."],correct:1,level:2,why:"“Although” correctly introduces a contrast clause."}
+];
+let placementIndex=0,placementScore=0,placementSuggested="beginner";
+function renderPlacementQuestion(){
+ const item=placementQuestions[placementIndex];
+ $("#placementStep").textContent="Question "+(placementIndex+1)+" of "+placementQuestions.length;
+ $("#placementProgress").style.width=(placementIndex/placementQuestions.length*100)+"%";
+ $("#placementQuestion").textContent=item.q;$("#placementHint").textContent=item.hint;$("#placementFeedback").textContent="";
+ $("#placementOptions").innerHTML="";
+ item.a.forEach((option,index)=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.addEventListener("click",()=>{
+  const correct=index===item.correct;if(correct){placementScore++;placementSuggested=placementScore>=5?"intermediate":placementScore>=3?"basic":"beginner";}
+  $("#placementFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.why;
+  [...$("#placementOptions").querySelectorAll("button")].forEach((choice,i)=>{choice.disabled=true;if(i===item.correct)choice.classList.add("answer-correct");else if(i===index)choice.classList.add("answer-wrong");});
+  const next=document.createElement("button");next.type="button";next.className="button button-primary placement-next";next.textContent=placementIndex===placementQuestions.length-1?"See my suggested level →":"Next question →";
+  next.addEventListener("click",()=>{placementIndex++;if(placementIndex<placementQuestions.length)renderPlacementQuestion();else showPlacementResult();});
+  $("#placementOptions").append(next);
+ });$("#placementOptions").append(button);});
+}
+function showPlacementResult(){
+ const labels={beginner:"Absolute Beginner",basic:"Basic & Everyday",intermediate:"Intermediate"};
+ const correct=placementScore;
+ placementSuggested=correct>=5?"intermediate":correct>=3?"basic":"beginner";
+ $("#placementStep").textContent="Your result · "+correct+"/"+placementQuestions.length+" correct";
+ $("#placementProgress").style.width="100%";$("#placementQuestion").textContent="Your suggested starting level";
+ $("#placementHint").textContent="This quick check is only a guide. You can change levels whenever you like.";
+ $("#placementOptions").innerHTML="";$("#placementFeedback").textContent="";
+ $("#placementResult").hidden=false;$("#placementResult").textContent=labels[placementSuggested]+" — "+(placementSuggested==="beginner"?"Start with simple words, sentence order and everyday phrases.":placementSuggested==="basic"?"You know some foundations. Build confidence with daily conversations and grammar.":"You’re ready to practise longer sentences, polite expressions and more complex grammar.");
+ $("#usePlacementLevel").hidden=false;
+ localStorage.setItem("100ni-placement-result",JSON.stringify({level:placementSuggested,score:correct,date:new Date().toISOString().slice(0,10)}));
+}
+$("#startPlacement").addEventListener("click",()=>{$("#placementPanel").hidden=false;placementIndex=0;placementScore=0;$("#placementResult").hidden=true;$("#usePlacementLevel").hidden=true;renderPlacementQuestion();$("#placementPanel").scrollIntoView({behavior:"smooth",block:"center"});});
+$("#closePlacement").addEventListener("click",()=>{$("#placementPanel").hidden=true;});
+$("#usePlacementLevel").addEventListener("click",()=>{selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;$("#courseList").scrollIntoView({behavior:"smooth",block:"start"});});
+
 function renderCourses() {
   const set = lessonSets[selectedLevel];
   $("#courseTitle").textContent = set.course;
