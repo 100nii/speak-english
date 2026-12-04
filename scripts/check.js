@@ -171,3 +171,6 @@ assert(worker.includes('"travel", "meeting"'), "AI tutor backend must recognise 
 assert(html.includes('id="dailyGoalText"') && html.includes('id="dailyGoalFill"'), "Home must show a daily learning goal");
 assert(js.includes("const todayActions = learningActivity.filter") && js.includes('$("#dailyGoalFill").style.width'), "Daily goal progress must update from real learning actions");
 assert(css.includes(".daily-goal-track"), "Daily goal progress must be styled");
+
+assert(js.includes('travel: {') && js.includes('phone: {') && js.includes('restaurant: {') && js.includes('neighbour: {') && js.includes('meeting: {'), "Listening library must include travel, phone, café, neighbour and meeting exercises");
+assert(html.includes('<option value="restaurant">Ordering at a café</option>'), "Listening exercises must be selectable in the interface");
