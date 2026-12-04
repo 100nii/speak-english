@@ -571,9 +571,14 @@ function renderListeningTask() {
     const button = document.createElement("button"); button.type = "button"; button.textContent = option;
     button.dataset.correct = String(index === task.answer);
     button.addEventListener("click", () => {
-      $("#listeningFeedback").textContent = index === task.answer ? "✓ Correct! " + task.explain : "Not quite. Listen again and try once more.";
-      [...$("#listeningOptions").querySelectorAll("button")].forEach(choice => { choice.disabled = true; if (choice.dataset.correct === "true") choice.classList.add("answer-correct"); else if (choice === button) choice.classList.add("answer-wrong"); });
-      if (index === task.answer) recordLearningActivity("practice", "Listening: " + task.title);
+      if (index === task.answer) {
+        $("#listeningFeedback").textContent = "✓ Correct! " + task.explain;
+        [...$("#listeningOptions").querySelectorAll("button")].forEach(choice => { choice.disabled = true; if (choice.dataset.correct === "true") choice.classList.add("answer-correct"); });
+        recordLearningActivity("practice", "Listening: " + task.title);
+      } else {
+        $("#listeningFeedback").textContent = "Not quite. Listen again and try once more.";
+        button.disabled = true; button.classList.add("answer-wrong");
+      }
     });
     $("#listeningOptions").append(button);
   });
