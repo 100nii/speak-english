@@ -1,5 +1,4 @@
-// Set this to your deployed Cloudflare Worker URL, ending in /api/learning.
-// Example: https://100ni-ai.YOUR-SUBDOMAIN.workers.dev/api/learning
+// Cloudflare Worker endpoint for the 100NI learning API.
 window.NI_CONFIG = {
-  apiUrl: ""
+  apiUrl: "https://100ni-ai.y100niii.workers.dev/api/learning"
 };
