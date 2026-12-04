@@ -4,6 +4,8 @@ A responsive English-learning website with Hindi and Hinglish support. Tutor and
 
 ## Learning experience
 
+The Home screen prioritises today's bilingual phrase, a three-action daily goal, the next lesson and a three-level selector. The value proposition clearly states that 100NI is free, supports Hindi/Hinglish, works offline for core lessons and needs no sign-up. Today's phrase can be copied or shared using the device share sheet when supported.
+
 The current first-version course library includes ten bilingual lessons in each of three levels (30 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, weekly activity, quiz scores, saved words and corrections remain on the device. The vocabulary book includes flashcard review and a rotating daily word that can be saved directly to the learner's word list. The grammar lab offers eight guided sentence patterns. Listening exercises reveal the comprehension question only after the learner starts playback. Six short stories provide line-by-line Hindi meaning and comprehension checks. Listening practice includes eight everyday situations: work, store, appointments, travel, phone calls, cafés, neighbours and team meetings.
 
 1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading. The tutor chat also supports optional English or Hindi voice transcription, with a review-before-send step.
