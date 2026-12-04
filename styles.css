@@ -133,3 +133,5 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 
 .course-progress-summary{display:grid;gap:7px;min-width:180px}.course-progress-track{height:6px;border-radius:99px;background:#e3eff6;overflow:hidden}.course-progress-track span{display:block;height:100%;width:0;border-radius:99px;background:#328bd2;transition:width .2s ease}
 @media(max-width:600px){.course-progress-summary{min-width:0;width:100%}}
+
+.translation-style-label{display:block;margin-top:13px}.translation-style{display:block;width:100%;max-width:360px;margin-top:6px;padding:11px 13px;border:1px solid #dceaf4;border-radius:10px;background:#fff;color:#193047;font:inherit;font-size:12px}.translation-style:focus-visible{outline:3px solid rgba(50,139,210,.25);outline-offset:2px}
