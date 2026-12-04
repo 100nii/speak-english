@@ -236,12 +236,11 @@ assert(html.includes('id="endVocabReview"') && js.includes('$("#endVocabReview")
 
 
 // Approved first-release UI refinement: clear illustrated navigation and independent tutor follow-ups.
-assert.equal((html.match(/class="main-section-card /g) || []).length, 4, "Home must show four illustrated section cards");
+assert.equal((html.match(/class="main-section-card /g) || []).length, 0, "Focused Home must not show a second set of navigation cards");
 for (const tab of ["home", "learn", "practice", "tools"]) {
   assert(html.includes('data-tab="' + tab + '"'), "Bottom navigation must include " + tab);
 }
-assert(html.includes('data-home-tab="learn"') && html.includes('data-home-tab="practice"') && html.includes('data-home-tab="tools"'), "Illustrated cards must open the correct app sections");
-assert(html.includes('data-home-scroll="homeDashboard"'), "Home card must take learners to their dashboard");
+assert(html.includes('class="home-v2"') && html.includes('class="today-practice-card"') && html.includes('class="home-goal-card"') && html.includes('class="home-continue-card"') && html.includes('class="home-level-card"'), "Home must focus on today's phrase, daily goal, continue learning and level selection");
 assert(html.includes('id="learn"') && html.includes('id="grammarLab"') && html.includes('id="vocabularyBook"') && html.includes('id="mistakeNotebook"'), "Section shortcuts must point to real destinations");
 assert(html.includes('id="askTutorFromLearn"'), "Learn hub must provide a tutor shortcut");
 assert(js.includes('document.querySelectorAll("[data-home-tab]")') && js.includes('document.querySelectorAll("[data-home-scroll]")'), "Illustrated dashboard cards must be interactive");
