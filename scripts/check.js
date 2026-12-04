@@ -105,3 +105,12 @@ assert(js.includes('$("#listeningScript").hidden = false;'), "Listening transcri
 
 assert(html.includes('id="courseProgress"'), "Each course must show its completion count");
 assert(js.includes("function updateCourseProgress") && js.includes("lessons completed"), "Course completion count must update from saved lesson progress");
+
+const lessonTitles = ["Making simple sentences","Using am, is and are","Everyday questions","Use a, an and the","Talk about what you have","Use in, on and at","Talk about your daily routine","Make polite requests","Talk about the past","Talk about what is happening now","Talk about future plans","Talk about amounts","Connect ideas naturally","Sound professional at work","Explain your opinion","Use the present perfect","Use if to talk about possibilities","Understand the passive voice"];
+for (const title of lessonTitles) {
+  const titleAt = js.indexOf(title);
+  const examplesAt = js.indexOf("examples:", titleAt);
+  const questionAt = js.indexOf("question:", examplesAt);
+  const exampleCount = (js.slice(examplesAt, questionAt).match(/\["/g) || []).length;
+  assert.equal(exampleCount, 5, title + " must include five bilingual examples");
+}
