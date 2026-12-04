@@ -40,7 +40,12 @@ function speak(text, statusTarget = speechStatus, rateOverride = null) {
 
 const voiceSelect = $("#speechVoice");
 function populateSpeechVoices() {
-  if (!voiceSelect || !("speechSynthesis" in window)) return;
+  if (!voiceSelect) return;
+  if (!("speechSynthesis" in window)) {
+    voiceSelect.innerHTML = "";
+    const option = document.createElement("option"); option.value = ""; option.textContent = "Transcript fallback"; voiceSelect.append(option);
+    return;
+  }
   const voices = window.speechSynthesis.getVoices().filter((voice) => /^en(-|_)/i.test(voice.lang));
   const previous = voiceSelect.value;
   voiceSelect.innerHTML = "";
@@ -864,7 +869,7 @@ function renderWeeklyActivity() {
     const date = new Date();
     date.setDate(date.getDate() - (6 - index));
     const key = localDateKey(date);
-    return { key, label: date.toLocaleDateString(undefined, {weekday:"short"}), count: learningActivity.filter(item => item.date === key).length };
+    return { key, label: date.toLocaleDateString(undefined, {weekday:"short"}), count: Math.min(learningActivity.filter(item => item.date === key).length, 3) };
   });
   days.forEach(day => {
     const column = document.createElement("div");
@@ -1486,4 +1491,22 @@ installAppButton.addEventListener("click", async () => {
 window.addEventListener("appinstalled", () => {
   installHint.textContent = "100NI is installed on your device. Happy learning!";
   installAppButton.hidden = true;
+});
+
+
+/* Translator audio and copy actions share the same visible status fallback. */
+$("#speakTranslation").addEventListener("click", () => {
+  const english=$("#englishOutput").textContent.trim();
+  if(!english || english==="Your English phrase will appear here."){$("#translationStatus").textContent="Translate a sentence first.";return;}
+  speak(english,$("#translationStatus"));
+});
+$("#copyTranslation").addEventListener("click", async () => {
+  const english=$("#englishOutput").textContent.trim();
+  if(!english || english==="Your English phrase will appear here."){$("#translationStatus").textContent="Translate a sentence first.";return;}
+  try {
+    await navigator.clipboard.writeText(english);
+    $("#translationStatus").textContent="English copied. You can paste it into another app.";
+  } catch {
+    $("#translationStatus").textContent="Copy is unavailable in this browser. Select the English text above to copy it.";
+  }
 });
