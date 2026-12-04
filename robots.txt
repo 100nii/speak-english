@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://100nii.github.io/speak-english/sitemap.xml
