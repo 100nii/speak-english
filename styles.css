@@ -123,3 +123,5 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 .activity-detail small{font-size:10px;color:#8297a8}
 @media(max-width:800px){.progress-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.activity-history{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.progress-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-history{grid-template-columns:1fr}.activity-overview{padding:17px}}
+
+.listening-picker{display:block;width:100%;max-width:360px;margin:8px 0 15px;padding:11px 13px;border:1px solid #dceaf4;border-radius:10px;background:#fff;color:#193047;font:inherit;font-size:13px}.listening-picker:focus-visible{outline:3px solid rgba(50,139,210,.28);outline-offset:2px}
