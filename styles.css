@@ -130,3 +130,6 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 @media(max-width:480px){.lesson-help{padding:15px}.lesson-help-compose{display:grid}.lesson-help-compose button{width:100%}}
 
 .lesson-help-compose select{padding:10px;border:1px solid #d5e6f1;border-radius:9px;background:#fff;color:#31546e;font:inherit;font-size:11px}.lesson-help-compose button:disabled{opacity:.6;cursor:wait}
+
+.course-progress-summary{display:grid;gap:7px;min-width:180px}.course-progress-track{height:6px;border-radius:99px;background:#e3eff6;overflow:hidden}.course-progress-track span{display:block;height:100%;width:0;border-radius:99px;background:#328bd2;transition:width .2s ease}
+@media(max-width:600px){.course-progress-summary{min-width:0;width:100%}}
