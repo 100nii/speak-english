@@ -3,12 +3,12 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const source = fs.readFileSync("worker/src/index.js", "utf8").replace("export default {", "module.exports = {");
-const module = { exports: {} };
+const testModule = { exports: {} };
 const providerCalls = [];
 let failGroq = false;
 const sandbox = {
-  module,
-  exports: module.exports,
+  module: testModule,
+  exports: testModule.exports,
   Response,
   URL,
   fetch: async (url, options) => {
@@ -25,7 +25,7 @@ const sandbox = {
   }
 };
 vm.runInNewContext(source, sandbox);
-const worker = module.exports;
+const worker = testModule.exports;
 const env = { ALLOWED_ORIGIN: "https://100nii.github.io" };
 const makeRequest = (path, method = "GET", body) => new Request("https://worker.example" + path, {
   method,
