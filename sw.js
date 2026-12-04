@@ -1,4 +1,4 @@
-const CACHE_NAME = "100ni-shell-v1";
+const CACHE_NAME = "100ni-shell-v2";
 const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./manifest.webmanifest", "./offline.html", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));
