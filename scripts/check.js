@@ -78,7 +78,7 @@ assert(css.includes(".activity-history") && css.includes("@media(max-width:480px
 assert.equal((js.match(/title:"(?:Use a, an and the|Talk about what you have|Use in, on and at|Talk about what is happening now|Talk about future plans|Talk about amounts|Use the present perfect|Use if to talk about possibilities|Understand the passive voice)"/g)||[]).length, 9, "Each level must include three additional bilingual lessons");
 
 assert(js.includes("function saveVocabularyWord(word, meaning)") && js.includes("if (!exists) {") && js.includes('recordLearningActivity("word", "Saved vocabulary: " + cleanWord)'), "Only newly saved vocabulary should add a learning activity");
-assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
+assert(!html.includes('id="profileButton"') && html.includes('id="activityHistory"'), "The dead profile control is removed while recent learning activity remains available in Tools");
 
 assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend must recognise every real-life speaking scenario");
 
