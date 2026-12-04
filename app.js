@@ -377,29 +377,71 @@ if ("IntersectionObserver" in window) {
 }
 
 
-// Four-tab app navigation. Each tab shows only its own workspace.
+// Four-tab app navigation with one reliable route for every section shortcut.
 const appPages = [...document.querySelectorAll(".app-page")];
 const tabButtons = [...document.querySelectorAll("[data-tab]")];
-function openAppPage(page) {
-  appPages.forEach((section) => section.classList.toggle("active", section.dataset.page === page));
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function openAppPage(page, options = {}) {
+  const targetPage = appPages.find((section) => section.dataset.page === page);
+  if (!targetPage) return false;
+  appPages.forEach((section) => {
+    const active = section === targetPage;
+    section.classList.toggle("active", active);
+    section.setAttribute("aria-hidden", String(!active));
+  });
   tabButtons.forEach((button) => {
     const active = button.dataset.tab === page;
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  localStorage.setItem("100ni-last-tab", page);
+  try { localStorage.setItem("100ni-last-tab", page); } catch {}
+  if (options.scrollTop !== false) window.scrollTo({ top: 0, behavior: "auto" });
+  return true;
 }
+
+function navigateToTarget(target) {
+  if (!target) return false;
+  const ownerPage = target.closest(".app-page");
+  if (ownerPage && !ownerPage.classList.contains("active")) {
+    if (!openAppPage(ownerPage.dataset.page, { scrollTop: false })) return false;
+  }
+  const scroll = () => {
+    const top = target.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? "auto" : "smooth" });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(scroll));
+  return true;
+}
+
 tabButtons.forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.go)));
 document.querySelectorAll("[data-home-tab]").forEach((button) => button.addEventListener("click", () => openAppPage(button.dataset.homeTab)));
 document.querySelectorAll("[data-home-scroll]").forEach((button) => button.addEventListener("click", () => {
-  openAppPage("home");
   const target = document.getElementById(button.dataset.homeScroll);
-  target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  openAppPage("home", { scrollTop: false });
+  navigateToTarget(target);
 }));
-const lastTab = localStorage.getItem("100ni-last-tab");
+document.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => {
+  navigateToTarget(document.getElementById(button.dataset.jump));
+}));
+
+// Internal links must switch to the owning tab before scrolling. This fixes
+// homepage links such as "Start with pronunciation" and "Explore the tutor".
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const id = decodeURIComponent(link.getAttribute("href").slice(1));
+  const target = document.getElementById(id);
+  if (!target || !target.closest(".app-page")) return;
+  event.preventDefault();
+  navigateToTarget(target);
+});
+
+const lastTab = (() => { try { return localStorage.getItem("100ni-last-tab"); } catch { return null; } })();
 if (lastTab && appPages.some((page) => page.dataset.page === lastTab)) openAppPage(lastTab);
+else openAppPage("home");
+
 
 const lessonSets = {
   beginner: {
