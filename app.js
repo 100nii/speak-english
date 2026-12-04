@@ -1023,7 +1023,7 @@ $("#dailyQuizShare").addEventListener("click", async () => {
   }
 });
 $("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;renderDailyQuizQuestion();
+  dailyQuizIndex=0;dailyQuizScore=0;$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
 });
 renderDailyQuizQuestion();
 const grammarNotes = {
