@@ -334,7 +334,8 @@ assert(js.includes('document.querySelectorAll("[data-copy-phrase]")') && js.incl
 assert(js.includes('document.querySelectorAll("[data-share-phrase]")') && js.includes('navigator.share'), "Today's phrase must support native sharing when available");
 assert(css.includes(".home-v2") && css.includes(".home-level-option.selected"), "Focused Home and selected level states must be styled responsively");
 
-assert(html.includes('class="home-dashboard section" id="homeDashboard" hidden'), "Legacy progress dashboard must not clutter the focused Home screen");
+assert(!html.includes('id="homeDashboard"') && html.includes('class="section practice-daily-bites"') && html.includes('id="wordOfDay"') && html.includes('id="saveWordOfDay"'), "Daily word, sentences and grammar tip must move to Practice rather than disappear from the focused Home");
+assert(html.includes('class="section tools-progress-section"') && html.includes('id="progressLessons"') && html.includes('id="activityHistory"'), "Progress and activity must remain available in Tools");
 assert(html.includes('id="lessonGoalEnglish"') && html.includes('id="lessonGoalHindi"'), "Every lesson must expose a bilingual real-world goal");
 assert(html.includes('id="lessonContrast"') && html.includes('id="lessonIntro"'), "Every lesson must explain the English pattern and Hindi-English contrast");
 assert(html.includes('data-lesson-rate="0.72"') && html.includes('data-lesson-rate="1"'), "Lesson audio must offer slow and normal speed");
@@ -354,3 +355,5 @@ assert(serviceWorker.includes('./topics/daily-use-english-sentences-in-hindi.htm
 assert(js.includes('new URLSearchParams(window.location.search).get("tab")') && js.includes('if (requestedTab && appPages.some'), "Shareable topic-page links must open their intended app tab");
 
 assert(serviceWorker.includes('"./sitemap.xml"') && serviceWorker.includes('"./robots.txt"'), "The sitemap and crawler guidance must be included in the refreshed static shell");
+
+assert(html.indexOf('data-page="practice"') < html.indexOf('class="practice-daily-bites"') && html.indexOf('data-page="tools"') < html.indexOf('class="tools-progress-section"'), "Daily warm-up and progress panels must live inside their dedicated tabs");
