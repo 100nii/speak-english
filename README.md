@@ -4,7 +4,7 @@ A responsive English-learning website with Hindi and Hinglish support. Tutor and
 
 ## Learning experience
 
-The current first-version course library includes six bilingual lessons in each of three levels (18 lessons total), plus a six-question placement check. Learner activity, streaks, quiz scores, saved words and corrections remain on the device. Listening practice includes workplace, store and appointment situations.
+The current first-version course library includes six bilingual lessons in each of three levels (18 lessons total). Each lesson has five Hindi-English examples and a quick checkpoint, plus a six-question placement check. Learner activity, streaks, quiz scores, saved words and corrections remain on the device. Listening practice includes workplace, store and appointment situations.
 
 1. Pronunciation — browser text-to-speech and optional speech recognition. Browser support varies; this is not phonetic grading.
 2. AI tutor — accepts Hindi, Roman Hindi/Hinglish and English; corrects complete sentences, explains improvements in Hindi, offers alternatives, responds naturally and asks contextual follow-up questions.
