@@ -81,3 +81,7 @@ assert(js.includes("const isNewWord=") && js.includes("if(isNewWord) recordLearn
 assert(js.includes("Active days this week:"), "Profile summary must include recent learning activity");
 
 assert(worker.includes('"interview", "phone", "appointment"'), "AI tutor backend must recognise every real-life speaking scenario");
+
+assert(html.includes('id="listeningPicker"'), "Listening practice must offer multiple real-life situations");
+assert(js.includes("const listeningLibrary") && js.includes("store: {title:") && js.includes("appointment: {title:"), "Listening practice must include workplace, store and appointment tasks");
+assert(js.includes("function renderListeningTask") && js.includes('recordLearningActivity("practice", "Listening: "'), "Listening tasks must render and add completed listening activity");
