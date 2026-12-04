@@ -783,6 +783,7 @@ $("#grammarPattern").addEventListener("change", (event) => {
 let savedVocabulary = readLocalArray("100ni-vocabulary").filter(item => item && typeof item === "object" && typeof item.word === "string");
 function renderVocabulary() {
   const list=$("#vocabularyList"); list.innerHTML="";
+  $("#startVocabReview").disabled = savedVocabulary.length === 0;
   if(!savedVocabulary.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Your saved words will appear here.";list.append(empty);return;}
   savedVocabulary.forEach((item,index)=>{
     const row=document.createElement("div");row.className="vocab-row";
@@ -802,6 +803,60 @@ $("#saveVocab").addEventListener("click",()=>{
   if(isNewWord) recordLearningActivity("word", "Saved vocabulary: " + word); else renderDashboardProgress();
 });
 renderVocabulary();
+
+let vocabReviewQueue = [];
+let vocabReviewIndex = 0;
+let vocabNeedsPractice = 0;
+function renderVocabFlashcard() {
+  const review = $("#vocabReview");
+  const start = $("#startVocabReview");
+  if (vocabReviewIndex >= vocabReviewQueue.length) {
+    review.hidden = false;
+    $("#vocabReviewWord").textContent = "Review complete!";
+    $("#vocabReviewMeaning").hidden = true;
+    $("#vocabReviewCount").textContent = vocabReviewQueue.length + " cards";
+    $("#vocabReveal").hidden = true;
+    $("#vocabAgain").hidden = true;
+    $("#vocabKnow").hidden = true;
+    $("#vocabReviewStatus").textContent = vocabNeedsPractice ? vocabNeedsPractice + " word(s) marked to practise again. You can start another round whenever you like." : "Great work — you reviewed every saved word.";
+    start.textContent = "Review saved words again";
+    recordLearningActivity("practice", "Reviewed " + vocabReviewQueue.length + " vocabulary words");
+    return;
+  }
+  const item = vocabReviewQueue[vocabReviewIndex];
+  review.hidden = false;
+  $("#vocabReviewWord").textContent = item.word;
+  $("#vocabReviewMeaning").textContent = item.meaning;
+  $("#vocabReviewMeaning").hidden = true;
+  $("#vocabReviewCount").textContent = "Card " + (vocabReviewIndex + 1) + " of " + vocabReviewQueue.length;
+  $("#vocabReveal").hidden = false;
+  $("#vocabAgain").hidden = false;
+  $("#vocabKnow").hidden = false;
+  $("#vocabReveal").textContent = "Show Hindi meaning";
+  $("#vocabReviewStatus").textContent = "";
+}
+$("#startVocabReview").addEventListener("click", () => {
+  if (!savedVocabulary.length) return;
+  vocabReviewQueue = [...savedVocabulary];
+  vocabReviewIndex = 0;
+  vocabNeedsPractice = 0;
+  $("#startVocabReview").textContent = "Reviewing…";
+  renderVocabFlashcard();
+});
+$("#vocabReveal").addEventListener("click", () => {
+  const meaning = $("#vocabReviewMeaning");
+  meaning.hidden = !meaning.hidden;
+  $("#vocabReveal").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
+});
+$("#vocabAgain").addEventListener("click", () => {
+  vocabNeedsPractice++;
+  vocabReviewIndex++;
+  renderVocabFlashcard();
+});
+$("#vocabKnow").addEventListener("click", () => {
+  vocabReviewIndex++;
+  renderVocabFlashcard();
+});
 
 function openLessonTutor(question = "") {
   const title=$("#lessonTitle").textContent || "this lesson";
