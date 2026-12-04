@@ -382,3 +382,12 @@ assert(html.includes('src="audio-library.js"') && html.indexOf('src="audio-libra
 assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing preloaded offline audio…'), "Shared speech playback must prefer matching pre-recorded offline audio");
 assert(sw.includes('"./audio-library.js"') && sw.includes('audio/manifest.json') && sw.includes('cache.addAll(audioFiles)'), "The app shell must cache the audio lookup, manifest and MP3 files for offline use");
 assert(fs.readFileSync("scripts/generate-offline-audio.py", "utf8").includes('"espeak"') && fs.readFileSync("scripts/generate-offline-audio.py", "utf8").includes('"ffmpeg"'), "Offline audio must be reproducibly generated without a paid API");
+
+
+const offlineAudioManifest = JSON.parse(fs.readFileSync("audio/manifest.json", "utf8"));
+assert(Object.keys(offlineAudioManifest).length >= 70, "Offline audio manifest must cover the current starter-pack phrases and all daily words");
+for (const audioPath of Object.values(offlineAudioManifest)) {
+  const localPath = audioPath.replace(/^\.\//, "");
+  assert(fs.existsSync(localPath) && fs.statSync(localPath).size > 1000, "Every offline audio manifest entry must point to a generated MP3 file");
+}
+assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary"), "The generated phrase lookup must be available to the browser app");
