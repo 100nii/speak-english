@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f7fc">
+  <meta name="theme-color" content="#eff8ff">
   <meta name="description" content="Practice spoken English with Hindi support on 100NI.">
   <title>100NI — Speak English with confidence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,15 +17,12 @@
 <body>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="100NI home"><span>100NI</span></a>
-    <nav class="main-nav" aria-label="Main navigation">
-      <a href="#pronunciation" class="active">Pronunciation</a>
-      <a href="#tutor">Tutor</a>
-      <a href="#translation">Translation</a>
-    </nav>
-    <a class="header-cta" href="#pronunciation">Start practising</a>
+    <div class="header-welcome"><span class="status-dot"></span> Your free English learning space</div>
+    <button class="profile-button" type="button" aria-label="Your learning profile" id="profileButton">🙂</button>
   </header>
 
   <main id="home">
+    <div class="app-page active" data-page="home">
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">YOUR ENGLISH PRACTICE SPACE</p>
@@ -51,7 +48,41 @@
         <div class="floating-tag tag-bottom">English + हिंदी</div>
       </div>
     </section>
+    <section class="home-dashboard section">
+      <div class="dashboard-heading"><div><p class="eyebrow">YOUR DAILY LEARNING</p><h2>A little English every day adds up.</h2></div><span class="day-chip">Today’s goal · 10 min</span></div>
+      <div class="dashboard-grid">
+        <article class="dashboard-card continue-card"><span class="card-icon">📘</span><div><small>CONTINUE LEARNING</small><h3>Start with everyday English</h3><p>Build useful sentences, one step at a time.</p><button class="button button-primary" data-go="learn">Continue learning →</button></div></article>
+        <article class="dashboard-card word-card"><small>WORD OF THE DAY</small><h3>Confident</h3><p class="word-pronunciation">/ˈkɒn.fɪ.dənt/ · adjective</p><p>आत्मविश्वासी — feeling sure about yourself.</p><button class="text-action" type="button" data-say="confident">Listen to word 🔊</button></article>
+        <article class="dashboard-card sentence-card"><small>5 DAILY USE SENTENCES</small><h3>Useful phrases for today</h3><ul><li>Could you help me, please?</li><li>I’ll get back to you.</li><li>Let me check.</li></ul><button class="text-action" data-go="practice">Practise speaking →</button></article>
+        <article class="dashboard-card grammar-card"><small>1-MINUTE GRAMMAR TIP</small><h3>“I agree” — not “I am agree”</h3><p>Agree is a verb, so we don’t add “am”.</p><p class="hindi-line">मैं सहमत हूँ।</p></article>
+      </div>
+    </section>
+    </div>
 
+    <div class="app-page" data-page="learn">
+      <section class="section learn-page" id="learn">
+        <div class="section-heading"><div><p class="eyebrow">YOUR LEARNING PATH</p><h2>Learn English step by step</h2></div><p class="section-intro">Choose the level that feels right. You can change it whenever you like.</p></div>
+        <div class="level-grid">
+          <button class="level-card selected" data-level="beginner"><span>🌱</span><small>LEVEL 01</small><h3>Absolute Beginner</h3><p>Start from the basics. Learn simple words and sentences.</p><b>Start here →</b></button>
+          <button class="level-card" data-level="basic"><span>🌿</span><small>LEVEL 02</small><h3>Basic & Everyday</h3><p>Handle common daily conversations with more ease.</p><b>Explore level →</b></button>
+          <button class="level-card" data-level="intermediate"><span>🌳</span><small>LEVEL 03</small><h3>Intermediate</h3><p>Express ideas clearly at work and in everyday life.</p><b>Explore level →</b></button>
+        </div>
+        <div class="course-heading"><div><p class="eyebrow">YOUR FIRST COURSE</p><h2 id="courseTitle">Everyday English Foundations</h2></div><span class="level-pill">Beginner · 5–10 min each</span></div>
+        <div id="courseList" class="course-list">
+          <button class="course-row" data-lesson="1"><span class="lesson-number">01</span><span><b>Making simple sentences</b><small>Learn the basic English sentence order</small></span><span class="lesson-time">6 min →</span></button>
+          <button class="course-row" data-lesson="2"><span class="lesson-number">02</span><span><b>Using am, is and are</b><small>Talk about people and things</small></span><span class="lesson-time">7 min →</span></button>
+          <button class="course-row" data-lesson="3"><span class="lesson-number">03</span><span><b>Everyday questions</b><small>Ask and answer useful questions</small></span><span class="lesson-time">8 min →</span></button>
+        </div>
+        <article class="lesson-view panel" id="lessonView" hidden>
+          <button class="text-action" id="backToLessons" type="button">← All lessons</button>
+          <p class="eyebrow" id="lessonEyebrow">LESSON 01</p><h2 id="lessonTitle">Making simple sentences</h2>
+          <p id="lessonIntro"></p><div class="lesson-examples" id="lessonExamples"></div>
+          <div class="checkpoint"><h3>Quick checkpoint</h3><p id="checkpointQuestion"></p><div id="checkpointOptions" class="checkpoint-options"></div><p id="checkpointFeedback" role="status"></p></div>
+        </article>
+      </section>
+    </div>
+
+    <div class="app-page" data-page="practice">
     <section class="section pronunciation-section" id="pronunciation">
       <div class="section-heading">
         <div><p class="eyebrow">01 / SAY IT CLEARLY</p><h2>Pronunciation practice</h2></div>
@@ -126,7 +157,9 @@
         </div>
       </div>
     </section>
+    </div>
 
+    <div class="app-page" data-page="tools">
     <section class="section translation-section" id="translation">
       <div class="section-heading">
         <div><p class="eyebrow">03 / UNDERSTAND & EXPRESS</p><h2>Hindi to English</h2></div>
@@ -165,7 +198,14 @@
         <div class="translation-footer"><p id="translationStatus">Write any sentence and select Translate sentence.</p><span>AI-powered Hindi · Hinglish · English translation</span></div>
       </div>
     </section>
+    </div>
     <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="bottom-nav-item active" data-tab="home"><span>⌂</span><small>Home</small></button>
+    <button class="bottom-nav-item" data-tab="learn"><span>▤</span><small>Learn</small></button>
+    <button class="bottom-nav-item" data-tab="practice"><span>◉</span><small>Practice</small></button>
+    <button class="bottom-nav-item" data-tab="tools"><span>✧</span><small>Tools</small></button>
+  </nav>
   </main>
 </body>
 </html>
