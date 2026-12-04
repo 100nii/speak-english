@@ -175,6 +175,17 @@
       <div class="section-heading"><div><p class="eyebrow">DAILY CHALLENGE</p><h2>Quick English check</h2></div><p class="section-intro">A short question to help you remember what you learned.</p></div>
       <div class="panel daily-quiz-card"><span class="level-pill">Question 1 of 5 · Grammar</span><h3>Choose the correct sentence.</h3><div class="checkpoint-options" id="dailyQuizOptions"><button type="button" data-correct="false">She go to work every day.</button><button type="button" data-correct="true">She goes to work every day.</button><button type="button" data-correct="false">She going to work every day.</button></div><p id="dailyQuizFeedback" role="status"></p></div>
     </section>
+
+    <section class="section stories-section" id="stories">
+      <div class="section-heading"><div><p class="eyebrow">READ · LISTEN · UNDERSTAND</p><h2>Short English stories</h2></div><p class="section-intro">Enjoy a short story, reveal the Hindi meaning line by line, then check what you understood.</p></div>
+      <div class="panel story-card">
+        <div class="story-toolbar"><label class="field-label" for="storyPicker">Choose a story</label><select id="storyPicker"><option value="firstDay">My First Day at Work</option><option value="helpfulNeighbour">A Helpful Neighbour</option></select></div>
+        <div class="story-heading"><span class="level-pill" id="storyLevel">Beginner · Everyday life</span><h3 id="storyTitle">My First Day at Work</h3><p id="storyIntro">A simple story about starting a new job.</p></div>
+        <div id="storyLines" class="story-lines"></div>
+        <div class="story-actions"><button class="button button-primary" id="playStory" type="button">▶ Listen to story</button><button class="copy-button" id="revealAllStory" type="button">Reveal all Hindi meanings</button></div>
+        <div class="story-check"><b id="storyQuestion">Why was Ravi nervous?</b><div id="storyOptions" class="checkpoint-options"></div><p id="storyFeedback" role="status"></p></div>
+      </div>
+    </section>
     </div>
 
     <div class="app-page" data-page="tools">
@@ -223,6 +234,11 @@
     <section class="section vocabulary-section">
       <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL WORD BOOK</p><h2>Vocabulary book</h2></div><p class="section-intro">Save useful words and review them whenever you want. Your list stays on this device.</p></div>
       <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div></div>
+    </section>
+
+    <section class="section mistakes-section" id="mistakeNotebook">
+      <div class="section-heading"><div><p class="eyebrow">LEARN FROM YOUR PRACTICE</p><h2>Mistake notebook</h2></div><p class="section-intro">Keep useful corrections from your tutor and practise them again. Saved only on this device.</p></div>
+      <div class="panel mistakes-card"><div id="mistakeList" class="mistake-list"><p class="empty-vocab">Corrections you save from your tutor will appear here.</p></div></div>
     </section>
     </div>
     <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
