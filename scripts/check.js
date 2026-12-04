@@ -209,3 +209,7 @@ for (const task of Object.values(listeningTasks)) {
   assert.ok(task.script && task.meaning && task.question, task.title + " must include a script, Hindi meaning and question");
   assert.ok(task.answer >= 0 && task.answer < task.options.length, task.title + " must have a valid listening answer");
 }
+
+assert(html.includes('id="installAppButton"') && html.includes('id="installHint"'), "Tools must explain how to install 100NI on a home screen");
+assert(js.includes('beforeinstallprompt') && js.includes('deferredInstallPrompt.prompt()'), "Install prompt must be shown only after the learner taps the install button");
+assert(css.includes(".install-card"), "Install instructions must be responsive");
