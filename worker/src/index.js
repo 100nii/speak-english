@@ -4,92 +4,93 @@ const corsHeaders = (origin) => ({
   "Access-Control-Allow-Headers": "Content-Type",
   "Vary": "Origin"
 });
-
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
-  status,
-  headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) }
+  status, headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) }
 });
-
-const instructions = `You are 100NI, a patient English teacher for a Hindi-speaking learner.
-Understand Hindi in Devanagari, Roman Hindi/Hinglish (including informal spelling), and English.
-Never require an exact phrase match. Infer the intended meaning carefully. If genuinely ambiguous, ask one short clarifying question instead of inventing meaning.
-Use simple, natural everyday English, with Canadian/North American usage where appropriate.
-Keep explanations short, friendly and useful. Do not shame the learner.
-Return ONLY valid JSON matching the requested fields. Hindi explanations should be in natural Devanagari.
-For tutor tasks, correct the learner's whole sentence while preserving their intended meaning. Explain the most important one or two improvements. If the original is already natural, say so and do not invent an error. Give one alternative, then continue the conversation with one relevant question. Keep the conversation context and selected scenario.
-For translation tasks, translate the complete input naturally, not word-by-word. Include a brief nuance note only when helpful.`;
-
-function outputText(data) {
-  for (const item of data.output || []) {
-    if (item.type === "message") {
-      for (const part of item.content || []) {
-        if (part.type === "output_text" && part.text) return part.text;
-      }
-    }
-  }
-  return "";
+const instructions = "You are 100NI, a patient English teacher for a Hindi-speaking learner. Understand Hindi in Devanagari, Roman Hindi/Hinglish and English. Never require exact phrase matches. Infer intended meaning carefully; ask one short clarification if genuinely ambiguous. Use simple everyday North American English. Keep explanations short and friendly. Return ONLY valid JSON. Hindi explanations must be natural Devanagari. For tutor tasks, correct the whole sentence while preserving meaning, explain one or two key improvements, give one alternative, respond naturally and ask one relevant follow-up. If the sentence is already natural, say so. For translation, translate the complete meaning naturally, not word-for-word.";
+function extractJson(value) {
+  if (typeof value !== "string") return null;
+  const cleaned = value.trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+  try { return JSON.parse(cleaned); } catch {}
+  const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
+  if (start >= 0 && end > start) { try { return JSON.parse(cleaned.slice(start, end + 1)); } catch {} }
+  return null;
 }
-
+async function callGroq(env, task) {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+      messages: [{ role: "system", content: instructions }, { role: "user", content: task }],
+      response_format: { type: "json_object" }, max_tokens: 700, temperature: 0.4 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Groq returned " + response.status);
+  const result = extractJson(data.choices?.[0]?.message?.content);
+  if (!result) throw new Error("Groq returned invalid JSON");
+  return result;
+}
+async function callGemini(env, task) {
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY);
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] },
+      contents: [{ role: "user", parts: [{ text: task }] }],
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 700, temperature: 0.4 } }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Gemini returned " + response.status);
+  const result = extractJson((data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join(""));
+  if (!result) throw new Error("Gemini returned invalid JSON");
+  return result;
+}
+async function callCloudflare(env, task) {
+  if (!env.AI) throw new Error("Cloudflare AI binding unavailable");
+  const data = await env.AI.run(env.CLOUDFLARE_MODEL || "@cf/openai/gpt-oss-20b", {
+    messages: [{ role: "system", content: instructions }, { role: "user", content: task }],
+    max_tokens: 700, temperature: 0.4
+  });
+  const result = extractJson(data.response || data.output_text || data.result || "");
+  if (!result) throw new Error("Cloudflare AI returned invalid JSON");
+  return result;
+}
 export default {
   async fetch(request, env) {
     const allowedOrigin = env.ALLOWED_ORIGIN || "";
     const requestOrigin = request.headers.get("Origin") || "";
-    if (!allowedOrigin || requestOrigin !== allowedOrigin) {
-      return new Response("Origin not allowed", { status: 403 });
+    if (!allowedOrigin || requestOrigin !== allowedOrigin) return new Response("Origin not allowed", { status: 403 });
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(allowedOrigin) });
+    const path = new URL(request.url).pathname;
+    if (request.method === "GET" && path === "/api/status") {
+      return json({ service: "100NI learning API",
+        configuredProviders: [env.GROQ_API_KEY ? "Groq" : null, env.GEMINI_API_KEY ? "Gemini" : null, env.AI ? "Cloudflare Workers AI" : null].filter(Boolean),
+        note: "Provider availability depends on each provider's free-tier quota." }, 200, allowedOrigin);
     }
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders(allowedOrigin) });
-    }
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/api/learning") {
-      return json({ error: "Not found" }, 404, allowedOrigin);
-    }
-    if (!env.OPENAI_API_KEY) return json({ error: "AI service is not configured yet." }, 503, allowedOrigin);
-
+    if (request.method !== "POST" || path !== "/api/learning") return json({ error: "Not found" }, 404, allowedOrigin);
     let body;
-    try { body = await request.json(); }
-    catch { return json({ error: "Please send a valid request." }, 400, allowedOrigin); }
-
-    const action = body.action;
-    const input = typeof body.input === "string" ? body.input.trim() : "";
+    try { body = await request.json(); } catch { return json({ error: "Please send a valid request." }, 400, allowedOrigin); }
+    const action = body.action, input = typeof body.input === "string" ? body.input.trim() : "";
     if (!["translate", "tutor"].includes(action)) return json({ error: "Unknown learning action." }, 400, allowedOrigin);
     if (!input || input.length > 1200) return json({ error: "Enter text between 1 and 1,200 characters." }, 400, allowedOrigin);
-
-    const history = Array.isArray(body.history) ? body.history.slice(-12).filter(
-      (item) => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
-    ).map((item) => ({ role: item.role, content: item.content.slice(0, 1200) })) : [];
+    const history = Array.isArray(body.history) ? body.history.slice(-8).filter((item) =>
+      item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
+    ).map((item) => ({ role: item.role, content: item.content.slice(0, 700) })) : [];
     const scenario = ["work", "shop", "daily"].includes(body.scenario) ? body.scenario : "daily";
-
     const task = action === "translate"
-      ? `Translate this complete Hindi/Hinglish/English text into natural English. Return JSON with exactly: translation (string), note (string; short Hindi note or empty string), alternative (string; natural alternative or empty string). Text: ${input}`
-      : `Tutor task. Scenario: ${scenario}. Recent conversation (oldest first): ${JSON.stringify(history)}. Learner's latest message: ${input}. Return JSON with exactly: natural (correct natural English sentence), hindi (Hindi meaning in Devanagari), explanation (short Hindi explanation of the key correction; if already natural, say so), alternative (one alternative English expression), reply (a natural conversational reply that responds to what they said), replyHindi (Hindi meaning of your reply), followup (one relevant next question in English), followupHindi (its Hindi meaning).`;
-
-    try {
-      const upstream = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: env.OPENAI_MODEL || "gpt-6.2-astra",
-          instructions,
-          input: task,
-          text: { format: { type: "json_object" } },
-          max_output_tokens: action === "tutor" ? 700 : 350,
-          store: false
-        })
-      });
-      const data = await upstream.json();
-      if (!upstream.ok) {
-        return json({ error: upstream.status === 429 ? "The AI service is busy or its usage limit has been reached. Please try again later." : "The AI service could not complete this request. Check the backend configuration." }, 502, allowedOrigin);
-      }
-      const raw = outputText(data);
-      let result;
-      try { result = JSON.parse(raw); }
-      catch { return json({ error: "The AI returned an unreadable response. Please try again." }, 502, allowedOrigin); }
-      return json({ result }, 200, allowedOrigin);
-    } catch {
-      return json({ error: "Could not reach the AI service. Check your connection and try again." }, 502, allowedOrigin);
+      ? "Translate this complete Hindi/Hinglish/English text into natural English. Return JSON with exactly: translation (string), note (short Hindi note or empty string), alternative (natural alternative or empty string). Text: " + input
+      : "Tutor task. Scenario: " + scenario + ". Recent conversation (oldest first): " + JSON.stringify(history) + ". Learner's latest message: " + input + ". Return JSON with exactly: natural, hindi, explanation, alternative, reply, replyHindi, followup, followupHindi. All values are strings. Hindi values must be Devanagari.";
+    const providers = [
+      env.GROQ_API_KEY ? ["Groq", () => callGroq(env, task)] : null,
+      env.GEMINI_API_KEY ? ["Gemini", () => callGemini(env, task)] : null,
+      env.AI ? ["Cloudflare Workers AI", () => callCloudflare(env, task)] : null
+    ].filter(Boolean);
+    if (!providers.length) return json({ error: "No AI provider is connected yet. Add a free-tier provider key in Cloudflare Worker secrets." }, 503, allowedOrigin);
+    const failures = [];
+    for (const provider of providers) {
+      try {
+        const result = await provider[1]();
+        return json({ result, provider: provider[0], fallbackUsed: failures.length > 0 }, 200, allowedOrigin);
+      } catch (error) { failures.push(provider[0]); }
     }
+    return json({ error: "All connected free AI providers are temporarily unavailable or have reached their limits. Please try again shortly.", providersTried: failures }, 503, allowedOrigin);
   }
 };
