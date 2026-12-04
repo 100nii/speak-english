@@ -301,7 +301,7 @@
         <button class="inner-section-card" type="button" data-jump="progressBackup"><span class="inner-card-icon">🛡️</span><span><b>Back up progress</b><small>Save or restore your learning data</small></span><i>→</i></button>
       </div>
     </section>
-    <section class="section tools-progress-section" aria-labelledby="toolsProgressTitle">
+    <section class="section tools-progress-section" id="progressOverview" aria-labelledby="toolsProgressTitle">
       <div class="section-heading"><div><p class="eyebrow">YOUR LEARNING DATA</p><h2 id="toolsProgressTitle">Progress & activity</h2></div><p class="section-intro">Your learning history stays on this device. You can back it up below.</p></div>
       <div class="progress-overview" aria-live="polite">
         <div><small>YOUR PROGRESS</small><h3>Every small step counts.</h3></div>
@@ -377,7 +377,7 @@
       <div class="panel progress-backup-card">
         <div class="backup-copy"><span class="backup-icon" aria-hidden="true">🛡️</span><div><b>Your learning belongs to you</b><p>Export a copy to your device, or restore a previous 100NI backup. Backup files are not uploaded anywhere.</p><small>Includes completed lessons, saved words, corrections, quiz scores and activity history. Does not include AI chat conversations.</small></div></div>
         <div class="backup-actions"><button class="button button-primary" id="exportProgress" type="button">↓ Download my backup</button><button class="copy-button" id="importProgressButton" type="button">↑ Restore a backup</button><button class="text-action danger-action" id="resetProgress" type="button">Reset learning progress</button></div>
-        <input id="importProgressFile" type="file" accept="application/json,.json" hidden>
+        <input id="importProgressFile" class="visually-hidden" type="file" accept="application/json,.json" tabindex="-1">
         <p id="backupStatus" class="backup-status" role="status" aria-live="polite">Your backup stays on your device until you choose to download or share it.</p>
       </div>
     </section>
