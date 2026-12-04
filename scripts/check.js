@@ -285,8 +285,41 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v3"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v4"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
 assert(serviceWorker.includes('request.mode === "navigate"') && serviceWorker.includes('caches.match("./offline.html")'), "Offline navigation must retain a usable fallback page");
+
+
+// Stages 8–12: practice, tutor readiness, progress portability, offline release and QA.
+assert(html.includes('id="progressBackup"') && html.includes('id="exportProgress"') && html.includes('id="importProgressButton"') && html.includes('id="resetProgress"'), "Learners must be able to back up, restore and intentionally reset device-only progress");
+assert(html.includes('id="importProgressFile"') && html.includes('id="backupStatus"'), "Backup restore must use a file picker and announce its result accessibly");
+assert(html.includes('data-jump="progressBackup"'), "The Tools hub must link to progress backup controls");
+assert(js.includes('format:"100ni-progress-backup"') && js.includes('version:1') && js.includes("function validateProgressBackup(backup)"), "Progress backups must use a versioned, validated format");
+assert(js.includes("file.size > 1024 * 1024") && js.includes("window.confirm("), "Restore and reset must have size checks and explicit confirmation");
+assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("URL.createObjectURL(blob)"), "Learners must be able to download a local JSON backup");
+assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
+assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
+assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v4"'), "The offline shell cache must be refreshed for this release");
+assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
+const backupStart = js.indexOf("function validateProgressBackup(backup)");
+const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
+assert(backupStart >= 0 && backupEnd > backupStart, "Backup validator must be a standalone testable function");
+const backupKeys = ["100ni-level","100ni-placement-result","100ni-completed-lessons","100ni-activity-days","100ni-activity","100ni-daily-quiz-best","100ni-daily-quiz-last","100ni-vocabulary","100ni-mistakes"];
+const validateBackup = new Function("progressStorageKeys", js.slice(backupStart,backupEnd) + "; return validateProgressBackup;")(backupKeys);
+const validBackup = {format:"100ni-progress-backup",version:1,progress:{
+  "100ni-level":JSON.stringify("beginner"),
+  "100ni-completed-lessons":JSON.stringify(["beginner-0"]),
+  "100ni-activity-days":JSON.stringify(["2026-12-04"]),
+  "100ni-activity":JSON.stringify([{date:"2026-12-04",type:"lesson",label:"Completed a lesson"}]),
+  "100ni-daily-quiz-best":"4",
+  "100ni-vocabulary":JSON.stringify([{word:"Hello",meaning:"नमस्ते"}]),
+  "100ni-mistakes":JSON.stringify([{original:"I am agree",natural:"I agree"}])
+}};
+assert.equal(validateBackup(validBackup)["100ni-level"],JSON.stringify("beginner"),"Valid backups must pass validation");
+assert.deepEqual(validateBackup({format:"100ni-progress-backup",version:1,progress:{}}),{},"An empty first-use backup must remain restorable");
+assert.throws(() => validateBackup({...validBackup,progress:{...validBackup.progress,"unknown-key":"[]"}}),/recognised 100NI/,"Unknown storage keys must be rejected");
+assert.throws(() => validateBackup({...validBackup,progress:{"100ni-activity-days":JSON.stringify(["not-a-date"])}}),/activity dates/,"Invalid activity dates must be rejected");
+assert.throws(() => validateBackup({...validBackup,progress:{"100ni-daily-quiz-best":"99"}}),/quiz score/,"Out-of-range quiz scores must be rejected");
