@@ -71,6 +71,20 @@
     <div class="app-page" data-page="learn">
       <section class="section learn-page" id="learn">
         <div class="section-heading"><div><p class="eyebrow">YOUR LEARNING PATH</p><h2>Learn English step by step</h2></div><p class="section-intro">Choose the level that feels right. You can change it whenever you like.</p></div>
+        <div class="placement-invite panel">
+          <div><p class="eyebrow">NOT SURE WHERE TO START?</p><h3>Find your English level</h3><p>Answer 6 short questions. We’ll suggest a starting level — you can change it anytime.</p></div>
+          <button class="button button-primary" type="button" id="startPlacement">Find my level →</button>
+        </div>
+        <article class="placement-panel panel" id="placementPanel" hidden>
+          <div class="placement-top"><span class="level-pill" id="placementStep">Question 1 of 6</span><button class="text-action" type="button" id="closePlacement">Close</button></div>
+          <div class="quiz-progress-track"><span id="placementProgress"></span></div>
+          <h3 id="placementQuestion">Choose the correct sentence.</h3>
+          <p class="placement-hindi" id="placementHint">Select the sentence that sounds correct.</p>
+          <div class="checkpoint-options" id="placementOptions"></div>
+          <p id="placementFeedback" role="status"></p>
+          <div id="placementResult" class="placement-result" hidden></div>
+          <button class="button button-primary" type="button" id="usePlacementLevel" hidden>Start learning at this level →</button>
+        </article>
         <div class="level-grid">
           <button class="level-card selected" data-level="beginner"><span>🌱</span><small>LEVEL 01</small><h3>Absolute Beginner</h3><p>Start from the basics. Learn simple words and sentences.</p><b>Start here →</b></button>
           <button class="level-card" data-level="basic"><span>🌿</span><small>LEVEL 02</small><h3>Basic & Everyday</h3><p>Handle common daily conversations with more ease.</p><b>Explore level →</b></button>
