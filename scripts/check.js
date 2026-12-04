@@ -262,3 +262,6 @@ assert(js.includes('document.addEventListener("click"') && js.includes('a[href^=
 assert(!js.includes('target?.scrollIntoView({behavior:"smooth",block:"start"})'), "The old conflicting jump handler must not remain");
 assert(css.includes(".main-section-card{grid-template-columns:58px minmax(0,1fr)") && css.includes(".main-section-card{grid-template-columns:46px minmax(0,1fr)"), "Homepage section cards must stay compact on desktop and mobile");
 assert(css.includes(".app-page [id]{scroll-margin-top:92px}"), "Section destinations must clear the sticky header");
+
+const serviceWorker = fs.readFileSync("sw.js", "utf8");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v2"'), "The service worker cache must be bumped when the app shell changes");
