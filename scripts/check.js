@@ -50,3 +50,8 @@ assert(html.includes('id="mistakeNotebook"'), "Mistake notebook must be availabl
 assert(js.includes("storyLibrary"), "Story library must provide selectable bilingual stories");
 assert(js.includes("100ni-mistakes"), "Mistake notebook must persist locally");
 assert(js.includes("Save correction to Mistake Notebook"), "Tutor corrections must be saveable");
+
+assert(html.includes('id="dailyQuizNext"'), "Daily quiz must support multiple questions");
+assert(js.includes("dailyQuizQuestions") && js.includes("dailyQuizQuestions.length"), "Daily quiz must progress through a question bank");
+assert(js.includes('100ni-daily-quiz-best'), "Daily quiz best score must persist locally");
+assert(css.includes(".quiz-progress-track"), "Daily quiz progress must be styled");
