@@ -632,13 +632,22 @@ $("#revealListening").addEventListener("click", () => {
   $("#revealListening").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
 });
 renderListeningTask();
-const dailyQuizQuestions = [
+const dailyQuizQuestionBank = [
   { topic:"Grammar", question:"Choose the correct sentence.", options:["She go to work every day.","She goes to work every day.","She going to work every day."], answer:1, explanation:"With he, she or it in the simple present, add -s or -es: she goes." },
   { topic:"Sentence order", question:"Choose the natural English sentence for “मैं पानी पीता हूँ।”", options:["I water drink.","I drink water.","Drink water I."], answer:1, explanation:"English usually follows Subject + Verb + Object: I + drink + water." },
   { topic:"Polite English", question:"You need someone to repeat something. What sounds polite?", options:["Say again.","Repeat now.","Could you repeat that, please?"], answer:2, explanation:"Could you… please? is a polite way to make a request." },
   { topic:"Vocabulary", question:"What does “confident” mean?", options:["आत्मविश्वासी","थका हुआ","भूखा"], answer:0, explanation:"Confident means feeling sure about yourself: आत्मविश्वासी." },
   { topic:"Past tense", question:"Complete: “Yesterday, we ___ a movie.”", options:["watch","watched","watching"], answer:1, explanation:"Yesterday refers to the past. The past form of watch is watched." }
+,
+  { topic:"Articles", question:"Complete: “I saw ___ elephant at the zoo.”", options:["a","an","the"], answer:1, explanation:"Use an before a vowel sound: an elephant." },
+  { topic:"Prepositions", question:"Complete: “Your keys are ___ the table.”", options:["in","on","at"], answer:1, explanation:"Use on when something is resting on a surface." },
+  { topic:"Present continuous", question:"Complete: “She ___ cooking dinner right now.”", options:["are","is","am"], answer:1, explanation:"Use is with she: she is cooking." },
+  { topic:"Present perfect", question:"Complete: “They have ___ the report.”", options:["finish","finished","finishing"], answer:1, explanation:"Use have + past participle: have finished." },
+  { topic:"First conditional", question:"Complete: “If it rains, we ___ stay home.”", options:["will","would have","are"], answer:0, explanation:"For a real future possibility, use if + present simple, then will + base verb." }
 ];
+const dailyQuizDayNumber = Math.floor(new Date(localDateKey() + "T12:00:00").getTime() / 86400000);
+const dailyQuizStartIndex = dailyQuizDayNumber % dailyQuizQuestionBank.length;
+const dailyQuizQuestions = Array.from({length:5}, (_,offset) => dailyQuizQuestionBank[(dailyQuizStartIndex + offset) % dailyQuizQuestionBank.length]);
 let dailyQuizIndex = 0, dailyQuizScore = 0;
 function renderDailyQuizQuestion() {
   const item=dailyQuizQuestions[dailyQuizIndex];
