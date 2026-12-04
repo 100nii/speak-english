@@ -5,9 +5,10 @@ const speechStatus = $("#speechStatus");
 const speakButton = $("#speakButton");
 const recordButton = $("#recordButton");
 
-function speak(text) {
+function speak(text, statusTarget = speechStatus) {
+  const status = statusTarget || speechStatus;
   if (!("speechSynthesis" in window)) {
-    speechStatus.textContent = "Speech playback is not supported in this browser. Try a recent version of Chrome.";
+    status.textContent = "Speech playback is not supported in this browser. Try a recent version of Chrome.";
     return;
   }
   window.speechSynthesis.cancel();
@@ -29,9 +30,9 @@ function speak(text) {
   utterance.pitch = 0.82;
   const rateControl = $("#speechRate");
   utterance.rate = rateControl ? Number(rateControl.value) : 0.86;
-  utterance.onstart = () => { speechStatus.textContent = "Listen carefully to the pronunciation…"; };
-  utterance.onend = () => { speechStatus.textContent = "Your turn — try saying the sentence aloud."; };
-  utterance.onerror = () => { speechStatus.textContent = "Could not play audio. Please try again."; };
+  utterance.onstart = () => { status.textContent = "Listen carefully to the pronunciation…"; };
+  utterance.onend = () => { status.textContent = "Your turn — try saying the sentence aloud."; };
+  utterance.onerror = () => { status.textContent = "Could not play audio. Please try again."; };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -345,6 +346,51 @@ $("#chatForm").addEventListener("submit", async (event) => {
   finally { sendButton.disabled = false; input.disabled = false; input.focus(); }
 });
 
+const TutorSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let tutorRecognition = null;
+$("#chatMic").addEventListener("click", () => {
+  if (!TutorSpeechRecognition) {
+    $("#chatMicStatus").textContent = "Voice input is not supported in this browser. Type your reply instead.";
+    return;
+  }
+  if (tutorRecognition) { try { tutorRecognition.stop(); } catch {} }
+  tutorRecognition = new TutorSpeechRecognition();
+  tutorRecognition.lang = $("#chatSpeechLanguage").value;
+  tutorRecognition.interimResults = false;
+  tutorRecognition.maxAlternatives = 1;
+  const mic = $("#chatMic");
+  tutorRecognition.onstart = () => {
+    mic.disabled = true;
+    mic.textContent = "…";
+    mic.setAttribute("aria-pressed", "true");
+    $("#chatMicStatus").textContent = "Listening. Speak naturally; you can review the transcript before sending.";
+  };
+  tutorRecognition.onresult = event => {
+    const transcript = event.results?.[0]?.[0]?.transcript || "";
+    const input = $("#chatInput");
+    input.value = [input.value.trim(), transcript].filter(Boolean).join(" ").slice(0, 240);
+    $("#chatMicStatus").textContent = "Voice captured. Check the text, then tap Send when you are ready.";
+    input.focus();
+  };
+  tutorRecognition.onerror = event => {
+    const messages = {
+      "not-allowed":"Microphone permission was blocked. Allow access in your browser settings.",
+      "service-not-allowed":"Your browser blocked its speech service. Try another supported browser.",
+      "no-speech":"No speech was detected. Check your microphone and try again.",
+      "audio-capture":"No microphone was found. Enable a microphone and try again.",
+      "network":"Voice transcription needs an internet connection in this browser."
+    };
+    $("#chatMicStatus").textContent = messages[event.error] || "Voice input could not start. You can type your reply instead.";
+  };
+  tutorRecognition.onend = () => {
+    mic.disabled = false;
+    mic.textContent = "🎙";
+    mic.setAttribute("aria-pressed", "false");
+  };
+  try { tutorRecognition.start(); }
+  catch { $("#chatMicStatus").textContent = "Please wait a moment, then try the microphone again."; }
+});
+
 const hindiInput = $("#hindiInput");
 const translationStyleControl = $("#translationStyle");
 const savedTranslationStyle = localStorage.getItem("100ni-translation-style");
@@ -498,7 +544,8 @@ function readLocalArray(key) {
     return [];
   }
 }
-let selectedLevel = localStorage.getItem("100ni-level") || "beginner";
+const storedLevel = (() => { try { return localStorage.getItem("100ni-level"); } catch { return null; } })();
+let selectedLevel = Object.prototype.hasOwnProperty.call(lessonSets, storedLevel) ? storedLevel : "beginner";
 let completedLessons = readLocalArray("100ni-completed-lessons").filter(item => typeof item === "string");
 // Short placement check: this is a starting recommendation, not a formal exam.
 const placementQuestions = [
@@ -743,6 +790,10 @@ const listeningLibrary = {
 };
 function renderListeningTask() {
   const task = listeningLibrary[$("#listeningPicker").value] || listeningLibrary.work;
+  $("#listeningQuestion").parentElement.hidden = true;
+  $("#revealListening").hidden = true;
+  $("#listenStory").textContent = "▶ Listen to conversation";
+  $("#listeningStatus").textContent = "Listen to the conversation before answering.";
   $("#listeningTitle").textContent = task.title;
   $("#listeningScript").textContent = task.script;
   $("#listeningScript").hidden = true;
@@ -770,7 +821,13 @@ function renderListeningTask() {
   });
 }
 $("#listeningPicker").addEventListener("change", renderListeningTask);
-$("#listenStory").addEventListener("click", () => speak($("#listeningScript").textContent));
+$("#listenStory").addEventListener("click", () => {
+  const questionPanel = $("#listeningQuestion").parentElement;
+  questionPanel.hidden = false;
+  $("#revealListening").hidden = false;
+  $("#listenStory").textContent = "↻ Listen again";
+  speak($("#listeningScript").textContent, $("#listeningStatus"));
+});
 $("#revealListening").addEventListener("click", () => {
   const meaning = $("#listeningMeaning"); meaning.hidden = !meaning.hidden;
   $("#revealListening").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
@@ -836,19 +893,66 @@ $("#dailyQuizRestart").addEventListener("click",()=>{
 });
 renderDailyQuizQuestion();
 const grammarNotes = {
-  present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।"],
-  past:["Simple past","Use the past form for finished actions. Regular verbs often add -ed; irregular verbs change (go → went).","बीते हुए और पूरे हो चुके कामों के लिए।"],
-  future:["Talking about the future","Use will for a decision or prediction. Use going to for a plan or intention.","आने वाले समय की बात या योजना बताने के लिए।"],
-  question:["Asking questions","With am, is and are, put the verb before the subject: “Where are you?” Use do/does for many present-simple questions.","सवाल बनाते समय helping verb को subject से पहले रखें।"]
+  present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।","I work every day. · She works every day."],
+  presentContinuous:["Present continuous","Use am/is/are + verb-ing for an action happening now or around the present time.","अभी हो रहे काम के लिए am/is/are + verb-ing का प्रयोग करें।","I am learning English. · They are waiting outside."],
+  past:["Simple past","Use the past form for finished actions. Regular verbs often add -ed; irregular verbs change (go → went).","बीते हुए और पूरे हो चुके कामों के लिए।","I worked yesterday. · We went home early."],
+  presentPerfect:["Present perfect","Use have/has + past participle for past actions connected to now or life experience. Do not use a finished time such as yesterday with this form.","बीते काम का आज से संबंध या जीवन का अनुभव बताने के लिए।","I have finished my work. · She has visited Delhi."],
+  future:["Talking about the future","Use will for a decision or prediction. Use going to for a plan or intention.","आने वाले समय की बात या योजना बताने के लिए।","I will call you later. · We are going to travel next week."],
+  question:["Asking questions","With am, is and are, put the verb before the subject: “Where are you?” Use do/does for many present-simple questions.","सवाल बनाते समय helping verb को subject से पहले रखें।","Where do you work? · Are you ready?"],
+  modals:["Modal verbs","Can talks about ability or possibility; should gives advice; must expresses a strong rule or necessity. Follow a modal with the base verb.","Can क्षमता, should सलाह और must ज़रूरत या नियम बताता है। इनके बाद verb का base form आता है।","I can swim. · You should practise. · We must leave."],
+  articles:["A, an and the","Use a/an for one non-specific countable noun. Choose an before a vowel sound. Use the for something specific or already known.","A/an किसी एक सामान्य चीज़ के लिए और the किसी खास चीज़ के लिए। An vowel sound से पहले आता है।","I saw a dog. · She ate an apple. · The dog was friendly."]
 };
-$("#grammarPattern").addEventListener("change", (event) => {
-  const note=grammarNotes[event.target.value], box=$("#grammarExplanation"); box.innerHTML="";
+function renderGrammarNote(pattern = $("#grammarPattern").value) {
+  const note=grammarNotes[pattern] || grammarNotes.present, box=$("#grammarExplanation"); box.innerHTML="";
   const title=document.createElement("b"); title.textContent=note[0];
   const body=document.createElement("p"); body.textContent=note[1];
   const hindi=document.createElement("p"); hindi.className="hindi-line"; hindi.textContent=note[2];
-  box.append(title,body,hindi);
-});
+  const example=document.createElement("p"); example.className="grammar-example"; example.textContent="Examples: " + note[3];
+  box.append(title,body,hindi,example);
+}
+$("#grammarPattern").addEventListener("change", (event) => renderGrammarNote(event.target.value));
+renderGrammarNote();
+const dailyWordBank = [
+  {word:"Confident",pronunciation:"/ˈkɒn.fɪ.dənt/ · adjective",meaning:"आत्मविश्वासी — feeling sure about yourself.",example:"I feel confident when I practise."},
+  {word:"Reliable",pronunciation:"/rɪˈlaɪ.ə.bəl/ · adjective",meaning:"भरोसेमंद — someone or something you can trust.",example:"My colleague is reliable and helpful."},
+  {word:"Improve",pronunciation:"/ɪmˈpruːv/ · verb",meaning:"सुधारना — to make something better.",example:"I want to improve my English."},
+  {word:"Appreciate",pronunciation:"/əˈpriː.ʃi.eɪt/ · verb",meaning:"सराहना करना / आभारी होना — to value something or be thankful.",example:"I appreciate your time and support."},
+  {word:"Available",pronunciation:"/əˈveɪ.lə.bəl/ · adjective",meaning:"उपलब्ध — ready to be used or free to meet.",example:"Are you available this afternoon?"},
+  {word:"Convenient",pronunciation:"/kənˈviː.ni.ənt/ · adjective",meaning:"सुविधाजनक — easy or suitable for your needs.",example:"Is 5 PM a convenient time?"},
+  {word:"Hesitate",pronunciation:"/ˈhez.ɪ.teɪt/ · verb",meaning:"हिचकिचाना — to pause because you feel unsure.",example:"Do not hesitate to ask a question."},
+  {word:"Opportunity",pronunciation:"/ˌɒp.əˈtjuː.nə.ti/ · noun",meaning:"अवसर — a chance to do something.",example:"This is a good opportunity to learn."},
+  {word:"Patient",pronunciation:"/ˈpeɪ.ʃənt/ · adjective",meaning:"धैर्यवान — able to wait calmly.",example:"Be patient with yourself while learning."},
+  {word:"Schedule",pronunciation:"/ˈʃed.juːl/ · noun",meaning:"समय-सारणी — a plan of times for activities.",example:"I will check my work schedule."},
+  {word:"Comfortable",pronunciation:"/ˈkʌm.fə.tə.bəl/ · adjective",meaning:"आरामदायक / सहज — relaxed and at ease.",example:"I feel comfortable speaking with my team."},
+  {word:"Recommend",pronunciation:"/ˌrek.əˈmend/ · verb",meaning:"सिफ़ारिश करना — to suggest something as a good choice.",example:"Could you recommend a good book?"}
+];
+const dailyWordDate = Math.floor(new Date(localDateKey() + "T12:00:00").getTime() / 86400000);
+const todayWord = dailyWordBank[((dailyWordDate % dailyWordBank.length) + dailyWordBank.length) % dailyWordBank.length];
 let savedVocabulary = readLocalArray("100ni-vocabulary").filter(item => item && typeof item === "object" && typeof item.word === "string");
+function renderDailyWord() {
+  $("#wordOfDay").textContent = todayWord.word;
+  $("#wordOfDayPronunciation").textContent = todayWord.pronunciation;
+  $("#wordOfDayMeaning").textContent = todayWord.meaning;
+  $("#wordOfDayExample").textContent = todayWord.example;
+  const saved = savedVocabulary.some(item => item.word.toLowerCase() === todayWord.word.toLowerCase());
+  $("#saveWordOfDay").disabled = saved;
+  $("#saveWordOfDay").textContent = saved ? "✓ Saved to word book" : "＋ Save word";
+}
+function saveVocabularyWord(word, meaning) {
+  const cleanWord = word.trim(), cleanMeaning = meaning.trim();
+  if (!cleanWord || !cleanMeaning) return false;
+  const exists = savedVocabulary.some(item => item.word.toLowerCase() === cleanWord.toLowerCase());
+  if (!exists) {
+    savedVocabulary.unshift({word:cleanWord,meaning:cleanMeaning});
+    localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
+    renderVocabulary();
+    recordLearningActivity("word", "Saved vocabulary: " + cleanWord);
+    return true;
+  }
+  renderVocabulary();
+  renderDashboardProgress();
+  return false;
+}
 function renderVocabulary() {
   const list=$("#vocabularyList"); list.innerHTML="";
   $("#startVocabReview").disabled = savedVocabulary.length === 0;
@@ -864,13 +968,17 @@ function renderVocabulary() {
 $("#saveVocab").addEventListener("click",()=>{
   const word=$("#vocabWord").value.trim(), meaning=$("#vocabMeaning").value.trim();
   if(!word||!meaning){$("#vocabWord").focus();return;}
-  const isNewWord=!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase());
-  if(isNewWord) savedVocabulary.unshift({word,meaning});
-  localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
-  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();
-  if(isNewWord) recordLearningActivity("word", "Saved vocabulary: " + word); else renderDashboardProgress();
+  saveVocabularyWord(word,meaning);
+  $("#vocabWord").value="";$("#vocabMeaning").value="";
 });
 renderVocabulary();
+renderDailyWord();
+$("#wordOfDayListen").addEventListener("click", () => speak(todayWord.word));
+$("#saveWordOfDay").addEventListener("click", () => {
+  const saved = saveVocabularyWord(todayWord.word, todayWord.meaning);
+  $("#saveWordOfDay").textContent = saved ? "✓ Saved to word book" : "Already in word book";
+  $("#saveWordOfDay").disabled = true;
+});
 
 let vocabReviewQueue = [];
 let vocabReviewIndex = 0;
