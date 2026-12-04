@@ -375,3 +375,10 @@ assert(js.includes('$("#storyLines").querySelectorAll(".story-line-actions butto
 
 assert(js.includes('typeof SpeechSynthesisUtterance === "undefined"') && js.includes('Transcript fallback'), "Speech feature detection must safely fall back when browser speech APIs are incomplete");
 assert(js.includes('This can take up to 20 seconds.'), "Translator must show a clear waiting expectation");
+
+
+// Offline audio pack regressions.
+assert(html.includes('src="audio-library.js"') && html.indexOf('src="audio-library.js"') < html.indexOf('src="app.js"'), "Offline audio lookup must load before the app speech handler");
+assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing preloaded offline audio…'), "Shared speech playback must prefer matching pre-recorded offline audio");
+assert(sw.includes('"./audio-library.js"') && sw.includes('audio/manifest.json') && sw.includes('cache.addAll(audioFiles)'), "The app shell must cache the audio lookup, manifest and MP3 files for offline use");
+assert(fs.readFileSync("scripts/generate-offline-audio.py", "utf8").includes('"espeak"') && fs.readFileSync("scripts/generate-offline-audio.py", "utf8").includes('"ffmpeg"'), "Offline audio must be reproducibly generated without a paid API");
