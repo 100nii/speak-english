@@ -1,4 +1,5 @@
 name: Build 100NI offline audio pack
+# Rebuild when the generator or workflow changes on the feature branch.
 
 on:
   push:
