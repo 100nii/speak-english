@@ -788,54 +788,6 @@ $("#startLessonSpeaking").addEventListener("click", () => {
   openAppPage("practice");
   navigateToTarget($("#pronunciation"));
 });
-document.querySelectorAll("[data-level]").forEach((button) => button.classList.toggle("selected", button.dataset.level === selectedLevel));
-  $("#courseList").innerHTML = "";
-  set.lessons.forEach((lesson, index) => {
-    const row = document.createElement("button");
-    row.className = "course-row"; row.type = "button"; row.dataset.lesson = String(index + 1);
-    const number = document.createElement("span"); number.className = "lesson-number"; number.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "✓" : String(index + 1).padStart(2,"0");
-    const detail = document.createElement("span"); const title = document.createElement("b"); title.textContent = lesson.title;
-    const subtitle = document.createElement("small"); subtitle.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "Completed · Review anytime" : "Learn with examples and a quick checkpoint";
-    detail.append(title, subtitle); const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = (6 + index) + " min →";
-    row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
-  });
-  $("#lessonView").hidden = true; $("#courseList").hidden = false;
-  updateCourseProgress();
-  updateContinueLearningCard();
-}
-function openLesson(index) {
-  const lesson = lessonSets[selectedLevel].lessons[index];
-  $("#lessonEyebrow").textContent = "LESSON " + String(index + 1).padStart(2,"0") + " · " + selectedLevel.toUpperCase();
-  $("#lessonTitle").textContent = lesson.title; $("#lessonIntro").textContent = lesson.intro;
-  $("#lessonExamples").innerHTML = "";
-  lesson.examples.forEach(([hindi, english, tip]) => {
-    const card = document.createElement("div"); card.className = "lesson-example";
-    const hi = document.createElement("small"); hi.textContent = hindi;
-    const en = document.createElement("b"); en.textContent = english;
-    const note = document.createElement("small"); note.textContent = tip;
-    card.append(hi,en,note); $("#lessonExamples").append(card);
-  });
-  $("#checkpointQuestion").textContent = lesson.question; $("#checkpointFeedback").textContent = "";
-  $("#checkpointOptions").innerHTML = "";
-  lesson.options.forEach((option, optionIndex) => {
-    const button = document.createElement("button"); button.type = "button"; button.textContent = option;
-    button.addEventListener("click", () => {
-      const correct = optionIndex === lesson.answer;
-      $("#checkpointFeedback").textContent = (correct ? "✓ Well done! " : "Not quite. ") + lesson.explain;
-      $("#checkpointFeedback").style.color = correct ? "#18845e" : "#a45b32";
-      if (correct) {
-        const key = selectedLevel + "-" + index;
-        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); recordLearningActivity("lesson", "Completed: " + lesson.title); }
-        [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => { item.disabled = true; if (item === button) item.classList.add("answer-correct"); });
-      } else {
-        button.disabled = true; button.classList.add("answer-wrong");
-      }
-    });
-    $("#checkpointOptions").append(button);
-  });
-  $("#courseList").hidden = true; $("#lessonView").hidden = false;
-  $("#lessonView").scrollIntoView({behavior:"smooth",block:"start"});
-}
 document.querySelectorAll("[data-level]").forEach((button) => button.addEventListener("click", () => {
   selectedLevel = button.dataset.level; localStorage.setItem("100ni-level", selectedLevel); renderCourses();
 }));
