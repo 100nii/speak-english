@@ -319,7 +319,8 @@ async function translateInput() {
   const button = $("#translateButton"); button.disabled = true; button.textContent = "Translating…";
   $("#englishOutput").textContent = "Understanding your sentence…"; $("#translationStatus").textContent = "Translating the full meaning…";
   try {
-    const result = await callLearningAPI("translate", value);
+    const style = $("#translationStyle").value;
+    const result = await callLearningAPI("translate", value, { style });
     $("#englishOutput").textContent = result.translation || "No translation was returned.";
     $("#translationStatus").textContent = [result.note, result.alternative ? "You can also say: " + result.alternative : ""].filter(Boolean).join(" ");
   } catch (error) { $("#englishOutput").textContent = "Translation service is not connected."; $("#translationStatus").textContent = error.message; }
