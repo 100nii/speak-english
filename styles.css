@@ -155,7 +155,7 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 /* 100NI release polish: illustrated navigation, calmer hierarchy and clear workspaces */
 .section-explorer{padding-top:42px;padding-bottom:54px;background:linear-gradient(180deg,#f8f6ff 0%,#fff 100%)}
 .main-section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.main-section-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:8px;min-height:190px;padding:20px 22px;border:1px solid transparent;border-radius:23px;text-align:left;overflow:hidden;cursor:pointer;color:#24334a;transition:transform .2s ease,box-shadow .2s ease}
+.main-section-card{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:8px;min-height:190px;padding:20px 22px;border:1px solid transparent;border-radius:23px;text-align:left;overflow:hidden;cursor:pointer;color:#24334a;transition:transform .2s ease,box-shadow .2s ease}
 .main-section-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(49,62,102,.11)}
 .main-section-card:focus-visible,.inner-section-card:focus-visible,.bottom-nav-item:focus-visible{outline:3px solid #6e83dc;outline-offset:3px}
 .home-feature-card{background:linear-gradient(120deg,#f0ecff,#e8e3ff);border-color:#e2dcff}
