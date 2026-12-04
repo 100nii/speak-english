@@ -8,7 +8,7 @@ const recordButton = $("#recordButton");
 function speak(text, statusTarget = speechStatus, rateOverride = null) {
   const status = statusTarget || speechStatus;
   const transcript = String(text || "").trim();
-  if (status) status.textContent = transcript ? "English transcript: " + transcript : "No text to read.";
+  if (status) status.textContent = transcript ? "Preparing audio… English transcript: " + transcript : "No text to read.";
   if (!("speechSynthesis" in window)) {
     if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;
