@@ -283,7 +283,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     addTutorDetail(card, "HINDI MEANING", result.hindi || "");
     addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
     addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
-    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
+    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();renderDashboardProgress();saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
     if (result.followup) { const follow = addChatMessage("KEEP THE CONVERSATION GOING", result.followup, "guided-followup"); if (result.followupHindi) { const hindi = document.createElement("small"); hindi.textContent = result.followupHindi; follow.append(hindi); } }
@@ -401,7 +401,7 @@ function openLesson(index) {
       $("#checkpointFeedback").style.color = correct ? "#18845e" : "#a45b32";
       if (correct) {
         const key = selectedLevel + "-" + index;
-        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); }
+        if (!completedLessons.includes(key)) { completedLessons.push(key); localStorage.setItem("100ni-completed-lessons", JSON.stringify(completedLessons)); renderDashboardProgress(); }
       }
       [...$("#checkpointOptions").querySelectorAll("button")].forEach((item) => item.disabled = true);
     });
@@ -416,6 +416,16 @@ document.querySelectorAll("[data-level]").forEach((button) => button.addEventLis
 $("#backToLessons").addEventListener("click", renderCourses);
 renderCourses();
 
+function renderDashboardProgress() {
+  const lessons=Array.isArray(completedLessons)?completedLessons.length:0;
+  const words=Array.isArray(savedVocabulary)?savedVocabulary.length:0;
+  const mistakes=Array.isArray(savedMistakes)?savedMistakes.length:0;
+  const best=Number(localStorage.getItem("100ni-daily-quiz-best")||0);
+  $("#progressLessons").textContent=String(lessons);
+  $("#progressWords").textContent=String(words);
+  $("#progressMistakes").textContent=String(mistakes);
+  $("#progressQuiz").textContent=best?best+"/5":"—";
+}
 const profileButton = $("#profileButton");
 profileButton?.addEventListener("click", () => {
   const count = completedLessons.length;
@@ -473,6 +483,7 @@ $("#dailyQuizNext").addEventListener("click",()=>{
   const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
   localStorage.setItem("100ni-daily-quiz-best",String(best));
   localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:new Date().toISOString().slice(0,10)}));
+  renderDashboardProgress();
   $("#dailyQuizProgress").style.width="100%";
   $("#dailyQuizQuestion").textContent="You completed today's challenge!";
   $("#dailyQuizOptions").innerHTML="";
@@ -507,7 +518,7 @@ function renderVocabulary() {
     const row=document.createElement("div");row.className="vocab-row";
     const words=document.createElement("span");const word=document.createElement("b");word.textContent=item.word;const meaning=document.createElement("small");meaning.textContent=item.meaning;words.append(word,meaning);
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+item.word);
-    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));renderVocabulary();});
+    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));renderVocabulary();renderDashboardProgress();});
     row.append(words,remove);list.append(row);
   });
 }
@@ -516,7 +527,7 @@ $("#saveVocab").addEventListener("click",()=>{
   if(!word||!meaning){$("#vocabWord").focus();return;}
   if(!savedVocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase())) savedVocabulary.unshift({word,meaning});
   localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
-  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();
+  $("#vocabWord").value="";$("#vocabMeaning").value="";renderVocabulary();renderDashboardProgress();
 });
 renderVocabulary();
 
@@ -602,8 +613,9 @@ function renderMistakes(){
     if(item.explanation){const note=document.createElement("p");note.textContent=item.explanation;card.append(note);}
     const actions=document.createElement("div");actions.className="mistake-actions";
     const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";practise.addEventListener("click",()=>speak(item.natural));
-    const remove=document.createElement("button");remove.type="button";remove.className="text-action";remove.textContent="Remove";remove.addEventListener("click",()=>{savedMistakes.splice(index,1);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();});
+    const remove=document.createElement("button");remove.type="button";remove.className="text-action";remove.textContent="Remove";remove.addEventListener("click",()=>{savedMistakes.splice(index,1);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();renderDashboardProgress();});
     actions.append(practise,remove);card.append(actions);list.append(card);
   });
 }
 renderMistakes();
+renderDashboardProgress();
