@@ -216,3 +216,7 @@ assert(css.includes(".install-card"), "Install instructions must be responsive")
 
 assert(js.includes("function readLocalArray(key)") && js.includes("return Array.isArray(value) ? value : []"), "Corrupted or non-array local progress data must not crash app startup");
 assert(js.includes('readLocalArray("100ni-vocabulary").filter') && js.includes('readLocalArray("100ni-mistakes").filter'), "Saved words and mistakes must be validated before rendering");
+
+assert(html.includes('id="weeklyActivityChart"'), "Home must show a seven-day activity chart");
+assert(js.includes("function renderWeeklyActivity()") && js.includes("learning actions"), "Weekly activity chart must use real local activity records");
+assert(css.includes(".weekly-activity-chart") && css.includes(".weekly-bar-fill"), "Weekly activity chart must be styled");
