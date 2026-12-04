@@ -163,3 +163,7 @@ const quizSource = js.slice(quizStart, quizEnd).replace("const dailyQuizQuestion
 const quizBank = new Function(quizSource)();
 assert.equal(quizBank.length, 10, "Daily quiz bank must contain ten questions");
 for (const question of quizBank) assert.ok(question.answer >= 0 && question.answer < question.options.length, "Every daily quiz question must have a valid answer");
+
+assert(js.includes("travel: [") && js.includes("meeting: ["), "Speaking practice must include travel and meeting-new-people scenarios");
+assert(html.includes('data-scenario="travel"') && html.includes('data-scenario="meeting"'), "New speaking scenarios must be selectable in the interface");
+assert(worker.includes('"travel", "meeting"'), "AI tutor backend must recognise travel and meeting scenarios");
