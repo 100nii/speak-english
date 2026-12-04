@@ -124,3 +124,7 @@ assert(js.includes("const LessonSpeechRecognition = window.SpeechRecognition") &
 
 assert(js.includes("lessonContext: activeLessonContext") && js.includes("activeLessonContext = lesson ? JSON.stringify"), "Tutor requests from lessons must include the lesson content, not only its title");
 assert(worker.includes('const lessonContext = typeof body.lessonContext === "string"') && worker.includes("Current lesson context"), "AI backend must pass lesson context into tutor instructions");
+
+assert(html.includes('id="courseProgressFill"'), "Course completion must include a visual progress bar");
+assert(js.includes('$("#courseProgressFill").style.width'), "Course progress bar must update from completed lessons");
+assert(css.includes(".course-progress-track"), "Course progress bar must be styled");
