@@ -189,3 +189,23 @@ assert(fs.existsSync("sw.js") && fs.existsSync("manifest.webmanifest") && fs.exi
 assert(html.includes("Skip to main content") && html.includes('aria-pressed="true"'), "Keyboard users must have a skip link and accessible active-tab state");
 assert(js.includes('setAttribute("aria-pressed", String(active))') && js.includes('prefers-reduced-motion: reduce'), "Tab navigation must announce its state and respect reduced-motion preferences");
 assert(css.includes("@media(prefers-reduced-motion:reduce)") && css.includes(".skip-link:focus"), "Accessibility styles must support reduced motion and keyboard skip navigation");
+
+const storyStart = js.indexOf("const storyLibrary =");
+const storyEnd = js.indexOf("\n};\nfunction renderStory", storyStart) + 3;
+const storySource = js.slice(storyStart, storyEnd).replace("const storyLibrary =", "return ");
+const stories = new Function(storySource)();
+assert.equal(Object.keys(stories).length, 6, "The story library must contain six stories");
+for (const story of Object.values(stories)) {
+  assert.ok(story.lines.length >= 4, story.title + " must contain at least four bilingual lines");
+  assert.ok(story.lines.every(line => line.length === 2 && line.every(value => typeof value === "string" && value.length > 0)), story.title + " must have complete English and Hindi lines");
+  assert.ok(story.answer >= 0 && story.answer < story.options.length, story.title + " must have a valid comprehension answer");
+}
+const listeningStart = js.indexOf("const listeningLibrary =");
+const listeningEnd = js.indexOf("\n};\nfunction renderListeningTask", listeningStart) + 3;
+const listeningSource = js.slice(listeningStart, listeningEnd).replace("const listeningLibrary =", "return ");
+const listeningTasks = new Function(listeningSource)();
+assert.equal(Object.keys(listeningTasks).length, 8, "Listening practice must contain eight situations");
+for (const task of Object.values(listeningTasks)) {
+  assert.ok(task.script && task.meaning && task.question, task.title + " must include a script, Hindi meaning and question");
+  assert.ok(task.answer >= 0 && task.answer < task.options.length, task.title + " must have a valid listening answer");
+}
