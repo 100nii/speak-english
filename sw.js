@@ -1,5 +1,5 @@
 const CACHE_NAME = "100ni-shell-v8";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./sitemap.xml", "./robots.txt"];
+const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./audio-library.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./sitemap.xml", "./robots.txt"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -10,6 +10,7 @@ self.addEventListener("install", event => {
         try {
           const manifestResponse = await fetch("./audio/manifest.json", { cache: "no-cache" });
           if (manifestResponse.ok) {
+            await cache.put("./audio/manifest.json", manifestResponse.clone());
             const manifest = await manifestResponse.json();
             const audioFiles = [...new Set(Object.values(manifest))];
             if (audioFiles.length) await cache.addAll(audioFiles);
