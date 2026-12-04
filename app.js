@@ -136,7 +136,7 @@ async function callLearningAPI(action, input, extra = {}) {
   if (!AI_API_URL) throw new Error("The AI backend is not connected yet. The secure AI service URL must be configured first.");
   const response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }) });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "The AI service could not complete this request.");
+  if (!response.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "The AI service could not complete this request.");
   return data.result;
 }
 
