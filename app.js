@@ -892,3 +892,17 @@ function renderMistakes(){
 }
 renderMistakes();
 renderDashboardProgress();
+
+// Keep the lesson library and device-saved learning tools available offline.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+const networkStatus = $("#networkStatus");
+function updateNetworkStatus() {
+  if (!networkStatus) return;
+  networkStatus.textContent = navigator.onLine ? "" : "Offline mode · lessons and saved progress still work";
+  networkStatus.hidden = navigator.onLine;
+}
+window.addEventListener("online", updateNetworkStatus);
+window.addEventListener("offline", updateNetworkStatus);
+updateNetworkStatus();
