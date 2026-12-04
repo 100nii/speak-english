@@ -121,3 +121,6 @@ assert(css.includes(".lesson-help-compose"), "Inline lesson tutor question box m
 
 assert(html.includes('id="lessonHelpMic"') && html.includes('id="lessonHelpLanguage"'), "Lesson tutor must support optional Hindi or English voice questions");
 assert(js.includes("const LessonSpeechRecognition = window.SpeechRecognition") && js.includes("Voice captured."), "Voice questions must use explicit microphone action and let learners review before sending");
+
+assert(js.includes("lessonContext: activeLessonContext") && js.includes("activeLessonContext = lesson ? JSON.stringify"), "Tutor requests from lessons must include the lesson content, not only its title");
+assert(worker.includes('const lessonContext = typeof body.lessonContext === "string"') && worker.includes("Current lesson context"), "AI backend must pass lesson context into tutor instructions");
