@@ -83,6 +83,15 @@
     </div>
 
     <div class="app-page" data-page="practice">
+    <section class="section practice-hub">
+      <div class="section-heading"><div><p class="eyebrow">PRACTISE YOUR SKILLS</p><h2>Choose what to practise</h2></div><p class="section-intro">Build confidence through speaking, listening and small daily challenges.</p></div>
+      <div class="practice-hub-grid">
+        <button class="practice-hub-card" data-jump="pronunciation"><span>🗣️</span><b>Pronunciation</b><small>Listen, repeat and check the words</small></button>
+        <button class="practice-hub-card" data-jump="tutor"><span>💬</span><b>Speaking</b><small>Practise real-life conversations</small></button>
+        <button class="practice-hub-card" data-jump="listeningPractice"><span>🎧</span><b>Listening</b><small>Listen and understand everyday English</small></button>
+        <button class="practice-hub-card" data-jump="dailyQuiz"><span>⚡</span><b>Quizzes & challenges</b><small>Check what you remember</small></button>
+      </div>
+    </section>
     <section class="section pronunciation-section" id="pronunciation">
       <div class="section-heading">
         <div><p class="eyebrow">01 / SAY IT CLEARLY</p><h2>Pronunciation practice</h2></div>
@@ -157,6 +166,14 @@
         </div>
       </div>
     </section>
+    <section class="section listening-section" id="listeningPractice">
+      <div class="section-heading"><div><p class="eyebrow">LISTEN & UNDERSTAND</p><h2>Everyday listening</h2></div><p class="section-intro">Listen first. Then reveal the meaning and check what you understood.</p></div>
+      <div class="panel listening-card"><span class="level-pill">Beginner · Daily conversation</span><h3>A quick chat at work</h3><p class="listening-script" id="listeningScript">Good morning, Ravi. Are you free for a minute? I need your help with today's delivery schedule.</p><div class="listening-actions"><button class="button button-primary" id="listenStory" type="button">▶ Listen to conversation</button><button class="copy-button" id="revealListening" type="button">Show Hindi meaning</button></div><p id="listeningMeaning" class="hindi-line" hidden>सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।</p><div class="listening-question"><b>What does the speaker need?</b><div class="checkpoint-options" id="listeningOptions"><button type="button" data-correct="false">A day off</button><button type="button" data-correct="true">Help with the schedule</button><button type="button" data-correct="false">A new phone</button></div><p id="listeningFeedback" role="status"></p></div></div>
+    </section>
+    <section class="section quiz-section" id="dailyQuiz">
+      <div class="section-heading"><div><p class="eyebrow">DAILY CHALLENGE</p><h2>Quick English check</h2></div><p class="section-intro">A short question to help you remember what you learned.</p></div>
+      <div class="panel daily-quiz-card"><span class="level-pill">Question 1 of 5 · Grammar</span><h3>Choose the correct sentence.</h3><div class="checkpoint-options" id="dailyQuizOptions"><button type="button" data-correct="false">She go to work every day.</button><button type="button" data-correct="true">She goes to work every day.</button><button type="button" data-correct="false">She going to work every day.</button></div><p id="dailyQuizFeedback" role="status"></p></div>
+    </section>
     </div>
 
     <div class="app-page" data-page="tools">
@@ -197,6 +214,14 @@
         </div>
         <div class="translation-footer"><p id="translationStatus">Write any sentence and select Translate sentence.</p><span>AI-powered Hindi · Hinglish · English translation</span></div>
       </div>
+    </section>
+    <section class="section grammar-lab-section">
+      <div class="section-heading"><div><p class="eyebrow">GRAMMAR LAB</p><h2>Build a better sentence</h2></div><p class="section-intro">Choose a common sentence pattern and learn how it works.</p></div>
+      <div class="panel grammar-lab-card"><label class="field-label" for="grammarPattern">Choose a sentence pattern</label><select id="grammarPattern"><option value="present">I work / She works</option><option value="past">I worked / I went</option><option value="future">I will work / I'm going to work</option><option value="question">Where are you? / What do you do?</option></select><div id="grammarExplanation" class="grammar-explanation"><b>Simple present</b><p>Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.</p><p class="hindi-line">रोज़ होने वाले काम या सामान्य सच बताने के लिए।</p></div></div>
+    </section>
+    <section class="section vocabulary-section">
+      <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL WORD BOOK</p><h2>Vocabulary book</h2></div><p class="section-intro">Save useful words and review them whenever you want. Your list stays on this device.</p></div>
+      <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div></div>
     </section>
     </div>
     <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
