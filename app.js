@@ -619,7 +619,20 @@ function showPlacementResult(){
 }
 $("#startPlacement").addEventListener("click",()=>{$("#placementPanel").hidden=false;placementIndex=0;placementScore=0;$("#placementResult").hidden=true;$("#usePlacementLevel").hidden=true;renderPlacementQuestion();$("#placementPanel").scrollIntoView({behavior:"smooth",block:"center"});});
 $("#closePlacement").addEventListener("click",()=>{$("#placementPanel").hidden=true;});
-$("#usePlacementLevel").addEventListener("click",()=>{selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;$("#courseList").scrollIntoView({behavior:"smooth",block:"start"});});
+$("#usePlacementLevel").addEventListener("click",()=>{
+  const previousLevel=selectedLevel;
+  const previousProgress=lessonSets[previousLevel].lessons.filter((lesson,index)=>completedLessons.includes(previousLevel+"-"+index)).length;
+  selectedLevel=placementSuggested;localStorage.setItem("100ni-level",selectedLevel);renderCourses();$("#placementPanel").hidden=true;
+  document.querySelectorAll(".course-switch-note").forEach(node=>node.remove());
+  const note=document.createElement("p");note.className="course-switch-note";note.setAttribute("role","status");
+  note.textContent="You scored "+placementScore+"/6. Switching to "+lessonSets[selectedLevel].course+". Your "+lessonSets[previousLevel].course+" progress ("+previousProgress+"/10) is saved — switch back anytime.";
+  $("#courseTitle").insertAdjacentElement("afterend",note);
+  $("#courseList").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("#courseLevelSwitch").addEventListener("change",event=>{
+  selectedLevel=event.target.value;localStorage.setItem("100ni-level",selectedLevel);
+  document.querySelectorAll(".course-switch-note").forEach(node=>node.remove());renderCourses();
+});
 
 function updateCourseProgress() {
   const set = lessonSets[selectedLevel];
@@ -673,7 +686,7 @@ function buildLessonQuestion(question, options, answer, feedback, container, onC
     button.addEventListener("click", () => {
       const correct = optionIndex === answer;
       if (correct) {
-        $(feedback).textContent = "✓ Correct! " + (onCorrect.explain || "Good work.");
+        $(feedback).textContent = "✓ Correct! " + (onCorrect.explain || "Good work.").replace(/^\s*✓?\s*Correct!\s*/i, "");
         $(feedback).style.color = "#18845e";
         [...$(container).querySelectorAll("button")].forEach(item => {
           item.disabled = true;
@@ -693,6 +706,7 @@ function buildLessonQuestion(question, options, answer, feedback, container, onC
 function renderCourses() {
   const set = lessonSets[selectedLevel];
   $("#courseTitle").textContent = set.course;
+  const courseSwitch=$("#courseLevelSwitch"); if(courseSwitch) courseSwitch.value=selectedLevel;
   document.querySelectorAll("[data-level]").forEach(button => button.classList.toggle("selected", button.dataset.level === selectedLevel));
   $("#courseList").innerHTML = "";
   set.lessons.forEach((lesson, index) => {
@@ -1281,6 +1295,7 @@ $("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker"
 $("#revealAllStory").addEventListener("click",()=>{
   const meanings=[...$("#storyLines").querySelectorAll(".story-hindi")], reveal=meanings.some(item=>item.hidden);
   meanings.forEach(item=>{item.hidden=!reveal;});
+  $("#storyLines").querySelectorAll(".story-line-actions button:first-child").forEach(button=>{button.textContent=reveal?"Hide Hindi meaning":"Show Hindi meaning";});
   $("#revealAllStory").textContent=reveal?"Hide all Hindi meanings":"Reveal all Hindi meanings";
 });
 renderStory();
@@ -1300,9 +1315,11 @@ function renderMistakes(){
     if(item.hindi){const meaning=document.createElement("p");meaning.className="hindi-line";meaning.textContent=item.hindi;card.append(meaning);}
     if(item.explanation){const note=document.createElement("p");note.textContent=item.explanation;card.append(note);}
     const actions=document.createElement("div");actions.className="mistake-actions";
-    const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";practise.addEventListener("click",()=>speak(item.natural));
+    const practise=document.createElement("button");practise.type="button";practise.className="text-action";practise.textContent="Practise corrected sentence 🔊";
+    const practiseStatus=document.createElement("p");practiseStatus.className="status-text";practiseStatus.setAttribute("role","status");
+    practise.addEventListener("click",()=>speak(item.natural,practiseStatus));
     const remove=document.createElement("button");remove.type="button";remove.className="text-action";remove.textContent="Remove";remove.addEventListener("click",()=>{savedMistakes.splice(index,1);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();renderDashboardProgress();});
-    actions.append(practise,remove);card.append(actions);list.append(card);
+    actions.append(practise,remove);card.append(actions,practiseStatus);list.append(card);
   });
 }
 renderMistakes();
