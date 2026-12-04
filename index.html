@@ -27,6 +27,46 @@
 
   <main id="home">
     <div class="app-page active" data-page="home">
+    <section class="home-v2" aria-labelledby="homeTitle">
+      <div class="home-v2-heading">
+        <p class="eyebrow">YOUR DAILY ENGLISH SPACE</p>
+        <h1 id="homeTitle">Speak English with <span>confidence.</span></h1>
+        <p>Small, practical lessons with support whenever you need it.</p>
+        <div class="home-value-points" aria-label="100NI benefits">
+          <span>✓ Free</span><span>✓ Hindi &amp; Hinglish support</span><span>✓ Works offline</span><span>✓ No sign-up</span>
+        </div>
+      </div>
+      <article class="home-v2-card today-practice-card">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">TODAY'S PRACTICE</p><h2>आज का वाक्य</h2></div><span class="home-v2-icon" aria-hidden="true">💬</span></div>
+        <p class="today-phrase">“I agree.”</p>
+        <p class="today-meaning">मैं सहमत हूँ।</p>
+        <p class="today-tip"><b>Remember:</b> Say “I agree”, not “I am agree”. <span>Agree is already a verb.</span></p>
+        <div class="today-phrase-actions">
+          <button class="button button-primary" type="button" data-copy-phrase>Copy phrase</button>
+          <button class="button button-soft" type="button" data-share-phrase>Share phrase</button>
+        </div>
+        <p class="home-action-status" id="phraseShareStatus" role="status" aria-live="polite"></p>
+      </article>
+      <section class="home-v2-card home-goal-card" aria-labelledby="homeGoalTitle">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">YOUR DAILY GOAL</p><h2 id="homeGoalTitle">Three small actions</h2></div><b class="goal-count" id="dailyGoalText">0/3 learning actions</b></div>
+        <div class="daily-goal-track"><span id="dailyGoalFill"></span></div>
+        <p class="home-goal-caption">A lesson, a new word or a little speaking practice all count.</p>
+      </section>
+      <section class="home-v2-card home-continue-card" aria-labelledby="homeContinueTitle">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2 id="homeContinueTitle">Continue learning</h2></div><span class="home-v2-icon" aria-hidden="true">📘</span></div>
+        <h3 id="continueTitle">Start with everyday English</h3>
+        <p id="continueDescription">Build useful sentences, one step at a time.</p>
+        <button class="button button-primary" id="continueLearningButton" type="button">Continue lesson →</button>
+      </section>
+      <section class="home-v2-card home-level-card" aria-labelledby="homeLevelTitle">
+        <div class="home-v2-card-heading"><div><p class="eyebrow">YOUR STARTING POINT</p><h2 id="homeLevelTitle">Choose your level</h2></div><span class="home-v2-icon" aria-hidden="true">🌱</span></div>
+        <div class="home-level-options">
+          <button type="button" data-level="beginner" class="home-level-option"><span>🌱</span><b>Absolute Beginner</b><small>Start from zero</small></button>
+          <button type="button" data-level="basic" class="home-level-option"><span>🌿</span><b>Basic</b><small>Everyday conversations</small></button>
+          <button type="button" data-level="intermediate" class="home-level-option"><span>🌳</span><b>Intermediate</b><small>Speak more naturally</small></button>
+        </div>
+      </section>
+    </section>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">YOUR ENGLISH PRACTICE SPACE</p>
@@ -76,7 +116,7 @@
     <section class="home-dashboard section" id="homeDashboard">
       <div class="dashboard-heading"><div><p class="eyebrow">YOUR DAILY LEARNING</p><h2>A little English every day adds up.</h2></div><span class="day-chip">Today’s goal · 3 actions</span></div>
       <div class="dashboard-grid">
-        <article class="dashboard-card continue-card"><span class="card-icon">📘</span><div><small>CONTINUE LEARNING</small><h3 id="continueTitle">Start with everyday English</h3><p id="continueDescription">Build useful sentences, one step at a time.</p><button class="button button-primary" id="continueLearningButton">Continue learning →</button></div></article>
+        <article class="dashboard-card continue-card"><span class="card-icon">📘</span><div><small>CONTINUE LEARNING</small><h3 data-legacy-ref="continueTitle">Start with everyday English</h3><p data-legacy-ref="continueDescription">Build useful sentences, one step at a time.</p><button class="button button-primary" data-legacy-ref="continueLearningButton">Continue learning →</button></div></article>
         <article class="dashboard-card word-card"><small>WORD OF THE DAY</small><h3 id="wordOfDay">Confident</h3><p class="word-pronunciation" id="wordOfDayPronunciation">/ˈkɒn.fɪ.dənt/ · adjective</p><p id="wordOfDayMeaning">आत्मविश्वासी — feeling sure about yourself.</p><p class="word-example" id="wordOfDayExample">I feel confident when I practise.</p><div class="word-day-actions"><button class="text-action" type="button" id="wordOfDayListen">🔊 Listen</button><button class="text-action" type="button" id="saveWordOfDay">＋ Save word</button></div></article>
         <article class="dashboard-card sentence-card"><small>5 DAILY USE SENTENCES</small><h3>Useful phrases for today</h3><ul><li>Could you help me, please?</li><li>I’ll get back to you.</li><li>Let me check.</li><li>I appreciate your help.</li><li>Could you explain that again?</li></ul><button class="text-action" data-go="practice">Practise speaking →</button></article>
         <article class="dashboard-card grammar-card"><small>1-MINUTE GRAMMAR TIP</small><h3>“I agree” — not “I am agree”</h3><p>Agree is a verb, so we don’t add “am”.</p><p class="hindi-line">मैं सहमत हूँ।</p></article>
@@ -94,7 +134,7 @@
       </div>
       <div class="activity-overview panel" aria-live="polite">
         <div class="activity-heading"><div><small>YOUR RECENT ACTIVITY</small><h3>Keep your momentum going</h3><p>Learning activity is stored only on this device.</p></div><span class="activity-icon">📅</span></div>
-        <div class="daily-goal"><div class="daily-goal-header"><small>DAILY GOAL</small><b id="dailyGoalText">0/3 learning actions</b></div><div class="daily-goal-track"><span id="dailyGoalFill"></span></div></div>
+        <div class="daily-goal"><div class="daily-goal-header"><small>DAILY GOAL</small><b data-legacy-ref="dailyGoalText">0/3 learning actions</b></div><div class="daily-goal-track"><span data-legacy-ref="dailyGoalFill"></span></div></div>
         <div class="weekly-activity"><div class="weekly-activity-heading"><b>Last 7 days</b><small>Learning actions</small></div><div id="weeklyActivityChart" class="weekly-activity-chart" role="group" aria-label="Learning activity over the last seven days"></div></div>
         <div id="activityHistory" class="activity-history"><p class="empty-vocab">Complete a lesson, quiz or practice activity to see your history here.</p></div>
       </div>

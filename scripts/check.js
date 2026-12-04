@@ -285,7 +285,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v4"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v5"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -302,7 +302,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v4"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v5"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -323,3 +323,14 @@ assert.deepEqual(validateBackup({format:"100ni-progress-backup",version:1,progre
 assert.throws(() => validateBackup({...validBackup,progress:{...validBackup.progress,"unknown-key":"[]"}}),/recognised 100NI/,"Unknown storage keys must be rejected");
 assert.throws(() => validateBackup({...validBackup,progress:{"100ni-activity-days":JSON.stringify(["not-a-date"])}}),/activity dates/,"Invalid activity dates must be rejected");
 assert.throws(() => validateBackup({...validBackup,progress:{"100ni-daily-quiz-best":"99"}}),/quiz score/,"Out-of-range quiz scores must be rejected");
+
+
+// Focused Home redesign regression checks.
+assert(html.includes('class="home-v2"') && html.includes('id="homeTitle"'), "Home must use the focused daily-learning layout");
+for (const benefit of ["Free","Hindi &amp; Hinglish support","Works offline","No sign-up"]) assert(html.includes(benefit), "Home must communicate the benefit: " + benefit);
+assert(html.includes('id="dailyGoalText"') && html.includes('id="dailyGoalFill"'), "Focused Home must expose the real daily goal tracker");
+assert(html.includes('id="continueTitle"') && html.includes('id="continueLearningButton"'), "Focused Home must expose the live continue-learning card");
+assert(html.includes('data-level="beginner"') && html.includes('data-level="basic"') && html.includes('data-level="intermediate"'), "Home must provide all three level choices");
+assert(js.includes('document.querySelectorAll("[data-copy-phrase]")') && js.includes('navigator.clipboard?.writeText'), "Today's phrase must support copy");
+assert(js.includes('document.querySelectorAll("[data-share-phrase]")') && js.includes('navigator.share'), "Today's phrase must support native sharing when available");
+assert(css.includes(".home-v2") && css.includes(".home-level-option.selected"), "Focused Home and selected level states must be styled responsively");
