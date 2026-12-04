@@ -433,3 +433,16 @@ body{background:#f7fbfe;color:var(--ink);padding-bottom:84px}
 .topic-resource-grid a span{font-size:11px;font-weight:800;color:#328bd2}
 .topic-resource-grid a:hover{border-color:#7bbfe9;transform:translateY(-1px)}
 @media(max-width:650px){.topic-resource-grid{grid-template-columns:1fr}.topic-resources{padding:16px}}
+
+/* Standalone, indexable topic articles */
+.topic-page{max-width:820px;margin:0 auto;padding:34px 22px 90px;color:var(--ink)}
+.topic-page>.brand{display:inline-flex;margin-bottom:28px}
+.topic-page h1{font:800 clamp(30px,5vw,44px)/1.15 Manrope,sans-serif;letter-spacing:-1.2px;color:#20354b;margin:10px 0 14px}
+.topic-page .topic-lead{font-size:17px;line-height:1.7;color:#60798d;margin:0 0 28px}
+.topic-page section{padding:20px 0;border-top:1px solid #e2edf4}
+.topic-page h2{font:800 21px Manrope,sans-serif;color:#284a63}
+.topic-page li,.topic-page section p{font-size:15px;line-height:1.8;color:#536d81}
+.topic-page li{margin:10px 0}
+.topic-page section b{color:#244e6b}
+.topic-page .button{display:inline-flex;margin-top:20px}
+.topic-foot{margin-top:20px;font-size:12px;color:#8193a2}
