@@ -100,11 +100,11 @@ assert(js.includes("const listeningLibrary") && js.includes("store: {title:") &&
 assert(js.includes("function renderListeningTask") && js.includes('recordLearningActivity("practice", "Listening: "'), "Listening tasks must render and add completed listening activity");
 
 const lessonLibrary = js.slice(js.indexOf("const lessonSets"), js.indexOf("let selectedLevel"));
-for (const level of ["beginner", "basic", "intermediate"]) {
+for (const level of ["beginner", "basic", "intermediate", "intermediatePlus"]) {
   const start = lessonLibrary.indexOf(level + ": {");
-  const next = ["beginner", "basic", "intermediate"].map(name => lessonLibrary.indexOf(name + ": {")).filter(position => position > start).sort((a,b) => a-b)[0] ?? lessonLibrary.length;
+  const next = ["beginner", "basic", "intermediate", "intermediatePlus"].map(name => lessonLibrary.indexOf(name + ": {")).filter(position => position > start).sort((a,b) => a-b)[0] ?? lessonLibrary.length;
   const count = (lessonLibrary.slice(start, next).match(/\n      \{ ?title:/g) || []).length;
-  assert.equal(count, 6, level + " must have six lessons");
+  assert.equal(count, level === "intermediatePlus" ? 10 : 6, level + " must have the expected lesson count");
 }
 
 assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect listening answers must allow another attempt");
