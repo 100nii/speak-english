@@ -370,7 +370,7 @@ assert(js.includes('document.body.classList.add("lesson-active")') && css.includ
 assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
 
 assert(css.includes(".topic-page") && css.includes(".topic-resource-grid"), "Topic articles and their Learn page links must have responsive styling");
-assert(js.includes('$("#dailyQuizShare").hidden=false') && js.includes('$("#dailyQuizShare").hidden=true'), "Quiz share control must appear after results and reset for a new round");
+assert(js.includes('$("#dailyQuizShare").hidden = false') && js.includes('$("#dailyQuizShare").hidden = true'), "Quiz share control must appear after results and reset for a new round");
 
 assert(serviceWorker.includes('./topics/daily-use-english-sentences-in-hindi.html') && serviceWorker.includes('./topics/job-interview-english.html') && serviceWorker.includes('./topics/common-grammar-mistakes.html'), "Shareable topic pages must be precached for offline reading");
 
