@@ -424,7 +424,7 @@ assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.i
 assert(libraryTools.includes('localStorage.setItem(STORAGE_KEY') && !libraryTools.includes('fetch('), "Bookmarks must remain local and must not call a remote service");
 
 assert(!js.includes('localStorage.getItem("100ni-last-tab")'), "A normal reload must return to Home instead of depending on the last clicked tab");
-assert(html.includes('class="practice-goal-panel"') && (html.match(/data-legacy-ref="dailyGoalText"/g)||[]).length >= 2, "Home, Practice and Tools must display the same device-local daily goal counter");
+assert(html.includes('class="panel practice-goal-panel"') && (html.match(/data-legacy-ref="dailyGoalText"/g)||[]).length >= 2, "Home, Practice and Tools must display the same device-local daily goal counter");
 assert(html.includes('Choose from 16 stories') && html.includes('16 bilingual stories are available'), "The story picker must clearly expose the complete 16-story library");
 assert(css.includes('font-family:"Noto Sans Devanagari"') && css.includes('line-height:2.05'), "Hindi text must have safe Devanagari line-height and overflow styling");
 assert(libraryTools.includes('[data-tab="practice"]'), "Opening a saved story must switch to Practice before scrolling");
