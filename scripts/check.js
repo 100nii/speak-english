@@ -387,7 +387,7 @@ assert(html.includes('id="courseLevelSwitch"') && js.includes('$("#courseLevelSw
 assert(js.includes('Your ') && js.includes('progress (') && js.includes('saved — switch back anytime.'), "Placement changes must explain that the previous course progress remains saved");
 assert(js.includes('English transcript: ') && js.includes('Audio is unavailable here. Read the English transcript:'), "Shared speech playback must expose readable English when device audio is unavailable");
 assert(js.includes('$("#speakTranslation").addEventListener') && js.includes('$("#copyTranslation").addEventListener'), "Translator Listen and Copy actions must be wired");
-assert(js.includes('savedDaily.date===localDateKey()') && js.includes('Your saved score today:') && js.includes('dailyQuizIndex === dailyQuizQuestions.length - 1'), "Daily Challenge must persist the final answer immediately and restore today's score");
+assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"') && js.includes('progress.date === localDateKey()') && js.includes('localStorage.setItem(DAILY_QUIZ_LAST_KEY'), "Daily Challenge must persist every answer and restore the current day's attempt and result");
 assert(js.includes('localStorage.setItem("100ni-tutor-history"') && js.includes('localStorage.getItem("100ni-tutor-history"') && js.includes('renderScenario("work")'), "Tutor conversation context must persist and render on reload");
 assert(!html.includes('id="profileButton"'), "The non-working profile button must be removed until a real profile panel exists");
 assert(html.includes('id="aboutInfo"') && html.includes('id="contactInfo"') && html.includes('id="privacyInfo"'), "Footer must expose About, Contact and Privacy information");
