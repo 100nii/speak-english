@@ -510,7 +510,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 
 /* Search and saved-library tools */
 .library-search{display:grid;gap:7px;margin:16px 0 8px;color:#6f8292;font-size:10px;font-weight:800;letter-spacing:1px}
-.library-search input{width:100%;min-width:0;padding:13px 14px;border:1px solid #dce8f0;border-radius:11px;background:#fff;color:#233f55;font:500 14px inherit;letter-spacing:0;outline:none}
+.library-search input{width:100%;min-width:0;padding:13px 14px;border:1px solid #dce8f0;border-radius:11px;background:#fff;color:#233f55;font-family:inherit;font-size:14px;font-weight:500;letter-spacing:0;outline:none}
 .library-search input:focus{border-color:#75b9df;box-shadow:0 0 0 3px rgba(117,185,223,.16)}
 .library-search-count{min-height:18px;margin:5px 0 12px;color:#8293a1;font-size:11px}
 .library-save-button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin:9px 0;padding:9px 13px;border:1px solid #d5e7f2;border-radius:10px;background:#f5fbff;color:#28658b;font-size:12px;font-weight:800}
