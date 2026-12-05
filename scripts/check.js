@@ -163,6 +163,8 @@ assert(js.includes("new Set(learningActivityDays)"), "Streak calculations must u
 
 const lessonSetSource = js.slice(js.indexOf("const lessonSets ="), js.indexOf("\nlet selectedLevel")).replace("const lessonSets =", "return ");
 const lessonSets = new Function(lessonSetSource)();
+assert.ok(lessonSets.intermediatePlus, "Second Intermediate course must be registered");
+assert.equal(lessonSets.intermediatePlus.lessons.length, 10, "Second Intermediate course must contain ten lessons");
 for (const [level, set] of Object.entries(lessonSets)) {
   assert.equal(set.lessons.length, 10, level + " must contain ten lessons");
   for (const lesson of set.lessons) {
@@ -207,7 +209,12 @@ const storyStart = js.indexOf("const storyLibrary =");
 const storyEnd = js.indexOf("\n};\nfunction renderStory", storyStart) + 3;
 const storySource = js.slice(storyStart, storyEnd).replace("const storyLibrary =", "return ");
 const stories = new Function(storySource)();
-assert.equal(Object.keys(stories).length, 6, "The story library must contain six stories");
+assert.equal(Object.keys(stories).length, 16, "The story library must contain sixteen stories");
+const newStoryIds = ["newCity","clarifyInstructions","teamMeeting","lostWallet","appointmentChange","neighbourInvite","returnAtStore","weekendPlan","feedbackLesson","communityProject"];
+for (const id of newStoryIds) assert.ok(stories[id], "New intermediate story " + id + " must exist");
+for (const id of newStoryIds) assert.ok(html.includes('value="' + id + '"'), "New intermediate story " + id + " must be selectable");
+assert.ok(html.includes('<option value="intermediatePlus">Intermediate · Course 2</option>'), "Second Intermediate course must be selectable");
+
 for (const story of Object.values(stories)) {
   assert.ok(story.lines.length >= 4, story.title + " must contain at least four bilingual lines");
   assert.ok(story.lines.every(line => line.length === 2 && line.every(value => typeof value === "string" && value.length > 0)), story.title + " must have complete English and Hindi lines");
@@ -297,7 +304,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v9"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v10"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -314,7 +321,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v9"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v10"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
