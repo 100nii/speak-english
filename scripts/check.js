@@ -1,6 +1,11 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const html = fs.readFileSync("index.html", "utf8");
+const workplaceTrack = fs.readFileSync("topics/workplace-english-in-hindi.html", "utf8");
+const phoneTrack = fs.readFileSync("topics/phone-customer-service-english.html", "utf8");
+const hinglishTrack = fs.readFileSync("topics/hinglish-to-natural-english.html", "utf8");
+const sitemap = fs.readFileSync("sitemap.xml", "utf8");
+const phase2Worker = fs.readFileSync("sw.js", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const js = fs.readFileSync("app.js", "utf8");
 const readme = fs.readFileSync("README.md", "utf8");
@@ -43,7 +48,15 @@ assert(js.includes("Words to practise again"), "Speaking feedback must identify 
 assert(js.includes("not the exact quality of your pronunciation"), "Speaking feedback must not claim to grade pronunciation quality");
 assert(css.includes(".practice-feedback"), "Word-by-word feedback must have a styled feedback panel");
 assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must remain available");
-console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails and responsive layout.");
+assert(html.includes("./topics/workplace-english-in-hindi.html") && html.includes("./topics/phone-customer-service-english.html") && html.includes("./topics/hinglish-to-natural-english.html"), "Learn page must link all India-focused English tracks");
+assert(workplaceTrack.includes("Workplace English in Hindi") && workplaceTrack.includes("I’m working on it now."), "Workplace track must include practical bilingual workplace phrases");
+assert(phoneTrack.includes("Phone & Customer Service English") && phoneTrack.includes("Thank you for your patience."), "Phone track must include customer-service language");
+assert(hinglishTrack.includes("15 useful corrections") && hinglishTrack.includes("I didn’t know."), "Hinglish track must teach natural sentence corrections");
+for (const page of ["workplace-english-in-hindi.html", "phone-customer-service-english.html", "hinglish-to-natural-english.html"]) {
+  assert(sitemap.includes("/topics/" + page), page + " must be included in the sitemap");
+  assert(phase2Worker.includes("./topics/" + page), page + " must be included in the offline app shell");
+}
+console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails, responsive layout and India-focused tracks.");
 
 assert(html.includes('id="stories"'), "Bilingual short stories must be available");
 assert(html.includes('id="mistakeNotebook"'), "Mistake notebook must be available");
@@ -87,11 +100,11 @@ assert(js.includes("const listeningLibrary") && js.includes("store: {title:") &&
 assert(js.includes("function renderListeningTask") && js.includes('recordLearningActivity("practice", "Listening: "'), "Listening tasks must render and add completed listening activity");
 
 const lessonLibrary = js.slice(js.indexOf("const lessonSets"), js.indexOf("let selectedLevel"));
-for (const level of ["beginner", "basic", "intermediate"]) {
+for (const level of ["beginner", "basic", "intermediate", "intermediatePlus"]) {
   const start = lessonLibrary.indexOf(level + ": {");
-  const next = ["beginner", "basic", "intermediate"].map(name => lessonLibrary.indexOf(name + ": {")).filter(position => position > start).sort((a,b) => a-b)[0] ?? lessonLibrary.length;
+  const next = ["beginner", "basic", "intermediate", "intermediatePlus"].map(name => lessonLibrary.indexOf(name + ": {")).filter(position => position > start).sort((a,b) => a-b)[0] ?? lessonLibrary.length;
   const count = (lessonLibrary.slice(start, next).match(/\n      \{ ?title:/g) || []).length;
-  assert.equal(count, 6, level + " must have six lessons");
+  assert.equal(count, level === "intermediatePlus" ? 10 : 6, level + " must have the expected lesson count");
 }
 
 assert(js.includes('button.disabled = true; button.classList.add("answer-wrong");'), "Incorrect listening answers must allow another attempt");
@@ -150,6 +163,8 @@ assert(js.includes("new Set(learningActivityDays)"), "Streak calculations must u
 
 const lessonSetSource = js.slice(js.indexOf("const lessonSets ="), js.indexOf("\nlet selectedLevel")).replace("const lessonSets =", "return ");
 const lessonSets = new Function(lessonSetSource)();
+assert.ok(lessonSets.intermediatePlus, "Second Intermediate course must be registered");
+assert.equal(lessonSets.intermediatePlus.lessons.length, 10, "Second Intermediate course must contain ten lessons");
 for (const [level, set] of Object.entries(lessonSets)) {
   assert.equal(set.lessons.length, 10, level + " must contain ten lessons");
   for (const lesson of set.lessons) {
@@ -194,7 +209,12 @@ const storyStart = js.indexOf("const storyLibrary =");
 const storyEnd = js.indexOf("\n};\nfunction renderStory", storyStart) + 3;
 const storySource = js.slice(storyStart, storyEnd).replace("const storyLibrary =", "return ");
 const stories = new Function(storySource)();
-assert.equal(Object.keys(stories).length, 6, "The story library must contain six stories");
+assert.equal(Object.keys(stories).length, 16, "The story library must contain sixteen stories");
+const newStoryIds = ["newCity","clarifyInstructions","teamMeeting","lostWallet","appointmentChange","neighbourInvite","returnAtStore","weekendPlan","feedbackLesson","communityProject"];
+for (const id of newStoryIds) assert.ok(stories[id], "New intermediate story " + id + " must exist");
+for (const id of newStoryIds) assert.ok(html.includes('value="' + id + '"'), "New intermediate story " + id + " must be selectable");
+assert.ok(html.includes('<option value="intermediatePlus">Intermediate · Course 2</option>'), "Second Intermediate course must be selectable");
+
 for (const story of Object.values(stories)) {
   assert.ok(story.lines.length >= 4, story.title + " must contain at least four bilingual lines");
   assert.ok(story.lines.every(line => line.length === 2 && line.every(value => typeof value === "string" && value.length > 0)), story.title + " must have complete English and Hindi lines");
@@ -284,7 +304,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v8"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v10"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -301,7 +321,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v8"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v10"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -318,6 +338,7 @@ const validBackup = {format:"100ni-progress-backup",version:1,progress:{
   "100ni-mistakes":JSON.stringify([{original:"I am agree",natural:"I agree"}])
 }};
 assert.equal(validateBackup(validBackup)["100ni-level"],JSON.stringify("beginner"),"Valid backups must pass validation");
+assert.equal(validateBackup({...validBackup,progress:{...validBackup.progress,"100ni-level":JSON.stringify("intermediatePlus")}})["100ni-level"],JSON.stringify("intermediatePlus"),"Backups must preserve the second Intermediate course selection");
 assert.deepEqual(validateBackup({format:"100ni-progress-backup",version:1,progress:{}}),{},"An empty first-use backup must remain restorable");
 assert.throws(() => validateBackup({...validBackup,progress:{...validBackup.progress,"unknown-key":"[]"}}),/recognised 100NI/,"Unknown storage keys must be rejected");
 assert.throws(() => validateBackup({...validBackup,progress:{"100ni-activity-days":JSON.stringify(["not-a-date"])}}),/activity dates/,"Invalid activity dates must be rejected");
