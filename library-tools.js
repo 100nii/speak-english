@@ -195,7 +195,7 @@
     if (item.type === "story") {
       storyPicker.value = item.id;
       storyPicker.dispatchEvent(new Event("change", { bubbles: true }));
-      document.querySelector('[data-tab="learn"]')?.click();
+      document.querySelector('[data-tab="practice"]')?.click();
       $("#stories")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
