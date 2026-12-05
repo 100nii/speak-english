@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v12"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v13"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v12"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v13"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -370,7 +370,7 @@ assert(js.includes('document.body.classList.add("lesson-active")') && css.includ
 assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
 
 assert(css.includes(".topic-page") && css.includes(".topic-resource-grid"), "Topic articles and their Learn page links must have responsive styling");
-assert(js.includes('$("#dailyQuizShare").hidden=false') && js.includes('$("#dailyQuizShare").hidden=true'), "Quiz share control must appear after results and reset for a new round");
+assert(js.includes('$("#dailyQuizShare").hidden = false') && js.includes('$("#dailyQuizShare").hidden = true'), "Quiz share control must appear after results and reset for a new round");
 
 assert(serviceWorker.includes('./topics/daily-use-english-sentences-in-hindi.html') && serviceWorker.includes('./topics/job-interview-english.html') && serviceWorker.includes('./topics/common-grammar-mistakes.html'), "Shareable topic pages must be precached for offline reading");
 
@@ -387,7 +387,7 @@ assert(html.includes('id="courseLevelSwitch"') && js.includes('$("#courseLevelSw
 assert(js.includes('Your ') && js.includes('progress (') && js.includes('saved — switch back anytime.'), "Placement changes must explain that the previous course progress remains saved");
 assert(js.includes('English transcript: ') && js.includes('Audio is unavailable here. Read the English transcript:'), "Shared speech playback must expose readable English when device audio is unavailable");
 assert(js.includes('$("#speakTranslation").addEventListener') && js.includes('$("#copyTranslation").addEventListener'), "Translator Listen and Copy actions must be wired");
-assert(js.includes('savedDaily.date===localDateKey()') && js.includes('Your saved score today:') && js.includes('dailyQuizIndex === dailyQuizQuestions.length - 1'), "Daily Challenge must persist the final answer immediately and restore today's score");
+assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"') && js.includes('progress.date === localDateKey()') && js.includes('localStorage.setItem(DAILY_QUIZ_LAST_KEY'), "Daily Challenge must persist every answer and restore the current day's attempt and result");
 assert(js.includes('localStorage.setItem("100ni-tutor-history"') && js.includes('localStorage.getItem("100ni-tutor-history"') && js.includes('renderScenario("work")'), "Tutor conversation context must persist and render on reload");
 assert(!html.includes('id="profileButton"'), "The non-working profile button must be removed until a real profile panel exists");
 assert(html.includes('id="aboutInfo"') && html.includes('id="contactInfo"') && html.includes('id="privacyInfo"'), "Footer must expose About, Contact and Privacy information");
@@ -400,7 +400,7 @@ assert(js.includes('This can take up to 20 seconds.'), "Translator must show a c
 
 
 // Offline audio starter-pack regressions.
-assert(html.includes('src="audio-library.js"') && html.indexOf('src="audio-library.js"') < html.indexOf('src="app.js"'), "Offline audio lookup must load before the app speech handler");
+assert(html.includes('src="audio-library.js?v=20261204-2"') && html.indexOf('src="audio-library.js?v=20261204-2"') < html.indexOf('src="app.js?v=20261204-2"'), "Offline audio lookup must load before the cache-busted app speech handler");
 assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing offline English audio…') && js.includes('new URL(offlineUrl, document.baseURI)'), "Shared speech playback must resolve and prefer matching pre-recorded audio with a device-voice fallback");
 assert(serviceWorker.includes('"./audio-library.js"') && serviceWorker.includes('audio/manifest.json') && serviceWorker.includes('cache.addAll(audioFiles.slice(index, index + 20))'), "Service worker must cache the audio lookup, manifest and MP3 files in safe batches");
 const audioGenerator = fs.readFileSync("scripts/generate-offline-audio.py", "utf8");
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v12') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v13') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -429,3 +429,8 @@ assert(html.includes('Choose from 16 stories') && html.includes('16 bilingual st
 assert(css.includes('font-family:"Noto Sans Devanagari"') && css.includes('line-height:2.05'), "Hindi text must have safe Devanagari line-height and overflow styling");
 assert(libraryTools.includes('[data-tab="practice"]'), "Opening a saved story must switch to Practice before scrolling");
 
+assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"') && js.includes("dailyQuizAnswers[dailyQuizIndex] = index") && js.includes("saveDailyQuizProgress();"), "Daily Challenge answers must persist immediately after each selection");
+assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
+assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
+assert(html.includes('src="app.js?v=20261204-2"') && html.includes('src="audio-library.js?v=20261204-2"'), "The reliability release must use fresh app and audio-library asset URLs");
+assert(phase2Worker.includes('100ni-shell-v13'), "The offline shell cache must be refreshed for the reliability release");
