@@ -400,7 +400,7 @@ assert(js.includes('This can take up to 20 seconds.'), "Translator must show a c
 
 
 // Offline audio starter-pack regressions.
-assert(html.includes('src="audio-library.js"') && html.indexOf('src="audio-library.js"') < html.indexOf('src="app.js"'), "Offline audio lookup must load before the app speech handler");
+assert(html.includes('src="audio-library.js?v=20261204-2"') && html.indexOf('src="audio-library.js?v=20261204-2"') < html.indexOf('src="app.js?v=20261204-2"'), "Offline audio lookup must load before the cache-busted app speech handler");
 assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing offline English audio…') && js.includes('new URL(offlineUrl, document.baseURI)'), "Shared speech playback must resolve and prefer matching pre-recorded audio with a device-voice fallback");
 assert(serviceWorker.includes('"./audio-library.js"') && serviceWorker.includes('audio/manifest.json') && serviceWorker.includes('cache.addAll(audioFiles.slice(index, index + 20))'), "Service worker must cache the audio lookup, manifest and MP3 files in safe batches");
 const audioGenerator = fs.readFileSync("scripts/generate-offline-audio.py", "utf8");
