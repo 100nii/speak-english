@@ -1,6 +1,11 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const html = fs.readFileSync("index.html", "utf8");
+const workplaceTrack = fs.readFileSync("topics/workplace-english-in-hindi.html", "utf8");
+const phoneTrack = fs.readFileSync("topics/phone-customer-service-english.html", "utf8");
+const hinglishTrack = fs.readFileSync("topics/hinglish-to-natural-english.html", "utf8");
+const sitemap = fs.readFileSync("sitemap.xml", "utf8");
+const serviceWorker = fs.readFileSync("sw.js", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const js = fs.readFileSync("app.js", "utf8");
 const readme = fs.readFileSync("README.md", "utf8");
@@ -43,7 +48,15 @@ assert(js.includes("Words to practise again"), "Speaking feedback must identify 
 assert(js.includes("not the exact quality of your pronunciation"), "Speaking feedback must not claim to grade pronunciation quality");
 assert(css.includes(".practice-feedback"), "Word-by-word feedback must have a styled feedback panel");
 assert.equal((html.match(/data-phrase=/g) || []).length, 6, "Six quick pronunciation phrases must remain available");
-console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails and responsive layout.");
+assert(html.includes("./topics/workplace-english-in-hindi.html") && html.includes("./topics/phone-customer-service-english.html") && html.includes("./topics/hinglish-to-natural-english.html"), "Learn page must link all India-focused English tracks");
+assert(workplaceTrack.includes("Workplace English in Hindi") && workplaceTrack.includes("I’m working on it now."), "Workplace track must include practical bilingual workplace phrases");
+assert(phoneTrack.includes("Phone & Customer Service English") && phoneTrack.includes("Thank you for your patience."), "Phone track must include customer-service language");
+assert(hinglishTrack.includes("15 useful corrections") && hinglishTrack.includes("I didn’t know."), "Hinglish track must teach natural sentence corrections");
+for (const page of ["workplace-english-in-hindi.html", "phone-customer-service-english.html", "hinglish-to-natural-english.html"]) {
+  assert(sitemap.includes("/topics/" + page), page + " must be included in the sitemap");
+  assert(serviceWorker.includes("./topics/" + page), page + " must be included in the offline app shell");
+}
+console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails, responsive layout and India-focused tracks.");
 
 assert(html.includes('id="stories"'), "Bilingual short stories must be available");
 assert(html.includes('id="mistakeNotebook"'), "Mistake notebook must be available");
