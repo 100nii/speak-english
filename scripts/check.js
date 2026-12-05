@@ -338,6 +338,7 @@ const validBackup = {format:"100ni-progress-backup",version:1,progress:{
   "100ni-mistakes":JSON.stringify([{original:"I am agree",natural:"I agree"}])
 }};
 assert.equal(validateBackup(validBackup)["100ni-level"],JSON.stringify("beginner"),"Valid backups must pass validation");
+assert.equal(validateBackup({...validBackup,progress:{...validBackup.progress,"100ni-level":JSON.stringify("intermediatePlus")}})["100ni-level"],JSON.stringify("intermediatePlus"),"Backups must preserve the second Intermediate course selection");
 assert.deepEqual(validateBackup({format:"100ni-progress-backup",version:1,progress:{}}),{},"An empty first-use backup must remain restorable");
 assert.throws(() => validateBackup({...validBackup,progress:{...validBackup.progress,"unknown-key":"[]"}}),/recognised 100NI/,"Unknown storage keys must be rejected");
 assert.throws(() => validateBackup({...validBackup,progress:{"100ni-activity-days":JSON.stringify(["not-a-date"])}}),/activity dates/,"Invalid activity dates must be rejected");
