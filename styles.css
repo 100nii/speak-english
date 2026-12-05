@@ -569,3 +569,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   .story-line-actions button{min-height:40px}
   .home-level-option{min-height:76px}
 }
+
+#wordOfDayMeaning,.today-meaning,.message small{color:#365b55;line-height:2.05;padding-block:2px}
+#wordOfDayMeaning{overflow:visible;overflow-wrap:anywhere}
+.message small{display:block;font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif}
