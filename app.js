@@ -1,3 +1,7 @@
+// Prevent the browser from restoring a stale mid-page scroll position on reload.
+try {
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+} catch {}
 const $ = (selector) => document.querySelector(selector);
 
 const practiceText = $("#practiceText");
