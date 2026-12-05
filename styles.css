@@ -526,3 +526,50 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .saved-library-actions button{padding:8px 10px;font-size:11px}
 .saved-library-panel>.status-text{min-height:18px;margin:12px 0 0}
 @media(max-width:480px){.saved-library-item{align-items:flex-start;flex-direction:column}.saved-library-actions{width:100%}.saved-library-actions button{flex:1}.library-save-button{max-width:100%}}
+
+/* Reliability and readability pass: keep every control usable at phone widths. */
+.speech-playback-note{flex:1 1 100%;min-width:0;color:#637b8d;font-size:11px;line-height:1.6}
+.practice-goal-panel{max-width:100%;margin:12px 0 16px;padding:14px 16px;border:1px solid #e0edf5;border-radius:14px;background:#fff}
+.practice-goal-panel .daily-goal-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.practice-goal-panel .daily-goal-header b{color:#315b76;font-size:12px;font-variant-numeric:tabular-nums}
+.practice-goal-panel .daily-goal-track{width:100%}
+.bottom-nav{min-height:64px}
+.bottom-nav-item{min-height:48px;touch-action:manipulation}
+.hindi-line,.story-hindi,.lesson-goal-hindi,.placement-hindi,.vocab-review-meaning,.vocab-row small,.mistake-entry .hindi-line{
+  font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif;
+  line-height:2.05;
+  padding-block:2px;
+  overflow:visible;
+  color:#365b55;
+}
+.story-hindi[hidden]{display:none!important}
+.lesson-contrast>b,.lesson-contrast>strong,.lesson-contrast>small{display:block;line-height:1.8;padding-block:3px;overflow-wrap:anywhere}
+.lesson-contrast>strong{color:#24577a}
+.lesson-contrast>small:last-child{color:#526b7e}
+.vocab-row,.saved-library-item,.mistake-entry,.lesson-audio-example{min-width:0;overflow:visible}
+.vocab-row small{display:block;white-space:normal;overflow-wrap:anywhere}
+.home-level-option{min-height:92px}
+.home-level-option small{line-height:1.55;min-height:1.55em}
+.topic-resource-grid a{min-height:132px;padding-bottom:18px}
+.topic-resource-grid a span{line-height:1.55;padding-bottom:2px}
+.lesson-speaking-prompt{padding-bottom:10px}
+.lesson-speaking-prompt button{min-height:46px;margin-bottom:4px}
+.privacy-note,.field-hint,.section-intro{line-height:1.7;overflow-wrap:anywhere}
+.story-library-count{margin:8px 0 12px;line-height:1.65}
+@media(max-width:600px){
+  .practice-goal-panel{padding:12px}
+  .bottom-nav{width:100%;left:0;right:0}
+  .bottom-nav-item{flex:1 1 25%;width:25%;max-width:25%;min-height:50px}
+  .input-with-action{width:100%;max-width:100%;min-width:0}
+  .input-with-action input{min-width:0;width:100%}
+  .speech-settings{width:100%;min-width:0}
+  .speech-playback-note{overflow-wrap:anywhere}
+  .story-line-content,.story-line-actions{min-width:0;max-width:100%}
+  .story-line-actions{flex-wrap:wrap}
+  .story-line-actions button{min-height:40px}
+  .home-level-option{min-height:76px}
+}
+
+#wordOfDayMeaning,.today-meaning,.message small{color:#365b55;line-height:2.05;padding-block:2px}
+#wordOfDayMeaning{overflow:visible;overflow-wrap:anywhere}
+.message small{display:block;font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif}

@@ -9,54 +9,59 @@ let activeOfflineAudio = null;
 function speak(text, statusTarget = speechStatus, rateOverride = null, skipOfflineAudio = false) {
   const status = statusTarget || speechStatus;
   const transcript = String(text || "").trim();
-  if (status) status.textContent = transcript ? "Preparing audio… English transcript: " + transcript : "No text to read.";
+  if (status) status.textContent = transcript ? "Loading audio… English transcript: " + transcript : "No text to read.";
   if (activeOfflineAudio) {
     activeOfflineAudio.pause();
     activeOfflineAudio = null;
   }
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  const speechApi = window.speechSynthesis;
+  if (typeof speechApi?.cancel === "function") speechApi.cancel();
 
   if (!skipOfflineAudio) {
     const offlineUrl = window.OfflineAudioLibrary?.find(transcript);
     if (offlineUrl && typeof Audio !== "undefined") {
-      const player = new Audio(offlineUrl);
+      const player = new Audio();
       player.preload = "auto";
+      player.src = new URL(offlineUrl, document.baseURI).href;
       activeOfflineAudio = player;
-      if (status) status.textContent = "Playing preloaded offline audio…";
       const fallbackToDeviceVoice = () => {
         if (activeOfflineAudio !== player) return;
         activeOfflineAudio = null;
+        player.pause();
         speak(text, status, rateOverride, true);
       };
+      player.addEventListener("playing", () => {
+        if (activeOfflineAudio === player && status) status.textContent = "Playing offline English audio…";
+      }, { once: true });
+      player.addEventListener("waiting", () => {
+        if (activeOfflineAudio === player && status) status.textContent = "Loading audio… English transcript: " + transcript;
+      });
       player.addEventListener("ended", () => {
         if (activeOfflineAudio === player) activeOfflineAudio = null;
         if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud.";
       }, { once: true });
       player.addEventListener("error", fallbackToDeviceVoice, { once: true });
-      const playback = player.play();
-      if (playback && typeof playback.catch === "function") playback.catch(fallbackToDeviceVoice);
+      try {
+        const playback = player.play();
+        if (playback && typeof playback.catch === "function") playback.catch(fallbackToDeviceVoice);
+      } catch {
+        fallbackToDeviceVoice();
+      }
       return;
     }
   }
-  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+  if (typeof speechApi?.speak !== "function" || typeof SpeechSynthesisUtterance === "undefined") {
     if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;
   }
-  window.speechSynthesis.cancel();
+  speechApi.cancel?.();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-US";
   // Prefer a natural English voice when the browser offers one. Voice names and
   // availability vary by device; the lower pitch gives the voice a fuller tone.
-  const voices = window.speechSynthesis.getVoices();
-  const voiceSelect = $("#speechVoice");
-  const selectedVoice = voiceSelect && voiceSelect.value
-    ? voices.find((voice) => voice.name === voiceSelect.value)
-    : null;
-  const englishVoices = voices.filter((voice) => /^en(-|_)/i.test(voice.lang));
-  const preferredVoice = selectedVoice
-    || englishVoices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
-    || englishVoices.find((voice) => /^en-US/i.test(voice.lang))
-    || englishVoices[0];
+  const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
+  const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
+  const preferredVoice = englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
   if (preferredVoice) utterance.voice = preferredVoice;
   utterance.pitch = 0.82;
   const rateControl = $("#speechRate");
@@ -64,51 +69,11 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
   utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
   utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
   utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
-  window.speechSynthesis.speak(utterance);
+  speechApi.speak(utterance);
 }
 
-const voiceSelect = $("#speechVoice");
-function populateSpeechVoices() {
-  if (!voiceSelect) return;
-  if (!("speechSynthesis" in window)) {
-    voiceSelect.innerHTML = "";
-    const option = document.createElement("option"); option.value = ""; option.textContent = "Transcript fallback"; voiceSelect.append(option);
-    return;
-  }
-  const voices = window.speechSynthesis.getVoices().filter((voice) => /^en(-|_)/i.test(voice.lang));
-  const previous = voiceSelect.value;
-  voiceSelect.innerHTML = "";
-  if (!voices.length) {
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = ("speechSynthesis" in window) ? "System default (device voice)" : "Audio unavailable — read transcript";
-    voiceSelect.append(option);
-    return;
-  }
-  voices.forEach((voice) => {
-    const option = document.createElement("option");
-    option.value = voice.name;
-    option.textContent = voice.name + " (" + voice.lang + ")";
-    voiceSelect.append(option);
-  });
-  const saved = localStorage.getItem("100ni-speech-voice");
-  const preferred = voices.find((voice) => voice.name === previous)
-    || voices.find((voice) => voice.name === saved)
-    || voices.find((voice) => /female|samantha|ava|jenny|aria|zira|google us english/i.test(voice.name))
-    || voices.find((voice) => /^en-US/i.test(voice.lang))
-    || voices[0];
-  if (preferred) voiceSelect.value = preferred.name;
-}
-populateSpeechVoices();
-if ("speechSynthesis" in window) {
-  window.speechSynthesis.addEventListener?.("voiceschanged", populateSpeechVoices);
-}
-if (voiceSelect) {
-  voiceSelect.addEventListener("change", () => {
-    localStorage.setItem("100ni-speech-voice", voiceSelect.value);
-    speechStatus.textContent = "Voice selected. Tap Listen to hear it.";
-  });
-}
+// Use the device's default English voice when available. The app does not
+// require a voice list: pre-recorded audio is preferred and transcripts remain visible.
 
 speakButton.addEventListener("click", () => {
   const text = practiceText.value.trim();
@@ -308,6 +273,8 @@ $("#tutorReset").addEventListener("click", () => {
 
 const tutorHistory = (()=>{try{const saved=JSON.parse(localStorage.getItem("100ni-tutor-history")||"[]");return Array.isArray(saved)?saved.slice(-12):[];}catch{return [];}})();
 let activeLessonContext = "";
+// Restore the saved conversation immediately instead of leaving the sample chat visible.
+renderScenario("work");
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
 async function callLearningAPI(action, input, extra = {}) {
@@ -379,8 +346,8 @@ $("#chatForm").addEventListener("submit", async (event) => {
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
     renderFollowupQuestions(result.followup, result.followupHindi || "");
     tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
-    try { localStorage.setItem("100ni-tutor-history", JSON.stringify(tutorHistory)); } catch {}
     if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
+    try { localStorage.setItem("100ni-tutor-history", JSON.stringify(tutorHistory)); } catch {}
     $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   } catch (error) { loading.querySelector("p").textContent = error.message; loading.classList.add("ai-error"); }
   finally { sendButton.disabled = false; input.disabled = false; input.focus(); }
@@ -554,9 +521,8 @@ document.addEventListener("click", (event) => {
 });
 
 const requestedTab = new URLSearchParams(window.location.search).get("tab");
-const lastTab = (() => { try { return localStorage.getItem("100ni-last-tab"); } catch { return null; } })();
+// A normal reload always starts at Home. A deliberate shared ?tab= link may open a section.
 if (requestedTab && appPages.some((page) => page.dataset.page === requestedTab)) openAppPage(requestedTab);
-else if (lastTab && appPages.some((page) => page.dataset.page === lastTab)) openAppPage(lastTab);
 else openAppPage("home");
 
 
@@ -1033,7 +999,7 @@ const dailyQuizQuestionBank = [
 const dailyQuizDayNumber = Math.floor(new Date(localDateKey() + "T12:00:00").getTime() / 86400000);
 const dailyQuizStartIndex = dailyQuizDayNumber % dailyQuizQuestionBank.length;
 const dailyQuizQuestions = Array.from({length:5}, (_,offset) => dailyQuizQuestionBank[(dailyQuizStartIndex + offset) % dailyQuizQuestionBank.length]);
-let dailyQuizIndex = 0, dailyQuizScore = 0;
+let dailyQuizIndex = 0, dailyQuizScore = 0, dailyQuizActivityRecorded = false;
 function renderDailyQuizQuestion() {
   const item=dailyQuizQuestions[dailyQuizIndex];
   $("#dailyQuizStep").textContent="Question "+(dailyQuizIndex+1)+" of "+dailyQuizQuestions.length+" · "+item.topic;
@@ -1048,6 +1014,17 @@ function renderDailyQuizQuestion() {
     button.addEventListener("click",()=>{
       const correct=index===item.answer;if(correct)dailyQuizScore++;
       $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
+      if (dailyQuizIndex === dailyQuizQuestions.length - 1) {
+        try {
+          localStorage.setItem("100ni-daily-quiz-last", JSON.stringify({
+            score: dailyQuizScore, total: dailyQuizQuestions.length, date: localDateKey()
+          }));
+        } catch {}
+        if (!dailyQuizActivityRecorded) {
+          recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
+          dailyQuizActivityRecorded = true;
+        }
+      }
       $("#dailyQuizFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.explanation;
       $("#dailyQuizFeedback").style.color=correct?"#18845e":"#a45b32";
       [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice,choiceIndex)=>{choice.disabled=true;if(choiceIndex===item.answer)choice.classList.add("answer-correct");else if(choiceIndex===index)choice.classList.add("answer-wrong");});
@@ -1062,7 +1039,6 @@ $("#dailyQuizNext").addEventListener("click",()=>{
   const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
   localStorage.setItem("100ni-daily-quiz-best",String(best));
   localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:localDateKey()}));
-  recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
   $("#dailyQuizProgress").style.width="100%";
   $("#dailyQuizQuestion").textContent="You completed today's challenge!";
   $("#dailyQuizOptions").innerHTML="";
@@ -1084,7 +1060,7 @@ $("#dailyQuizShare").addEventListener("click", async () => {
   }
 });
 $("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
+  dailyQuizIndex=0;dailyQuizScore=0;dailyQuizActivityRecorded=false;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
 });
 renderDailyQuizQuestion();
 try {
@@ -1400,7 +1376,7 @@ renderDashboardProgress();
 const progressStorageKeys = [
   "100ni-level", "100ni-placement-result", "100ni-completed-lessons",
   "100ni-activity-days", "100ni-activity", "100ni-daily-quiz-best",
-  "100ni-daily-quiz-last", "100ni-vocabulary", "100ni-mistakes"
+  "100ni-daily-quiz-last", "100ni-vocabulary", "100ni-mistakes", "100ni-bookmarks-v1"
 ];
 const backupStatus = $("#backupStatus");
 function setBackupStatus(message, isError = false) {
@@ -1421,7 +1397,7 @@ function validateProgressBackup(backup) {
     if (typeof raw !== "string") throw new Error("The backup contains invalid data.");
     let value;
     try { value = JSON.parse(raw); } catch { throw new Error("The backup contains damaged learning data."); }
-    if (["100ni-completed-lessons","100ni-activity-days","100ni-activity","100ni-vocabulary","100ni-mistakes"].includes(key) && !Array.isArray(value)) {
+    if (["100ni-completed-lessons","100ni-activity-days","100ni-activity","100ni-vocabulary","100ni-mistakes","100ni-bookmarks-v1"].includes(key) && !Array.isArray(value)) {
       throw new Error("A saved learning list in this backup is invalid.");
     }
     if (key === "100ni-level" && !["beginner","basic","intermediate","intermediatePlus"].includes(value)) throw new Error("The saved learning level is invalid.");
@@ -1431,7 +1407,8 @@ function validateProgressBackup(backup) {
     if (key === "100ni-activity" && !value.every(item => item && dateIsValid(item.date) && typeof item.type === "string" && typeof item.label === "string")) throw new Error("The activity history in this backup is invalid.");
     if (key === "100ni-vocabulary" && !value.every(item => item && typeof item.word === "string" && typeof item.meaning === "string")) throw new Error("The vocabulary list in this backup is invalid.");
     if (key === "100ni-mistakes" && !value.every(item => item && typeof item.original === "string" && typeof item.natural === "string")) throw new Error("The correction notebook in this backup is invalid.");
-    if (key === "100ni-completed-lessons" && !value.every(item => typeof item === "string" && /^(beginner|basic|intermediate)-\d+$/.test(item))) throw new Error("The completed lesson list in this backup is invalid.");
+    if (key === "100ni-completed-lessons" && !value.every(item => typeof item === "string" && /^(beginner|basic|intermediate|intermediatePlus)-\d+$/.test(item))) throw new Error("The completed lesson list in this backup is invalid.");
+    if (key === "100ni-bookmarks-v1" && !value.every(item => item && ["lesson","story"].includes(item.type) && typeof item.id === "string")) throw new Error("The saved library in this backup is invalid.");
     if (key === "100ni-placement-result" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("The placement result in this backup is invalid.");
   }
   return Object.fromEntries(entries);

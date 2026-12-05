@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eff8ff">
-  <meta name="description" content="Practice spoken English with Hindi support on 100NI.">
+  <meta name="description" content="Learn English in Hindi with free daily sentences, bilingual stories, practical lessons, listening and speaking practice. No sign-up required.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>100NI — Speak English with confidence</title>
@@ -165,6 +165,10 @@
     <div class="app-page" data-page="practice">
     <section class="section practice-hub">
       <div class="section-heading"><div><p class="eyebrow">PRACTISE YOUR SKILLS</p><h2>Choose what to practise</h2></div><p class="section-intro">Build confidence through speaking, listening and small daily challenges.</p></div>
+      <div class="panel practice-goal-panel" aria-label="Today's shared learning goal">
+        <div class="daily-goal-header"><small>TODAY'S GOAL</small><b data-legacy-ref="dailyGoalText">0/3 learning actions</b></div>
+        <div class="daily-goal-track"><span data-legacy-ref="dailyGoalFill"></span></div>
+      </div>
       <div class="practice-hub-grid">
         <button class="practice-hub-card" data-jump="pronunciation"><span>🗣️</span><b>Pronunciation</b><small>Listen, repeat and check the words</small></button>
         <button class="practice-hub-card" data-jump="tutor"><span>💬</span><b>Speaking</b><small>Practise real-life conversations</small></button>
@@ -208,10 +212,7 @@
               <option value="0.86" selected>Comfortable</option>
               <option value="1">Normal</option>
             </select>
-            <label for="speechVoice">English voice</label>
-            <select id="speechVoice" aria-label="Choose English voice">
-              <option value="">Loading voices…</option>
-            </select>
+            <span class="speech-playback-note">Pre-recorded English audio first · device voice fallback</span>
           </div>
           <button id="recordButton" class="button button-primary full-button" type="button">Start speaking practice</button>
           <p id="speechStatus" class="status-text" role="status">Tap “Listen” to hear the sentence, then try saying it yourself.</p>
@@ -284,7 +285,8 @@
     <section class="section stories-section" id="stories">
       <div class="section-heading"><div><p class="eyebrow">READ · LISTEN · UNDERSTAND</p><h2>Short English stories</h2></div><p class="section-intro">Enjoy a short story, reveal the Hindi meaning line by line, then check what you understood.</p></div>
       <div class="panel story-card">
-        <div class="story-toolbar"><label class="field-label" for="storyPicker">Choose a story</label><select id="storyPicker"><option value="firstDay">My First Day at Work</option><option value="helpfulNeighbour">A Helpful Neighbour</option><option value="busJourney">A Bus Journey</option><option value="groceryTrip">At the Grocery Store</option><option value="englishHabit">A Small Daily Habit</option><option value="helpfulCustomer">Helping a Customer</option><option value="newCity">Finding My Way in a New City</option><option value="clarifyInstructions">Asking for Clear Instructions</option><option value="teamMeeting">A Better Team Meeting</option><option value="lostWallet">The Wallet at the Bus Stop</option><option value="appointmentChange">Changing a Doctor's Appointment</option><option value="neighbourInvite">An Invitation from a Neighbour</option><option value="returnAtStore">Returning an Item to a Store</option><option value="weekendPlan">Making Weekend Plans</option><option value="feedbackLesson">Learning from Feedback</option><option value="communityProject">A Community Clean-Up</option></select></div>
+        <div class="story-toolbar"><label class="field-label" for="storyPicker">Choose from 16 stories</label><select id="storyPicker"><option value="firstDay">My First Day at Work</option><option value="helpfulNeighbour">A Helpful Neighbour</option><option value="busJourney">A Bus Journey</option><option value="groceryTrip">At the Grocery Store</option><option value="englishHabit">A Small Daily Habit</option><option value="helpfulCustomer">Helping a Customer</option><option value="newCity">Finding My Way in a New City</option><option value="clarifyInstructions">Asking for Clear Instructions</option><option value="teamMeeting">A Better Team Meeting</option><option value="lostWallet">The Wallet at the Bus Stop</option><option value="appointmentChange">Changing a Doctor's Appointment</option><option value="neighbourInvite">An Invitation from a Neighbour</option><option value="returnAtStore">Returning an Item to a Store</option><option value="weekendPlan">Making Weekend Plans</option><option value="feedbackLesson">Learning from Feedback</option><option value="communityProject">A Community Clean-Up</option></select></div>
+        <p class="field-hint story-library-count">16 bilingual stories are available. One story is shown at a time; use the picker or search to switch.</p>
         <div class="story-heading"><span class="level-pill" id="storyLevel">Beginner · Everyday life</span><h3 id="storyTitle">My First Day at Work</h3><p id="storyIntro">A simple story about starting a new job.</p></div>
         <p id="storyAudioStatus" class="status-text" role="status" aria-live="polite">Choose Listen to hear the story. The English text is always available below.</p>
         <div id="storyLines" class="story-lines"></div>
