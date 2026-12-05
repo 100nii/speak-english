@@ -40,7 +40,7 @@ assert(readme.includes("does not automatically switch to a paid plan"), "Zero-co
 assert(css.includes("@media(max-width:600px)"), "Mobile layout breakpoint must remain");
 assert(css.includes("@media(max-width:800px)"), "Tablet layout breakpoint must remain");
 assert(!html.includes('id="speechVoice"') && html.includes("speech-playback-note"), "An empty or unavailable voice list must not be shown to learners");
-assert(html.includes('id="speechRate"') && js.includes('window.speechSynthesis.getVoices()'), "Speaking speed and the default device voice fallback must remain available");
+assert(html.includes('id="speechRate"') && js.includes('typeof speechApi.getVoices === "function"'), "Speaking speed and the default device voice fallback must remain available");
 assert(js.includes("const cleanWords ="), "Speaking practice must compare recognised words with the target sentence");
 assert(js.includes("Words to practise again"), "Speaking feedback must identify words to practise again");
 assert(js.includes("not the exact quality of your pronunciation"), "Speaking feedback must not claim to grade pronunciation quality");
