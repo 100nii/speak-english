@@ -999,7 +999,7 @@ const dailyQuizQuestionBank = [
 const dailyQuizDayNumber = Math.floor(new Date(localDateKey() + "T12:00:00").getTime() / 86400000);
 const dailyQuizStartIndex = dailyQuizDayNumber % dailyQuizQuestionBank.length;
 const dailyQuizQuestions = Array.from({length:5}, (_,offset) => dailyQuizQuestionBank[(dailyQuizStartIndex + offset) % dailyQuizQuestionBank.length]);
-let dailyQuizIndex = 0, dailyQuizScore = 0;
+let dailyQuizIndex = 0, dailyQuizScore = 0, dailyQuizActivityRecorded = false;
 function renderDailyQuizQuestion() {
   const item=dailyQuizQuestions[dailyQuizIndex];
   $("#dailyQuizStep").textContent="Question "+(dailyQuizIndex+1)+" of "+dailyQuizQuestions.length+" · "+item.topic;
@@ -1020,6 +1020,10 @@ function renderDailyQuizQuestion() {
             score: dailyQuizScore, total: dailyQuizQuestions.length, date: localDateKey()
           }));
         } catch {}
+        if (!dailyQuizActivityRecorded) {
+          recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
+          dailyQuizActivityRecorded = true;
+        }
       }
       $("#dailyQuizFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.explanation;
       $("#dailyQuizFeedback").style.color=correct?"#18845e":"#a45b32";
@@ -1035,7 +1039,6 @@ $("#dailyQuizNext").addEventListener("click",()=>{
   const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
   localStorage.setItem("100ni-daily-quiz-best",String(best));
   localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:localDateKey()}));
-  recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
   $("#dailyQuizProgress").style.width="100%";
   $("#dailyQuizQuestion").textContent="You completed today's challenge!";
   $("#dailyQuizOptions").innerHTML="";
@@ -1057,7 +1060,7 @@ $("#dailyQuizShare").addEventListener("click", async () => {
   }
 });
 $("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
+  dailyQuizIndex=0;dailyQuizScore=0;dailyQuizActivityRecorded=false;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
 });
 renderDailyQuizQuestion();
 try {
