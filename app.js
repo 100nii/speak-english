@@ -1000,79 +1000,133 @@ const dailyQuizDayNumber = Math.floor(new Date(localDateKey() + "T12:00:00").get
 const dailyQuizStartIndex = dailyQuizDayNumber % dailyQuizQuestionBank.length;
 const dailyQuizQuestions = Array.from({length:5}, (_,offset) => dailyQuizQuestionBank[(dailyQuizStartIndex + offset) % dailyQuizQuestionBank.length]);
 let dailyQuizIndex = 0, dailyQuizScore = 0, dailyQuizActivityRecorded = false;
+const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress";
+const DAILY_QUIZ_LAST_KEY = "100ni-daily-quiz-last";
+let dailyQuizAnswers = Array(dailyQuizQuestions.length).fill(null);
+let dailyQuizCompleted = false;
+function saveDailyQuizProgress() {
+  try {
+    localStorage.setItem(DAILY_QUIZ_PROGRESS_KEY, JSON.stringify({
+      date: localDateKey(), index: dailyQuizIndex, answers: dailyQuizAnswers,
+      score: dailyQuizScore, completed: dailyQuizCompleted,
+      activityRecorded: dailyQuizActivityRecorded
+    }));
+  } catch {}
+}
+function finishDailyQuiz() {
+  dailyQuizCompleted = true;
+  const best = Math.max(Number(localStorage.getItem("100ni-daily-quiz-best") || 0), dailyQuizScore);
+  try {
+    localStorage.setItem("100ni-daily-quiz-best", String(best));
+    localStorage.setItem(DAILY_QUIZ_LAST_KEY, JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:localDateKey()}));
+  } catch {}
+  saveDailyQuizProgress();
+  $("#dailyQuizProgress").style.width = "100%";
+  $("#dailyQuizQuestion").textContent = "You completed today's challenge!";
+  $("#dailyQuizOptions").innerHTML = "";
+  $("#dailyQuizFeedback").textContent = "";
+  $("#dailyQuizNext").hidden = true;
+  $("#dailyQuizResult").hidden = false;
+  $("#dailyQuizResult").textContent = "You scored " + dailyQuizScore + " out of " + dailyQuizQuestions.length + ". " + (dailyQuizScore === 5 ? "Excellent work!" : dailyQuizScore >= 3 ? "Good effort — review the explanations and try again." : "Keep practising. Every attempt helps you improve.");
+  $("#dailyQuizRestart").hidden = false;
+  $("#dailyQuizShare").hidden = false;
+  renderDashboardProgress();
+}
 function renderDailyQuizQuestion() {
-  const item=dailyQuizQuestions[dailyQuizIndex];
-  $("#dailyQuizStep").textContent="Question "+(dailyQuizIndex+1)+" of "+dailyQuizQuestions.length+" · "+item.topic;
-  $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
-  $("#dailyQuizProgress").style.width=(dailyQuizIndex/dailyQuizQuestions.length*100)+"%";
-  $("#dailyQuizQuestion").textContent=item.question;
-  $("#dailyQuizFeedback").textContent="";
-  $("#dailyQuizNext").hidden=true;
-  $("#dailyQuizOptions").innerHTML="";
-  item.options.forEach((option,index)=>{
-    const button=document.createElement("button");button.type="button";button.textContent=option;
-    button.addEventListener("click",()=>{
-      const correct=index===item.answer;if(correct)dailyQuizScore++;
-      $("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
-      if (dailyQuizIndex === dailyQuizQuestions.length - 1) {
-        try {
-          localStorage.setItem("100ni-daily-quiz-last", JSON.stringify({
-            score: dailyQuizScore, total: dailyQuizQuestions.length, date: localDateKey()
-          }));
-        } catch {}
-        if (!dailyQuizActivityRecorded) {
-          recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
-          dailyQuizActivityRecorded = true;
-        }
+  if (dailyQuizCompleted) return;
+  const item = dailyQuizQuestions[dailyQuizIndex];
+  const selected = dailyQuizAnswers[dailyQuizIndex];
+  $("#dailyQuizStep").textContent = "Question " + (dailyQuizIndex + 1) + " of " + dailyQuizQuestions.length + " · " + item.topic;
+  $("#dailyQuizScore").textContent = "Score: " + dailyQuizScore;
+  $("#dailyQuizProgress").style.width = (dailyQuizIndex / dailyQuizQuestions.length * 100) + "%";
+  $("#dailyQuizQuestion").textContent = item.question;
+  $("#dailyQuizFeedback").textContent = "";
+  $("#dailyQuizNext").hidden = selected === null;
+  $("#dailyQuizNext").textContent = dailyQuizIndex === dailyQuizQuestions.length - 1 ? "See my result →" : "Next question →";
+  $("#dailyQuizOptions").innerHTML = "";
+  item.options.forEach((option, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = option;
+    if (selected !== null) {
+      button.disabled = true;
+      if (index === item.answer) button.classList.add("answer-correct");
+      else if (index === selected) button.classList.add("answer-wrong");
+    }
+    button.addEventListener("click", () => {
+      if (dailyQuizAnswers[dailyQuizIndex] !== null || dailyQuizCompleted) return;
+      dailyQuizAnswers[dailyQuizIndex] = index;
+      const correct = index === item.answer;
+      if (correct) dailyQuizScore++;
+      $("#dailyQuizScore").textContent = "Score: " + dailyQuizScore;
+      $("#dailyQuizFeedback").textContent = (correct ? "✓ Correct! " : "Not quite. ") + item.explanation;
+      $("#dailyQuizFeedback").style.color = correct ? "#18845e" : "#a45b32";
+      [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice, choiceIndex) => {
+        choice.disabled = true;
+        if (choiceIndex === item.answer) choice.classList.add("answer-correct");
+        else if (choiceIndex === index) choice.classList.add("answer-wrong");
+      });
+      $("#dailyQuizNext").hidden = false;
+      $("#dailyQuizNext").textContent = dailyQuizIndex === dailyQuizQuestions.length - 1 ? "See my result →" : "Next question →";
+      if (dailyQuizIndex === dailyQuizQuestions.length - 1 && !dailyQuizActivityRecorded) {
+        recordLearningActivity("quiz", "Daily quiz: " + dailyQuizScore + "/" + dailyQuizQuestions.length);
+        dailyQuizActivityRecorded = true;
       }
-      $("#dailyQuizFeedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+item.explanation;
-      $("#dailyQuizFeedback").style.color=correct?"#18845e":"#a45b32";
-      [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice,choiceIndex)=>{choice.disabled=true;if(choiceIndex===item.answer)choice.classList.add("answer-correct");else if(choiceIndex===index)choice.classList.add("answer-wrong");});
-      $("#dailyQuizNext").hidden=false;
-      $("#dailyQuizNext").textContent=dailyQuizIndex===dailyQuizQuestions.length-1?"See my result →":"Next question →";
+      saveDailyQuizProgress();
     });
     $("#dailyQuizOptions").append(button);
   });
+  if (selected !== null) {
+    const correct = selected === item.answer;
+    $("#dailyQuizFeedback").textContent = (correct ? "✓ Correct! " : "Not quite. ") + item.explanation;
+    $("#dailyQuizFeedback").style.color = correct ? "#18845e" : "#a45b32";
+  }
 }
-$("#dailyQuizNext").addEventListener("click",()=>{
-  if(dailyQuizIndex<dailyQuizQuestions.length-1){dailyQuizIndex++;renderDailyQuizQuestion();return;}
-  const best=Math.max(Number(localStorage.getItem("100ni-daily-quiz-best")||0),dailyQuizScore);
-  localStorage.setItem("100ni-daily-quiz-best",String(best));
-  localStorage.setItem("100ni-daily-quiz-last",JSON.stringify({score:dailyQuizScore,total:dailyQuizQuestions.length,date:localDateKey()}));
-  $("#dailyQuizProgress").style.width="100%";
-  $("#dailyQuizQuestion").textContent="You completed today's challenge!";
-  $("#dailyQuizOptions").innerHTML="";
-  $("#dailyQuizFeedback").textContent="";
-  $("#dailyQuizNext").hidden=true;
-  $("#dailyQuizResult").hidden=false;
-  $("#dailyQuizResult").textContent="You scored "+dailyQuizScore+" out of "+dailyQuizQuestions.length+". "+(dailyQuizScore===5?"Excellent work!":dailyQuizScore>=3?"Good effort — review the explanations and try again.":"Keep practising. Every attempt helps you improve.");
-  $("#dailyQuizShare").hidden=false;
-  $("#dailyQuizRestart").hidden=false;
+$("#dailyQuizNext").addEventListener("click", () => {
+  if (dailyQuizAnswers[dailyQuizIndex] === null || dailyQuizCompleted) return;
+  if (dailyQuizIndex < dailyQuizQuestions.length - 1) {
+    dailyQuizIndex++;
+    saveDailyQuizProgress();
+    renderDailyQuizQuestion();
+  } else finishDailyQuiz();
 });
 $("#dailyQuizShare").addEventListener("click", async () => {
   const text = "I scored " + dailyQuizScore + "/" + dailyQuizQuestions.length + " in the 100NI English challenge. Practise English with me: " + window.location.origin + window.location.pathname;
   try {
     if (navigator.share) { await navigator.share({title:"My 100NI English challenge score",text}); $("#dailyQuizShareStatus").textContent="Share sheet opened."; }
     else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); $("#dailyQuizShareStatus").textContent="Score copied. Share it on WhatsApp or Telegram."; }
-    else { $("#dailyQuizShareStatus").textContent=text; }
+    else $("#dailyQuizShareStatus").textContent=text;
   } catch (error) {
     if (error?.name !== "AbortError") $("#dailyQuizShareStatus").textContent="Sharing is not available here. Your score is " + dailyQuizScore + "/" + dailyQuizQuestions.length + ".";
   }
 });
-$("#dailyQuizRestart").addEventListener("click",()=>{
-  dailyQuizIndex=0;dailyQuizScore=0;dailyQuizActivityRecorded=false;localStorage.removeItem("100ni-daily-quiz-last");$("#dailyQuizResult").hidden=true;$("#dailyQuizRestart").hidden=true;$("#dailyQuizShare").hidden=true;$("#dailyQuizShareStatus").textContent="";renderDailyQuizQuestion();
+$("#dailyQuizRestart").addEventListener("click", () => {
+  dailyQuizIndex = 0; dailyQuizScore = 0; dailyQuizActivityRecorded = false;
+  dailyQuizAnswers = Array(dailyQuizQuestions.length).fill(null); dailyQuizCompleted = false;
+  try { localStorage.removeItem(DAILY_QUIZ_PROGRESS_KEY); localStorage.removeItem(DAILY_QUIZ_LAST_KEY); } catch {}
+  $("#dailyQuizResult").hidden = true; $("#dailyQuizRestart").hidden = true; $("#dailyQuizShare").hidden = true;
+  $("#dailyQuizShareStatus").textContent = ""; renderDailyQuizQuestion();
 });
-renderDailyQuizQuestion();
-try {
-  const savedDaily=JSON.parse(localStorage.getItem("100ni-daily-quiz-last")||"null");
-  if(savedDaily && savedDaily.date===localDateKey() && savedDaily.total===5){
-    dailyQuizScore=savedDaily.score;$("#dailyQuizScore").textContent="Score: "+dailyQuizScore;
-    $("#dailyQuizQuestion").textContent="You completed today’s challenge!";$("#dailyQuizOptions").innerHTML="";
-    $("#dailyQuizProgress").style.width="100%";$("#dailyQuizNext").hidden=true;$("#dailyQuizResult").hidden=false;
-    $("#dailyQuizResult").textContent="Your saved score today: "+dailyQuizScore+"/5. Come back tomorrow for a new challenge.";
-    $("#dailyQuizShare").hidden=false;$("#dailyQuizRestart").hidden=false;
+(function restoreDailyQuiz() {
+  let progress = null, last = null;
+  try {
+    progress = JSON.parse(localStorage.getItem(DAILY_QUIZ_PROGRESS_KEY) || "null");
+    last = JSON.parse(localStorage.getItem(DAILY_QUIZ_LAST_KEY) || "null");
+  } catch {}
+  if (progress && progress.date === localDateKey() && Array.isArray(progress.answers) && progress.answers.length === dailyQuizQuestions.length) {
+    dailyQuizAnswers = progress.answers.map((answer, index) => Number.isInteger(answer) && answer >= 0 && answer < dailyQuizQuestions[index].options.length ? answer : null);
+    dailyQuizIndex = Math.min(Math.max(0, Number(progress.index) || 0), dailyQuizQuestions.length - 1);
+    dailyQuizScore = dailyQuizAnswers.reduce((total, answer, index) => total + (answer === dailyQuizQuestions[index].answer ? 1 : 0), 0);
+    dailyQuizActivityRecorded = Boolean(progress.activityRecorded);
+    dailyQuizCompleted = Boolean(progress.completed);
+  } else if (last && last.date === localDateKey() && last.total === dailyQuizQuestions.length) {
+    dailyQuizScore = Math.max(0, Math.min(dailyQuizQuestions.length, Number(last.score) || 0));
+    dailyQuizCompleted = true;
+    dailyQuizActivityRecorded = true;
   }
-} catch {}
+  if (dailyQuizCompleted) finishDailyQuiz();
+  else { saveDailyQuizProgress(); renderDailyQuizQuestion(); }
+})();
 const grammarNotes = {
   present:["Simple present","Use it for routines and facts. With he, she or it, usually add -s or -es to the verb.","रोज़ होने वाले काम या सामान्य सच बताने के लिए।","I work every day. · She works every day."],
   presentContinuous:["Present continuous","Use am/is/are + verb-ing for an action happening now or around the present time.","अभी हो रहे काम के लिए am/is/are + verb-ing का प्रयोग करें।","I am learning English. · They are waiting outside."],
