@@ -4,11 +4,40 @@ const practiceText = $("#practiceText");
 const speechStatus = $("#speechStatus");
 const speakButton = $("#speakButton");
 const recordButton = $("#recordButton");
+let activeOfflineAudio = null;
 
-function speak(text, statusTarget = speechStatus, rateOverride = null) {
+function speak(text, statusTarget = speechStatus, rateOverride = null, skipOfflineAudio = false) {
   const status = statusTarget || speechStatus;
   const transcript = String(text || "").trim();
   if (status) status.textContent = transcript ? "Preparing audio… English transcript: " + transcript : "No text to read.";
+  if (activeOfflineAudio) {
+    activeOfflineAudio.pause();
+    activeOfflineAudio = null;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+  if (!skipOfflineAudio) {
+    const offlineUrl = window.OfflineAudioLibrary?.find(transcript);
+    if (offlineUrl && typeof Audio !== "undefined") {
+      const player = new Audio(offlineUrl);
+      player.preload = "auto";
+      activeOfflineAudio = player;
+      if (status) status.textContent = "Playing preloaded offline audio…";
+      const fallbackToDeviceVoice = () => {
+        if (activeOfflineAudio !== player) return;
+        activeOfflineAudio = null;
+        speak(text, status, rateOverride, true);
+      };
+      player.addEventListener("ended", () => {
+        if (activeOfflineAudio === player) activeOfflineAudio = null;
+        if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud.";
+      }, { once: true });
+      player.addEventListener("error", fallbackToDeviceVoice, { once: true });
+      const playback = player.play();
+      if (playback && typeof playback.catch === "function") playback.catch(fallbackToDeviceVoice);
+      return;
+    }
+  }
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;

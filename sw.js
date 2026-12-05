@@ -1,10 +1,24 @@
-const CACHE_NAME = "100ni-shell-v7";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./sitemap.xml", "./robots.txt"];
+const CACHE_NAME = "100ni-shell-v8";
+const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./audio-library.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./sitemap.xml", "./robots.txt"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
+      .then(async cache => {
+        await cache.addAll(APP_FILES);
+        // Audio is optional for installation, but is cached when the pack is available.
+        try {
+          const manifestResponse = await fetch("./audio/manifest.json", { cache: "no-cache" });
+          if (manifestResponse.ok) {
+            await cache.put("./audio/manifest.json", manifestResponse.clone());
+            const manifest = await manifestResponse.json();
+            const audioFiles = [...new Set(Object.values(manifest))];
+            if (audioFiles.length) await cache.addAll(audioFiles);
+          }
+        } catch (error) {
+          console.warn("Offline audio could not be fully preloaded.", error);
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });

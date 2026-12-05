@@ -1,0 +1,56 @@
+name: Build 100NI offline audio pack
+# Rebuild when the generator or workflow changes on the feature branch.
+
+on:
+  push:
+    branches:
+      - feat/100ni-offline-audio-main
+    paths:
+      - "scripts/generate-offline-audio.py"
+      - ".github/workflows/build-offline-audio.yml"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out audio branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          persist-credentials: true
+
+      - name: Install local speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak ffmpeg
+
+      - name: Generate offline MP3 files and lookup manifest
+        run: python3 scripts/generate-offline-audio.py
+
+      - name: Verify app and generated audio pack
+        run: |
+          node --check app.js
+          node --check audio-library.js
+          node scripts/check.js
+          python3 -m py_compile scripts/generate-offline-audio.py
+
+      - name: Commit generated audio assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio audio-library.js
+          if git diff --cached --quiet; then
+            echo "Audio assets are already up to date."
+          else
+            git commit -m "Generate 100NI offline English audio starter pack"
+            BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+            git push origin "HEAD:${BRANCH}"
+          fi

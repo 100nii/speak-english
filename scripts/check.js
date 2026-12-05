@@ -284,7 +284,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v7"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v8"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -301,7 +301,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v7"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v8"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -343,7 +343,7 @@ assert(html.includes('id="checkpointOptionsTwo"') && html.includes('id="checkpoi
 assert(html.includes('id="lessonSpeakingText"') && html.includes('id="startLessonSpeaking"'), "Every lesson must finish with an actionable speaking prompt");
 assert(html.includes('id="lessonComplete"') && html.includes('id="nextLessonButton"'), "Lesson completion must offer a clear next-lesson action");
 assert(js.includes('lessonQuizCorrect.every(Boolean)') && js.includes('function completeCurrentLesson'), "A lesson must only complete after both quick-check questions are answered correctly");
-assert(js.includes('speak(english, $("#lessonAudioStatus"), lessonSpeechRate)') && js.includes('function speak(text, statusTarget = speechStatus, rateOverride = null)'), "Lesson examples must use shared playback with a visible transcript fallback and selected speed");
+assert(js.includes('speak(english, $("#lessonAudioStatus"), lessonSpeechRate)') && js.includes('function speak(text, statusTarget = speechStatus, rateOverride = null, skipOfflineAudio = false)'), "Lesson examples must use shared playback with a visible transcript fallback and selected speed");
 assert(js.includes('document.body.classList.add("lesson-active")') && css.includes(".lesson-active .bottom-nav"), "Active lessons must hide unrelated navigation for distraction-free learning");
 assert(js.includes('$("#practiceText").value = phrase') && js.includes('navigateToTarget($("#pronunciation"))'), "Lesson speaking prompt must open the speaking practice with its sentence loaded");
 
@@ -375,3 +375,17 @@ assert(js.includes('$("#storyLines").querySelectorAll(".story-line-actions butto
 
 assert(js.includes('typeof SpeechSynthesisUtterance === "undefined"') && js.includes('Transcript fallback'), "Speech feature detection must safely fall back when browser speech APIs are incomplete");
 assert(js.includes('This can take up to 20 seconds.'), "Translator must show a clear waiting expectation");
+
+
+// Offline audio starter-pack regressions.
+assert(html.includes('src="audio-library.js"') && html.indexOf('src="audio-library.js"') < html.indexOf('src="app.js"'), "Offline audio lookup must load before the app speech handler");
+assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing preloaded offline audio…'), "Shared speech playback must prefer matching pre-recorded audio");
+assert(serviceWorker.includes('"./audio-library.js"') && serviceWorker.includes('audio/manifest.json') && serviceWorker.includes('cache.addAll(audioFiles)'), "Service worker must cache the audio lookup, manifest and MP3 files");
+assert(fs.readFileSync("scripts/generate-offline-audio.py", "utf8").includes('"espeak"') && fs.readFileSync("scripts/generate-offline-audio.py", "utf8").includes('"ffmpeg"'), "Audio pack must be reproducibly generated without a paid API");
+const offlineAudioManifest = JSON.parse(fs.readFileSync("audio/manifest.json", "utf8"));
+assert(Object.keys(offlineAudioManifest).length >= 70, "Offline audio manifest must include the complete first-wave phrase set");
+for (const audioPath of Object.values(offlineAudioManifest)) {
+  const localPath = audioPath.replace(/^\.\//, "");
+  assert(fs.existsSync(localPath) && fs.statSync(localPath).size > 1000, "Every audio manifest entry must point to a generated MP3");
+}
+assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary"), "Offline audio lookup must be available to the browser");
