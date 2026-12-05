@@ -418,5 +418,5 @@ assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') <
 assert(serviceWorker.includes('100ni-shell-v11') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
-assert(libraryTools.includes('id="savedLibrary"') && libraryTools.includes('function openSaved(item)'), "Learners must have a saved library with working open actions");
+assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)'), "Learners must have a saved library with working open actions");
 assert(libraryTools.includes('localStorage.setItem(STORAGE_KEY') && !libraryTools.includes('fetch('), "Bookmarks must remain local and must not call a remote service");
