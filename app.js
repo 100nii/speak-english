@@ -519,9 +519,8 @@ document.addEventListener("click", (event) => {
 });
 
 const requestedTab = new URLSearchParams(window.location.search).get("tab");
-const lastTab = (() => { try { return localStorage.getItem("100ni-last-tab"); } catch { return null; } })();
+// A normal reload always starts at Home. A deliberate shared ?tab= link may open a section.
 if (requestedTab && appPages.some((page) => page.dataset.page === requestedTab)) openAppPage(requestedTab);
-else if (lastTab && appPages.some((page) => page.dataset.page === lastTab)) openAppPage(lastTab);
 else openAppPage("home");
 
 
