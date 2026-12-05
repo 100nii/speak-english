@@ -1424,7 +1424,7 @@ function validateProgressBackup(backup) {
     if (["100ni-completed-lessons","100ni-activity-days","100ni-activity","100ni-vocabulary","100ni-mistakes"].includes(key) && !Array.isArray(value)) {
       throw new Error("A saved learning list in this backup is invalid.");
     }
-    if (key === "100ni-level" && !["beginner","basic","intermediate"].includes(value)) throw new Error("The saved learning level is invalid.");
+    if (key === "100ni-level" && !["beginner","basic","intermediate","intermediatePlus"].includes(value)) throw new Error("The saved learning level is invalid.");
     if (key === "100ni-daily-quiz-best" && (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 5)) throw new Error("The saved quiz score is invalid.");
     if (key === "100ni-daily-quiz-last" && (!value || !Number.isInteger(value.score) || value.score < 0 || value.score > 5 || value.total !== 5 || !dateIsValid(value.date))) throw new Error("The last quiz result is invalid.");
     if (key === "100ni-activity-days" && !value.every(dateIsValid)) throw new Error("The activity dates in this backup are invalid.");
