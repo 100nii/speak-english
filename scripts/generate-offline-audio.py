@@ -78,8 +78,8 @@ def extract_dynamic_clips(root):
     story_block = source[story_start:story_end]
     story_count = 0
     story_pattern = re.compile(
-        r'([A-Za-z0-9_]+):\s*\{\s*title\s*:\s*("(?:\\.|[^"\\])*").*?'
-        r'lines\s*:\s*\[(.*?)\]\s*,\s*question\s*:',
+        r'([A-Za-z0-9_]+):\s*\{\s*(?:"title"|title)\s*:\s*("(?:\\.|[^"\\])*").*?'
+        r'(?:"lines"|lines)\s*:\s*\[(.*?)\]\s*,\s*(?:"question"|question)\s*:',
         re.S,
     )
     for story in story_pattern.finditer(story_block):
@@ -103,7 +103,7 @@ def extract_dynamic_clips(root):
     if listening_start < 0 or listening_end < 0:
         raise SystemExit("Could not locate the listening library in app.js.")
     listening_block = source[listening_start:listening_end]
-    script_pattern = re.compile(r'script\s*:\s*("(?:\\.|[^"\\])*")')
+    script_pattern = re.compile(r'(?:"script"|script)\s*:\s*("(?:\\.|[^"\\])*")')
     for match in script_pattern.finditer(listening_block):
         try:
             add("listening", json.loads(match.group(1)))
