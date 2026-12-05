@@ -14,7 +14,8 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
     activeOfflineAudio.pause();
     activeOfflineAudio = null;
   }
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  const speechApi = window.speechSynthesis;
+  if (typeof speechApi?.cancel === "function") speechApi.cancel();
 
   if (!skipOfflineAudio) {
     const offlineUrl = window.OfflineAudioLibrary?.find(transcript);
@@ -49,16 +50,17 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
       return;
     }
   }
-  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+  if (typeof speechApi?.speak !== "function" || typeof SpeechSynthesisUtterance === "undefined") {
     if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
     return;
   }
-  window.speechSynthesis.cancel();
+  speechApi.cancel?.();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-US";
   // Prefer a natural English voice when the browser offers one. Voice names and
   // availability vary by device; the lower pitch gives the voice a fuller tone.
-  const englishVoices = window.speechSynthesis.getVoices().filter((voice) => /^en(-|_)/i.test(voice.lang));
+  const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
+  const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
   const preferredVoice = englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
   if (preferredVoice) utterance.voice = preferredVoice;
   utterance.pitch = 0.82;
@@ -67,7 +69,7 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
   utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
   utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
   utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
-  window.speechSynthesis.speak(utterance);
+  speechApi.speak(utterance);
 }
 
 // Use the device's default English voice when available. The app does not
