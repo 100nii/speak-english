@@ -5,7 +5,7 @@ const workplaceTrack = fs.readFileSync("topics/workplace-english-in-hindi.html",
 const phoneTrack = fs.readFileSync("topics/phone-customer-service-english.html", "utf8");
 const hinglishTrack = fs.readFileSync("topics/hinglish-to-natural-english.html", "utf8");
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
-const serviceWorker = fs.readFileSync("sw.js", "utf8");
+const phase2Worker = fs.readFileSync("sw.js", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const js = fs.readFileSync("app.js", "utf8");
 const readme = fs.readFileSync("README.md", "utf8");
@@ -54,7 +54,7 @@ assert(phoneTrack.includes("Phone & Customer Service English") && phoneTrack.inc
 assert(hinglishTrack.includes("15 useful corrections") && hinglishTrack.includes("I didn’t know."), "Hinglish track must teach natural sentence corrections");
 for (const page of ["workplace-english-in-hindi.html", "phone-customer-service-english.html", "hinglish-to-natural-english.html"]) {
   assert(sitemap.includes("/topics/" + page), page + " must be included in the sitemap");
-  assert(serviceWorker.includes("./topics/" + page), page + " must be included in the offline app shell");
+  assert(phase2Worker.includes("./topics/" + page), page + " must be included in the offline app shell");
 }
 console.log("100NI checks passed: open-ended AI tutor/translator, multi-provider fallback, secrets, zero-cost guardrails, responsive layout and India-focused tracks.");
 
