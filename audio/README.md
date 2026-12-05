@@ -1,3 +1,3 @@
 # 100NI offline audio starter pack
 
-This first-wave pack covers selected daily phrases, the six current short stories, eight listening exercises, the Word of the Day and examples from the first beginner lessons. The voice is computer-generated US English, not a human recording. Small mono MP3 files are precached after the app's first successful online load. Rebuild with Python 3, eSpeak and FFmpeg by running scripts/generate-offline-audio.py.
+The pack covers daily phrases, every current lesson example, every line and full version of all 16 stories, all eight listening exercises, and the Word of the Day. The voice is computer-generated US English, not a human recording. Small mono MP3 files are precached in batches by the service worker after the app's first successful online load. Rebuild with Python 3, eSpeak and FFmpeg by running scripts/generate-offline-audio.py.
