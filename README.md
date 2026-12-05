@@ -15,6 +15,8 @@ The course library includes ten bilingual lessons in each of three starting leve
 - **Progress backup:** Learners can download a versioned private JSON backup and restore it on another browser/device. Restore validates the file and asks before replacing local learning data. Completed lessons, quiz scores, activity, vocabulary, corrections and saved lesson/story bookmarks are included. Reset is explicit and device-local. AI chat history is not included.
 - **AI service status:** The tutor checks the public Worker status endpoint and explains whether a free-tier provider is configured. Provider quota and network availability can still vary.
 
+- **Offline audio:** The build script generates the current lesson, story and listening clips with eSpeak and FFmpeg; no paid TTS API is required. The current generated pack contains 364 synthetic US-English MP3 clips (about 7.95 MB).
+
 ## Zero-cost AI setup
 
 The backend supports free-tier providers and best-effort failover. It does not automatically switch to a paid plan.
