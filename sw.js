@@ -1,10 +1,32 @@
-const CACHE_NAME = "100ni-shell-v7";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./language-engine.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./sitemap.xml", "./robots.txt"];
+const CACHE_NAME = "100ni-shell-v13";
+const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./library-tools.js", "./config.js", "./language-engine.js", "./audio-library.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./topics/workplace-english-in-hindi.html", "./topics/phone-customer-service-english.html", "./topics/hinglish-to-natural-english.html", "./sitemap.xml", "./robots.txt"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
+      .then(async cache => {
+        await cache.addAll(APP_FILES);
+        // Audio is optional for installation, but is cached when the pack is available.
+        try {
+          const manifestResponse = await fetch("./audio/manifest.json", { cache: "no-cache" });
+          if (manifestResponse.ok) {
+            await cache.put("./audio/manifest.json", manifestResponse.clone());
+            const manifest = await manifestResponse.json();
+            const audioFiles = [...new Set(Object.values(manifest))];
+            // Download in small batches so a large first-wave audio library does not
+            // exceed a browser's request or cache limits during service-worker install.
+            for (let index = 0; index < audioFiles.length; index += 20) {
+              try {
+                await cache.addAll(audioFiles.slice(index, index + 20));
+              } catch (error) {
+                console.warn("Some offline audio clips could not be cached in this batch.", error);
+              }
+            }
+          }
+        } catch (error) {
+          console.warn("Offline audio could not be fully preloaded.", error);
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });

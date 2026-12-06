@@ -4,17 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eff8ff">
-  <meta name="description" content="Practice spoken English with Hindi support on 100NI.">
+  <meta name="description" content="Learn English in Hindi with free daily sentences, bilingual stories, practical lessons, listening and speaking practice. No sign-up required.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>100NI — Speak English with confidence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261204-2">
   <script src="language-engine.js" defer></script>
   <script src="config.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="audio-library.js?v=20261204-2" defer></script>
+  <script src="app.js?v=20261204-2" defer></script>
+  <script src="library-tools.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#home">Skip to main content</a>
@@ -22,7 +24,7 @@
     <a class="brand" href="#home" aria-label="100NI home"><span>100NI</span></a>
     <div class="header-welcome"><span class="status-dot"></span> Your free English learning space</div>
     <span id="networkStatus" class="network-status" role="status" aria-live="polite"></span>
-    <button class="profile-button" type="button" aria-label="Your learning profile" id="profileButton">🙂</button>
+    
   </header>
 
   <main id="home">
@@ -66,6 +68,15 @@
           <button type="button" data-level="intermediate" class="home-level-option"><span>🌳</span><b>Intermediate</b><small>Speak more naturally</small></button>
         </div>
       </section>
+      <section class="home-v2-card home-daily-links" aria-label="Daily practice shortcuts">
+        <p class="eyebrow">YOUR DAILY PRACTICE</p><h2>Quick links for today</h2>
+        <div class="home-daily-link-grid">
+          <button type="button" data-jump="wordOfDayCard">📖 Word of the Day</button>
+          <button type="button" data-jump="dailySentences">💬 Five daily sentences</button>
+          <button type="button" data-jump="dailyGrammarTip">✏️ Grammar Tip</button>
+          <button type="button" data-jump="progressOverview">🔥 Streak &amp; progress</button>
+        </div>
+      </section>
     </section>
     
     </div>
@@ -105,9 +116,12 @@
             <a href="./topics/daily-use-english-sentences-in-hindi.html"><b>Daily Use English Sentences</b><small>Everyday phrases with Hindi meanings</small><span>Read topic →</span></a>
             <a href="./topics/job-interview-english.html"><b>Job Interview English</b><small>Introduce yourself and answer confidently</small><span>Read topic →</span></a>
             <a href="./topics/common-grammar-mistakes.html"><b>Common Grammar Mistakes</b><small>Fix errors Hindi speakers often make</small><span>Read topic →</span></a>
+            <a href="./topics/workplace-english-in-hindi.html"><b>Workplace English</b><small>Ask for help, give updates and speak politely</small><span>Read topic →</span></a>
+            <a href="./topics/phone-customer-service-english.html"><b>Phone & Customer Service</b><small>Handle calls and customer questions clearly</small><span>Read topic →</span></a>
+            <a href="./topics/hinglish-to-natural-english.html"><b>Hinglish to Natural English</b><small>15 everyday sentence corrections</small><span>Read topic →</span></a>
           </div>
         </section>
-        <div class="course-heading"><div><p class="eyebrow">YOUR FIRST COURSE</p><h2 id="courseTitle">Everyday English Foundations</h2></div><div class="course-progress-summary"><span class="level-pill" id="courseProgress">0 of 10 lessons completed</span><div class="course-progress-track"><span id="courseProgressFill"></span></div></div></div>
+        <div class="course-heading"><div><p class="eyebrow">YOUR LEARNING COURSE</p><h2 id="courseTitle">Everyday English Foundations</h2><label class="course-switch-label" for="courseLevelSwitch">Switch course <select id="courseLevelSwitch" aria-label="Switch English course"><option value="beginner">Absolute Beginner</option><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="intermediatePlus">Intermediate · Course 2</option></select></label></div><div class="course-progress-summary"><span class="level-pill" id="courseProgress">0 of 10 lessons completed</span><div class="course-progress-track"><span id="courseProgressFill"></span></div></div></div>
         <div id="courseList" class="course-list">
           <button class="course-row" data-lesson="1"><span class="lesson-number">01</span><span><b>Making simple sentences</b><small>Learn the basic English sentence order</small></span><span class="lesson-time">6 min →</span></button>
           <button class="course-row" data-lesson="2"><span class="lesson-number">02</span><span><b>Using am, is and are</b><small>Talk about people and things</small></span><span class="lesson-time">7 min →</span></button>
@@ -151,6 +165,10 @@
     <div class="app-page" data-page="practice">
     <section class="section practice-hub">
       <div class="section-heading"><div><p class="eyebrow">PRACTISE YOUR SKILLS</p><h2>Choose what to practise</h2></div><p class="section-intro">Build confidence through speaking, listening and small daily challenges.</p></div>
+      <div class="panel practice-goal-panel" aria-label="Today's shared learning goal">
+        <div class="daily-goal-header"><small>TODAY'S GOAL</small><b data-legacy-ref="dailyGoalText">0/3 learning actions</b></div>
+        <div class="daily-goal-track"><span data-legacy-ref="dailyGoalFill"></span></div>
+      </div>
       <div class="practice-hub-grid">
         <button class="practice-hub-card" data-jump="pronunciation"><span>🗣️</span><b>Pronunciation</b><small>Listen, repeat and check the words</small></button>
         <button class="practice-hub-card" data-jump="tutor"><span>💬</span><b>Speaking</b><small>Practise real-life conversations</small></button>
@@ -158,13 +176,13 @@
         <button class="practice-hub-card" data-jump="dailyQuiz"><span>⚡</span><b>Quizzes & challenges</b><small>Check what you remember</small></button>
       </div>
     </section>
-    <section class="section practice-daily-bites" aria-labelledby="dailyBitesTitle">
+    <section class="section practice-daily-bites" id="dailyBites" aria-labelledby="dailyBitesTitle">
       <div class="section-heading"><div><p class="eyebrow">A SMALL DAILY WARM-UP</p><h2 id="dailyBitesTitle">Build your English habit</h2></div><p class="section-intro">One useful word, five everyday sentences and one quick grammar reminder.</p></div>
       <div class="dashboard-grid">
         
-        <article class="dashboard-card word-card"><small>WORD OF THE DAY</small><h3 id="wordOfDay">Confident</h3><p class="word-pronunciation" id="wordOfDayPronunciation">/ˈkɒn.fɪ.dənt/ · adjective</p><p id="wordOfDayMeaning">आत्मविश्वासी — feeling sure about yourself.</p><p class="word-example" id="wordOfDayExample">I feel confident when I practise.</p><div class="word-day-actions"><button class="text-action" type="button" id="wordOfDayListen">🔊 Listen</button><button class="text-action" type="button" id="saveWordOfDay">＋ Save word</button></div></article>
-        <article class="dashboard-card sentence-card"><small>5 DAILY USE SENTENCES</small><h3>Useful phrases for today</h3><ul><li>Could you help me, please?</li><li>I’ll get back to you.</li><li>Let me check.</li><li>I appreciate your help.</li><li>Could you explain that again?</li></ul><button class="text-action" data-go="practice">Practise speaking →</button></article>
-        <article class="dashboard-card grammar-card"><small>1-MINUTE GRAMMAR TIP</small><h3>“I agree” — not “I am agree”</h3><p>Agree is a verb, so we don’t add “am”.</p><p class="hindi-line">मैं सहमत हूँ।</p></article>
+        <article class="dashboard-card word-card" id="wordOfDayCard"><small>WORD OF THE DAY</small><h3 id="wordOfDay">Confident</h3><p class="word-pronunciation" id="wordOfDayPronunciation">/ˈkɒn.fɪ.dənt/ · adjective</p><p id="wordOfDayMeaning">आत्मविश्वासी — feeling sure about yourself.</p><p class="word-example" id="wordOfDayExample">I feel confident when I practise.</p><p id="wordOfDayStatus" class="status-text" role="status" aria-live="polite"></p><div class="word-day-actions"><button class="text-action" type="button" id="wordOfDayListen">🔊 Listen</button><button class="text-action" type="button" id="saveWordOfDay">＋ Save word</button></div></article>
+        <article class="dashboard-card sentence-card" id="dailySentences"><small>5 DAILY USE SENTENCES</small><h3>Useful phrases for today</h3><ul><li>Could you help me, please?</li><li>I’ll get back to you.</li><li>Let me check.</li><li>I appreciate your help.</li><li>Could you explain that again?</li></ul><button class="text-action" data-go="practice">Practise speaking →</button></article>
+        <article class="dashboard-card grammar-card" id="dailyGrammarTip"><small>1-MINUTE GRAMMAR TIP</small><h3>“I agree” — not “I am agree”</h3><p>Agree is a verb, so we don’t add “am”.</p><p class="hindi-line">मैं सहमत हूँ।</p></article>
       </div>
       
     </section>
@@ -194,10 +212,7 @@
               <option value="0.86" selected>Comfortable</option>
               <option value="1">Normal</option>
             </select>
-            <label for="speechVoice">English voice</label>
-            <select id="speechVoice" aria-label="Choose English voice">
-              <option value="">Loading voices…</option>
-            </select>
+            <span class="speech-playback-note">Pre-recorded English audio first · device voice fallback</span>
           </div>
           <button id="recordButton" class="button button-primary full-button" type="button">Start speaking practice</button>
           <p id="speechStatus" class="status-text" role="status">Tap “Listen” to hear the sentence, then try saying it yourself.</p>
@@ -250,7 +265,7 @@
     </section>
     <section class="section listening-section" id="listeningPractice">
       <div class="section-heading"><div><p class="eyebrow">LISTEN & UNDERSTAND</p><h2>Everyday listening</h2></div><p class="section-intro">Listen first. Then reveal the meaning and check what you understood.</p></div>
-      <div class="panel listening-card"><span class="level-pill">Beginner · Daily conversation</span><label class="field-label" for="listeningPicker">Choose a listening situation</label><select id="listeningPicker" class="listening-picker"><option value="work">At work</option><option value="store">At a store</option><option value="appointment">Making an appointment</option><option value="travel">Asking for directions</option><option value="phone">A phone call from work</option><option value="restaurant">Ordering at a café</option><option value="neighbour">Talking to a neighbour</option><option value="meeting">A short team meeting</option></select><h3 id="listeningTitle">A quick chat at work</h3><p class="listening-script" id="listeningScript" hidden>Good morning, Ravi. Are you free for a minute? I need your help with today's delivery schedule.</p><div class="listening-actions"><button class="button button-primary" id="listenStory" type="button">▶ Listen to conversation</button><button class="copy-button" id="revealListening" type="button" hidden>Show Hindi meaning</button></div><p id="listeningStatus" class="status-text" role="status">Listen to the conversation before answering.</p><p id="listeningMeaning" class="hindi-line" hidden>सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।</p><div class="listening-question" hidden><b id="listeningQuestion">What does the speaker need?</b><div class="checkpoint-options" id="listeningOptions"><button type="button" data-correct="false">A day off</button><button type="button" data-correct="true">Help with the schedule</button><button type="button" data-correct="false">A new phone</button></div><p id="listeningFeedback" role="status"></p></div></div>
+      <div class="panel listening-card"><span class="level-pill">Beginner · Daily conversation</span><label class="field-label" for="listeningPicker">Choose a listening situation</label><select id="listeningPicker" class="listening-picker"><option value="work">At work</option><option value="store">At a store</option><option value="appointment">Making an appointment</option><option value="travel">Asking for directions</option><option value="phone">A phone call from work</option><option value="restaurant">Ordering at a café</option><option value="neighbour">Talking to a neighbour</option><option value="meeting">A short team meeting</option></select><h3 id="listeningTitle">A quick chat at work</h3><p class="listening-script" id="listeningScript">Good morning, Ravi. Are you free for a minute? I need your help with today's delivery schedule.</p><div class="listening-actions"><button class="button button-primary" id="listenStory" type="button">▶ Listen to conversation</button><button class="copy-button" id="revealListening" type="button" hidden>Show Hindi meaning</button></div><p id="listeningStatus" class="status-text" role="status" aria-live="polite">Listen to the conversation before answering. The English transcript will appear here if audio is unavailable.</p><p id="listeningMeaning" class="hindi-line" hidden>सुप्रभात, रवि। क्या आपके पास एक मिनट है? मुझे आज के डिलीवरी शेड्यूल में आपकी मदद चाहिए।</p><div class="listening-question" hidden><b id="listeningQuestion">What does the speaker need?</b><div class="checkpoint-options" id="listeningOptions"><button type="button" data-correct="false">A day off</button><button type="button" data-correct="true">Help with the schedule</button><button type="button" data-correct="false">A new phone</button></div><p id="listeningFeedback" role="status"></p></div></div>
     </section>
     <section class="section quiz-section" id="dailyQuiz">
       <div class="section-heading"><div><p class="eyebrow">DAILY CHALLENGE</p><h2>5-question English check</h2></div><p class="section-intro">A quick mix of grammar, vocabulary and everyday English. Your score is saved on this device.</p></div>
@@ -270,8 +285,10 @@
     <section class="section stories-section" id="stories">
       <div class="section-heading"><div><p class="eyebrow">READ · LISTEN · UNDERSTAND</p><h2>Short English stories</h2></div><p class="section-intro">Enjoy a short story, reveal the Hindi meaning line by line, then check what you understood.</p></div>
       <div class="panel story-card">
-        <div class="story-toolbar"><label class="field-label" for="storyPicker">Choose a story</label><select id="storyPicker"><option value="firstDay">My First Day at Work</option><option value="helpfulNeighbour">A Helpful Neighbour</option><option value="busJourney">A Bus Journey</option><option value="groceryTrip">At the Grocery Store</option><option value="englishHabit">A Small Daily Habit</option><option value="helpfulCustomer">Helping a Customer</option></select></div>
+        <div class="story-toolbar"><label class="field-label" for="storyPicker">Choose from 16 stories</label><select id="storyPicker"><option value="firstDay">My First Day at Work</option><option value="helpfulNeighbour">A Helpful Neighbour</option><option value="busJourney">A Bus Journey</option><option value="groceryTrip">At the Grocery Store</option><option value="englishHabit">A Small Daily Habit</option><option value="helpfulCustomer">Helping a Customer</option><option value="newCity">Finding My Way in a New City</option><option value="clarifyInstructions">Asking for Clear Instructions</option><option value="teamMeeting">A Better Team Meeting</option><option value="lostWallet">The Wallet at the Bus Stop</option><option value="appointmentChange">Changing a Doctor's Appointment</option><option value="neighbourInvite">An Invitation from a Neighbour</option><option value="returnAtStore">Returning an Item to a Store</option><option value="weekendPlan">Making Weekend Plans</option><option value="feedbackLesson">Learning from Feedback</option><option value="communityProject">A Community Clean-Up</option></select></div>
+        <p class="field-hint story-library-count">16 bilingual stories are available. One story is shown at a time; use the picker or search to switch.</p>
         <div class="story-heading"><span class="level-pill" id="storyLevel">Beginner · Everyday life</span><h3 id="storyTitle">My First Day at Work</h3><p id="storyIntro">A simple story about starting a new job.</p></div>
+        <p id="storyAudioStatus" class="status-text" role="status" aria-live="polite">Choose Listen to hear the story. The English text is always available below.</p>
         <div id="storyLines" class="story-lines"></div>
         <div class="story-actions"><button class="button button-primary" id="playStory" type="button">▶ Listen to story</button><button class="copy-button" id="revealAllStory" type="button">Reveal all Hindi meanings</button></div>
         <div class="story-check"><b id="storyQuestion">Why was Ravi nervous?</b><div id="storyOptions" class="checkpoint-options"></div><p id="storyFeedback" role="status"></p></div>
@@ -291,7 +308,7 @@
         <button class="inner-section-card" type="button" data-jump="progressBackup"><span class="inner-card-icon">🛡️</span><span><b>Back up progress</b><small>Save or restore your learning data</small></span><i>→</i></button>
       </div>
     </section>
-    <section class="section tools-progress-section" aria-labelledby="toolsProgressTitle">
+    <section class="section tools-progress-section" id="progressOverview" aria-labelledby="toolsProgressTitle">
       <div class="section-heading"><div><p class="eyebrow">YOUR LEARNING DATA</p><h2 id="toolsProgressTitle">Progress & activity</h2></div><p class="section-intro">Your learning history stays on this device. You can back it up below.</p></div>
       <div class="progress-overview" aria-live="polite">
         <div><small>YOUR PROGRESS</small><h3>Every small step counts.</h3></div>
@@ -367,7 +384,7 @@
       <div class="panel progress-backup-card">
         <div class="backup-copy"><span class="backup-icon" aria-hidden="true">🛡️</span><div><b>Your learning belongs to you</b><p>Export a copy to your device, or restore a previous 100NI backup. Backup files are not uploaded anywhere.</p><small>Includes completed lessons, saved words, corrections, quiz scores and activity history. Does not include AI chat conversations.</small></div></div>
         <div class="backup-actions"><button class="button button-primary" id="exportProgress" type="button">↓ Download my backup</button><button class="copy-button" id="importProgressButton" type="button">↑ Restore a backup</button><button class="text-action danger-action" id="resetProgress" type="button">Reset learning progress</button></div>
-        <input id="importProgressFile" type="file" accept="application/json,.json" hidden>
+        <input id="importProgressFile" class="visually-hidden" type="file" accept="application/json,.json" tabindex="-1">
         <p id="backupStatus" class="backup-status" role="status" aria-live="polite">Your backup stays on your device until you choose to download or share it.</p>
       </div>
     </section>
@@ -387,7 +404,13 @@
       <div class="panel mistakes-card"><div id="mistakeList" class="mistake-list"><p class="empty-vocab">Corrections you save from your tutor will appear here.</p></div></div>
     </section>
     </div>
-    <footer class="site-footer"><p>Keep practising. Progress comes one conversation at a time.</p><a href="#home">Back to top ↑</a></footer>
+    <footer class="site-footer">
+      <p>Keep practising. Progress comes one conversation at a time.</p>
+      <div class="footer-links"><a href="#aboutInfo">About</a><a href="#contactInfo">Contact</a><a href="#privacyInfo">Privacy</a><a href="#home">Back to top ↑</a></div>
+      <details id="aboutInfo"><summary>About 100NI</summary><p>100NI is a free English-learning space for Hindi and Hinglish speakers. No account or sign-up is required.</p></details>
+      <details id="contactInfo"><summary>Contact</summary><p>For questions or to report a problem, use the <a href="https://github.com/100nii/speak-english/issues" target="_blank" rel="noopener">100NI project issue page</a>.</p></details>
+      <details id="privacyInfo"><summary>Privacy</summary><p>Your learning progress is stored on this device only. When you use the AI tutor or translator, the text you submit is sent to the configured AI provider to generate a reply. Do not send sensitive personal information. No account is required and progress is not synced to a cloud account.</p></details>
+    </footer>
   <nav class="bottom-nav" aria-label="Main navigation">
     <button class="bottom-nav-item active" data-tab="home" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><small>Home</small></button>
     <button class="bottom-nav-item" data-tab="learn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5Zm0 0V21.5M8 7h8M8 11h8"/></svg><small>Learn</small></button>
