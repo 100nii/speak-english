@@ -96,6 +96,7 @@ async function run() {
         "Hindi and English lesson examples must appear on separate lines at " + width + "px"
       );
 
+      await page.locator("#backToLessons").click();
       await page.locator('[data-tab="practice"]').click();
       await page.locator("#dailyQuizOptions button").first().click();
       const savedAttempt = await page.evaluate(() => {
