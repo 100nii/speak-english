@@ -128,6 +128,21 @@ async function run() {
       const reloadScroll = await page.evaluate(() => window.scrollY);
       assert.equal(reloadScroll, 0, "A normal reload must reopen at the top of Home");
 
+      // Saving one vocabulary word should update every copy of the shared daily goal,
+      // and the same count must survive a full browser reload.
+      await page.locator('[data-tab="tools"]').click();
+      await page.locator("#vocabWord").fill("qa-mobile-" + width);
+      await page.locator("#vocabMeaning").fill("परीक्षण शब्द");
+      await page.locator("#saveVocab").click();
+      const goalAfterSave = await page.locator('#dailyGoalText, [data-legacy-ref="dailyGoalText"]').allTextContents();
+      assert.equal(goalAfterSave.length, 3, "Home, Practice and Tools must each show the shared daily goal");
+      assert.ok(goalAfterSave.every((value) => value.includes("1/3")), "All daily-goal copies must update after a saved word");
+      assert.equal(await page.locator("#progressWords").textContent(), "1", "The saved word must appear in progress totals");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const goalAfterReload = await page.locator('#dailyGoalText, [data-legacy-ref="dailyGoalText"]').allTextContents();
+      assert.ok(goalAfterReload.every((value) => value.includes("1/3")), "The daily goal must remain consistent after refresh");
+      assert.equal(await page.locator("#progressWords").textContent(), "1", "The vocabulary total must persist after refresh");
+
       const audio = await page.evaluate(async () => {
         const manifestResponse = await fetch("./audio/manifest.json");
         const manifest = await manifestResponse.json();
