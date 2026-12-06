@@ -132,16 +132,26 @@ async function run() {
         const manifestResponse = await fetch("./audio/manifest.json");
         const manifest = await manifestResponse.json();
         const samplePath = Object.values(manifest)[0];
-        const sampleResponse = await fetch(samplePath, { method: "HEAD" });
+        const sampleResponse = await fetch(samplePath);
+        const sampleBuffer = await sampleResponse.arrayBuffer();
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const audioContext = new AudioContextClass();
+        const decoded = await audioContext.decodeAudioData(sampleBuffer.slice(0));
+        const opportunityClip = window.OfflineAudioLibrary?.find("Opportunity");
+        await audioContext.close();
         return {
           clipCount: Object.keys(manifest).length,
           sampleStatus: sampleResponse.status,
-          sampleType: sampleResponse.headers.get("content-type")
+          sampleType: sampleResponse.headers.get("content-type"),
+          decodedDuration: decoded.duration,
+          wordOfDayLookup: opportunityClip
         };
       });
       assert.ok(audio.clipCount >= 200, "The offline audio manifest must contain at least 200 clips");
       assert.equal(audio.sampleStatus, 200, "A bundled offline audio clip must be reachable");
       assert.ok(audio.sampleType?.startsWith("audio/"), "Bundled audio must be served with an audio content type");
+      assert.ok(audio.decodedDuration > 0, "A bundled MP3 must decode as playable audio");
+      assert.ok(audio.wordOfDayLookup, "The Word of the Day must resolve to an offline audio clip");
 
       results.push({ width, horizontalOverflow: "pass", navigation: "pass", bilingualLayout: "pass", quizPersistenceAndContrast: "pass", reloadPosition: "pass", offlineAudioAsset: "pass", audioClips: audio.clipCount });
       await context.close();
