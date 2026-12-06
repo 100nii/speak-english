@@ -1,0 +1,38 @@
+name: Publish current 100NI build to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: publish-100ni-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish the main tree to the Pages release branch
+        run: |
+          git fetch origin build/100ni-first-version
+          git switch --create pages-release FETCH_HEAD
+          git rm -r --force .
+          git checkout "$GITHUB_SHA" -- .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The Pages release branch already matches main."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish main to GitHub Pages release branch"
+          git push origin HEAD:build/100ni-first-version
