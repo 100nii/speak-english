@@ -22,3 +22,9 @@ jobs:
         run: node scripts/check.js
       - name: Test Worker request handling
         run: node scripts/worker-check.cjs
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run mobile browser regression checks
+        run: node scripts/browser-check.cjs
