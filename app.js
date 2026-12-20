@@ -1019,10 +1019,10 @@ function saveDailyQuizProgress() {
 }
 function applyDailyQuizAnswerStyle(button, correct) {
   button.classList.add(correct ? "answer-correct" : "answer-wrong");
-  button.style.backgroundColor = correct ? "#e9f8ef" : "#fff2f0";
-  button.style.borderColor = correct ? "#79c49f" : "#e6b4ae";
-  button.style.color = correct ? "#145b3d" : "#85453e";
-  button.style.opacity = "1";
+  button.style.setProperty("background-color", correct ? "#e9f8ef" : "#fff2f0", "important");
+  button.style.setProperty("border-color", correct ? "#79c49f" : "#e6b4ae", "important");
+  button.style.setProperty("color", correct ? "#145b3d" : "#85453e", "important");
+  button.style.setProperty("opacity", "1", "important");
 }
 function finishDailyQuiz() {
   dailyQuizCompleted = true;
