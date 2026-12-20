@@ -385,27 +385,24 @@ function addTutorDetail(parent, labelText, value, className = "") {
   parent.append(label, text);
 }
 
-function renderFollowupQuestions(text, hindiText = "") {
+// One question -> ONE structured reply card (Yogesh 2026-12-20: the
+// structured method was good, just fewer blocks). The follow-up question
+// lives inside that same card — no extra stacked reply blocks.
+function appendFollowupQuestion(card, text) {
   if (!text) return;
-  const raw = String(text).trim();
-  const questions = raw.split(/\r?\n+/).map(item => item.replace(/^\s*(?:[-•]|\d+[.)])\s*/, "").trim()).filter(Boolean);
-  const follow = addChatMessage("KEEP THE CONVERSATION GOING", "", "guided-followup");
-  const prompt = follow.querySelector("p"); if (prompt) prompt.textContent = "Choose a question to continue:";
-  if (hindiText) { const hindi = document.createElement("small"); hindi.textContent = hindiText; follow.append(hindi); }
-  const actions = document.createElement("div"); actions.className = "followup-question-list";
-  questions.forEach((question) => {
-    const ask = document.createElement("button");
-    ask.type = "button";
-    ask.className = "followup-question-button";
-    ask.textContent = question;
-    ask.addEventListener("click", () => {
-      const input = $("#chatInput");
-      input.value = question;
-      $("#chatForm").requestSubmit();
-    });
-    actions.append(ask);
+  const question = String(text).split(/\r?\n+/).map(item => item.replace(/^\s*(?:[-•]|\d+[.)])\s*/, "").trim()).filter(Boolean)[0];
+  if (!question) return;
+  const label = document.createElement("small"); label.textContent = "KEEP THE CONVERSATION GOING";
+  const ask = document.createElement("button");
+  ask.type = "button";
+  ask.className = "followup-question-button";
+  ask.textContent = question;
+  ask.addEventListener("click", () => {
+    const input = $("#chatInput");
+    input.value = question;
+    $("#chatForm").requestSubmit();
   });
-  follow.append(actions);
+  card.append(label, ask);
 }
 
 $("#chatForm").addEventListener("submit", async (event) => {
@@ -415,7 +412,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
   const sendButton = $("#chatForm button[type=submit]");
   const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
   sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
-  const loading = addChatMessage("TUTOR", "Tutor soch raha hai… usually 8–20 seconds. Agar AI busy hua, offline help milegi.", "ai-loading");
+  const loading = addChatMessage("TUTOR", "Your tutor is thinking… usually 8–20 seconds. Offline help is ready if the AI is busy.", "ai-loading");
   let result, usedOfflineHelp = false;
   try {
     result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
@@ -425,28 +422,72 @@ $("#chatForm").addEventListener("submit", async (event) => {
     usedOfflineHelp = true;
     result = { natural: offline.natural, hindi: offline.hindi, explanation: offline.explanation, alternative: offline.alternative,
       reply: offline.source === "unknown" ? "The AI tutor is busy right now — try a shorter sentence and I will help offline." : "This is offline help while the AI tutor is busy. Please try again in a little while.",
-      replyHindi: "AI व्यस्त है, इसलिए ऑफ़लाइन मदद दी गई है।", followup: "" };
+      replyHindi: "", followup: "" };
   }
   try {
     loading.remove();
     const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
     const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
     addTutorDetail(card, "A NATURAL WAY TO SAY IT", result.natural, "natural-sentence");
-    addTutorDetail(card, "HINDI MEANING", result.hindi || "");
-    addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
-    addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
-    if (usedOfflineHelp) addTutorDetail(card, "NOTE", "Offline help — AI tutor se phir try kar sakte ho.");
-    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
+    addTutorDetail(card, "HINDI MEANING", result.hindi || "", "hindi-meaning-line");
+    addTutorDetail(card, "WHAT TO IMPROVE", window.NI_ENGLISH_EXPLANATION ? window.NI_ENGLISH_EXPLANATION(result.explanation || "") : (result.explanation || ""));
+    if (usedOfflineHelp) addTutorDetail(card, "NOTE", "Offline help — please try the AI tutor again in a little while.");
+    const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
+    appendFollowupQuestion(card, result.followup);
     $("#chatMessages").append(card);
-    if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
-    renderFollowupQuestions(result.followup, result.followupHindi || "");
     tutorHistory.push({ role: "user", content: value }, { role: "assistant", content: [result.natural, result.reply, result.followup].filter(Boolean).join(" ") });
     if (tutorHistory.length > 12) tutorHistory.splice(0, tutorHistory.length - 12);
     try { localStorage.setItem("100ni-tutor-history", JSON.stringify(tutorHistory)); } catch {}
     $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
   } catch (error) { loading.querySelector("p").textContent = error.message; loading.classList.add("ai-error"); }
-  finally { sendButton.disabled = false; input.disabled = false; input.focus(); }
+  finally { sendButton.disabled = false; input.disabled = false; input.focus({ preventScroll: true }); }
 });
+
+/* Full-screen English practice chat (Yogesh 2026-12-20: "badi screen pe
+   chahiye, bada tab iska"). The same chat panel moves to <body> as a
+   full-screen view; closing puts it back in its exact place and restores
+   scroll, so the learner returns to where they were. */
+const chatPanel = document.querySelector(".chat-panel");
+const chatPanelHome = document.createElement("span");
+chatPanelHome.id = "chatPanelHome"; chatPanelHome.hidden = true;
+if (chatPanel) chatPanel.before(chatPanelHome);
+let chatSavedScrollY = 0;
+function openChatFullscreen() {
+  if (!chatPanel || chatPanel.classList.contains("chat-fullscreen")) return;
+  chatSavedScrollY = window.scrollY;
+  document.body.append(chatPanel);
+  chatPanel.classList.add("chat-fullscreen");
+  document.body.classList.add("chat-open");
+  try { history.pushState({ niChat: 1 }, ""); } catch {}
+  const messages = $("#chatMessages");
+  if (messages) messages.scrollTop = messages.scrollHeight;
+  setTimeout(() => $("#chatInput")?.focus({ preventScroll: true }), 60);
+}
+function closeChatFullscreen() {
+  if (!chatPanel || !chatPanel.classList.contains("chat-fullscreen")) return;
+  chatPanel.classList.remove("chat-fullscreen");
+  document.body.classList.remove("chat-open");
+  chatPanelHome.after(chatPanel);
+  window.scrollTo({ top: chatSavedScrollY, behavior: "auto" });
+}
+window.NI_OPEN_CHAT = openChatFullscreen;
+window.NI_CLOSE_CHAT = closeChatFullscreen;
+$("#chatClose")?.addEventListener("click", () => {
+  if (history.state && history.state.niChat) history.back();
+  else closeChatFullscreen();
+});
+window.addEventListener("popstate", () => closeChatFullscreen());
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && chatPanel?.classList.contains("chat-fullscreen")) {
+    if (history.state && history.state.niChat) history.back();
+    else closeChatFullscreen();
+  }
+});
+document.querySelector(".chat-header")?.addEventListener("click", (event) => {
+  if (event.target.closest("#tutorReset, #chatClose")) return;
+  openChatFullscreen();
+});
+$("#chatInput")?.addEventListener("focus", () => openChatFullscreen());
 
 const TutorSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let tutorRecognition = null;
@@ -606,6 +647,7 @@ document.querySelectorAll("[data-home-scroll]").forEach((button) => button.addEv
   navigateToTarget(target);
 }));
 document.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => {
+  if (button.dataset.jump === "tutor" && typeof window.NI_OPEN_CHAT === "function") { window.NI_OPEN_CHAT(); return; }
   navigateToTarget(document.getElementById(button.dataset.jump));
 }));
 
@@ -1467,9 +1509,8 @@ function openLessonTutor(question = "") {
   const title=$("#lessonTitle").textContent || "this lesson";
   const lesson = lessonSets[selectedLevel].lessons.find(item => item.title === title);
   activeLessonContext = lesson ? JSON.stringify({title:lesson.title,introduction:lesson.intro,examples:lesson.examples,checkpoint:lesson.question}) : "";
-  openAppPage("practice");
-  $("#chatInput").value=question ? "About my lesson, " + title + ": " + question : "I am learning about " + title + ". Can you explain it in simple Hindi with examples?";
-  setTimeout(() => $("#tutor").scrollIntoView({behavior:"smooth",block:"start"}), 80);
+  $("#chatInput").value=question ? "About my lesson, " + title + ": " + question : "I am learning about " + title + ". Can you explain it in simple English with examples?";
+  if (typeof window.NI_OPEN_CHAT === "function") window.NI_OPEN_CHAT();
 }
 $("#askTutorFromLesson").addEventListener("click", () => openLessonTutor());
 $("#askTutorFromLearn")?.addEventListener("click", () => openLessonTutor());
@@ -1725,7 +1766,7 @@ async function checkAIServiceStatus() {
     if (!response.ok) throw new Error("status unavailable");
     const data = await response.json();
     if (Array.isArray(data.configuredProviders) && data.configuredProviders.length) {
-      status.textContent = "AI tutor ready hai · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
+      status.textContent = "AI tutor ready · replies usually take 8–20 seconds · offline help if the AI is busy.";
       status.classList.remove("is-error");
     } else {
       status.textContent = "Try the AI tutor · replies usually take 8–20 seconds · offline help is available if the AI is busy.";

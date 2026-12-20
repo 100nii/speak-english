@@ -60,7 +60,7 @@ assert(html.includes('id="stories"'), "Bilingual short stories must be available
 assert(html.includes('id="mistakeNotebook"'), "Mistake notebook must be available");
 assert(js.includes("storyLibrary"), "Story library must provide selectable bilingual stories");
 assert(js.includes("100ni-mistakes"), "Mistake notebook must persist locally");
-assert(js.includes("Save correction to Mistake Notebook"), "Tutor corrections must be saveable");
+assert(js.includes("＋ Save correction") && js.includes("Saved to Mistake Notebook"), "Tutor corrections must be saveable");
 
 assert(html.includes('id="dailyQuizNext"'), "Daily quiz must support multiple questions");
 assert(js.includes("dailyQuizQuestions") && js.includes("dailyQuizQuestions.length"), "Daily quiz must progress through a question bank");
@@ -188,7 +188,7 @@ assert(css.includes(".daily-goal-track"), "Daily goal progress must be styled");
 assert(js.includes('travel: {') && js.includes('phone: {') && js.includes('restaurant: {') && js.includes('neighbour: {') && js.includes('meeting: {'), "Listening library must include travel, phone, café, neighbour and meeting exercises");
 assert(html.includes('<option value="restaurant">Ordering at a café</option>'), "Listening exercises must be selectable in the interface");
 
-assert(html.includes("Avoid sharing passwords, financial details or other private information"), "AI tutor must disclose provider processing and warn against sharing sensitive information");
+assert(html.includes("AI replies use an online provider. Do not share passwords or private details."), "AI tutor must disclose provider processing and warn against sharing sensitive information");
 assert(html.includes("AI translation sends your text to the configured provider"), "Translator must disclose external AI processing");
 assert(worker.includes("rawBody.length > 8000") && worker.includes("This request is too large") && worker.includes("}, 413, allowedOrigin)"), "Worker must cap oversized request bodies before JSON parsing");
 
@@ -262,7 +262,7 @@ assert(html.includes('class="home-v2"') && html.includes('today-practice-card') 
 assert(html.includes('id="learn"') && html.includes('id="grammarLab"') && html.includes('id="vocabularyBook"') && html.includes('id="mistakeNotebook"'), "Section shortcuts must point to real destinations");
 assert(html.includes('id="askTutorFromLearn"'), "Learn hub must provide a tutor shortcut");
 assert(js.includes('document.querySelectorAll("[data-home-tab]")') && js.includes('document.querySelectorAll("[data-home-scroll]")'), "Illustrated dashboard cards must be interactive");
-assert(js.includes("function renderFollowupQuestions") && js.includes('questions.forEach((question)') && js.includes('ask.addEventListener("click"'), "Every AI follow-up question must get its own click handler");
+assert(js.includes("function appendFollowupQuestion") && js.includes('ask.addEventListener("click"'), "The follow-up question inside the reply card must be tappable");
 assert(js.includes('$("#chatForm").requestSubmit()'), "A follow-up question must submit through the normal tutor conversation flow");
 assert(css.includes(".main-section-card") && css.includes(".inner-section-card") && css.includes(".followup-question-button"), "Illustrated cards, inner section cards and follow-up actions must be styled");
 
@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v26"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v27"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v26"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v27"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -400,7 +400,7 @@ assert(js.includes('This can take up to 20 seconds.'), "Translator must show a c
 
 
 // Offline audio starter-pack regressions.
-assert(html.includes('src="audio-library.js?v=20261220-1"') && html.indexOf('src="audio-library.js?v=20261220-1"') < html.indexOf('src="app.js?v=20261220-4"'), "Offline audio lookup must load before the cache-busted app speech handler");
+assert(html.includes('src="audio-library.js?v=20261220-1"') && html.indexOf('src="audio-library.js?v=20261220-1"') < html.indexOf('src="app.js?v=20261220-5"'), "Offline audio lookup must load before the cache-busted app speech handler");
 assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing offline English audio…') && js.includes('new URL(offlineUrl, document.baseURI)'), "Shared speech playback must keep the offline clip as a fallback with a visible status");
 assert(serviceWorker.includes('"./audio-library.js"') && serviceWorker.includes('audio/manifest.json') && serviceWorker.includes('cache.addAll(audioFiles.slice(index, index + 20))'), "Service worker must cache the audio lookup, manifest and MP3 files in safe batches");
 const audioGenerator = fs.readFileSync("scripts/generate-offline-audio.py", "utf8");
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v26') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v27') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -432,8 +432,8 @@ assert(libraryTools.includes('[data-tab="practice"]'), "Opening a saved story mu
 assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"') && js.includes("dailyQuizAnswers[dailyQuizIndex] = index") && js.includes("saveDailyQuizProgress();"), "Daily Challenge answers must persist immediately after each selection");
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
-assert(html.includes('src="app.js?v=20261220-4"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v26'), "The offline shell cache must be refreshed for the reliability release");
+assert(html.includes('src="app.js?v=20261220-5"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
+assert(phase2Worker.includes('100ni-shell-v27'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
@@ -462,7 +462,7 @@ assert(workerSource.includes("application/json") && workerSource.includes("415")
 assert(workerSource.includes("caches.default") && workerSource.includes("translateCacheKey"), "Identical translations must be cacheable without spending provider quota");
 assert(js.includes("aiAnswerCache") && js.includes("aiInFlight") && js.includes("AI_SEND_COOLDOWN_MS"), "Frontend must cache identical answers, dedupe double-taps and cool down rapid AI sends");
 assert(upgrade3Js.includes("sendButton.disabled = true"), "Floating chat must disable Send while waiting");
-assert(html.includes('src="upgrade-3.js?v=20261220-3"'), "Hardened floating chat must use a fresh asset URL");
+assert(html.includes('src="upgrade-3.js?v=20261220-4"'), "Hardened floating chat must use a fresh asset URL");
 console.log("100NI hardening checks passed: rate limit, token caps, caches, send cooldown.");
 
 // Upgrade-4: advanced lessons data module, options, app-ready PWA shell.
@@ -588,3 +588,67 @@ assert(!html.includes("आज का वाक्य") && html.includes("Today's
 console.log("100NI upgrade-5 checks passed: spacing preserved, natural voice first, stage + sequential lesson unlock, English-first UI.");
 assert(upgrade3Js.includes("/^[A-Za-z][a-z'-]+$/.test(part)"),
   "Hard-word wrapping must match single words only, never a multi-word prefix (the original spacing bug)");
+
+// Tutor chat fixes (Yogesh screenshot 2026-12-20): save-word bug,
+// English-first replies, mobile chat header.
+assert(html.includes('href="upgrade-5.css?v=20261220-2"'), "Tutor header CSS must use a fresh asset URL");
+const extractorSrc = upgrade3Js.slice(upgrade3Js.indexOf("const MEANING_STOPWORDS"), upgrade3Js.indexOf("window.NI_ASKED_MEANING_WORD"));
+const askedMeaningWord = new Function(extractorSrc + "; return askedMeaningWord;")();
+assert.equal(askedMeaningWord("how can I purchase a laptop"), null,
+  "Normal sentence must never offer save-this-word (the screenshot bug)");
+assert.equal(askedMeaningWord("I am agree with you"), null, "Correction request is not a word-meaning ask");
+assert.equal(askedMeaningWord("meaning"), null, "The word meaning itself is never offered");
+assert.equal(askedMeaningWord("what is the meaning"), null, "Meaning ask without a word offers nothing");
+assert.equal(askedMeaningWord("meaning of confident"), "confident");
+assert.equal(askedMeaningWord("What does confident mean?"), "confident");
+assert.equal(askedMeaningWord("confident ka matlab"), "confident");
+assert.equal(askedMeaningWord("confident matlab kya hai"), "confident");
+assert.equal(askedMeaningWord("confident का मतलब बताओ"), "confident");
+assert.equal(askedMeaningWord("'reliable' ka matlab batao"), "reliable");
+assert(upgrade3Js.includes("askedMeaningWord(userText)"),
+  "Main tutor save row must be decided by the learner's own message only");
+assert(!upgrade3Js.includes('Object.keys(dict).find((w) => new RegExp'),
+  "Save row must not scan the reply card for any dictionary word (matched the HINDI MEANING label)");
+assert(!upgrade3Js.includes("dict[result.natural.toLowerCase().trim()]"),
+  "Floating chat must not offer save-word from the reply text");
+const explanationSrc = upgrade3Js.slice(upgrade3Js.indexOf("const englishExplanation"), upgrade3Js.indexOf("window.NI_ENGLISH_EXPLANATION"));
+const englishExplanation = new Function(explanationSrc + "; return englishExplanation;")();
+assert.equal(englishExplanation("Purchase औपचारिक शब्द है। आम तौर पर बातचीत में buy शब्द ज़्यादा स्वाभाविक लगता है।"),
+  "Use the natural sentence above — it sounds better in everyday English.",
+  "Hindi-heavy AI explanation becomes simple English (Hindi only as meaning line)");
+assert.equal(englishExplanation("'Buy' is the everyday word; 'purchase' is formal."),
+  "'Buy' is the everyday word; 'purchase' is formal.", "English explanation is kept as-is");
+assert(!js.includes("Tutor soch raha hai") && !js.includes("AI tutor ready hai"),
+  "Tutor loading/status text must be English");
+assert(!js.includes("result.followupHindi"), "Follow-up question shows English only, no Hindi duplicate");
+assert(js.includes("hindi-meaning-line") && !js.includes("result.replyHindi"),
+  "One small Hindi meaning line only; no duplicate tutor sentence or its Hindi line");
+assert(worker.includes("followupHindi must be an empty string") && worker.includes("explanation, reply and followup must be simple English"),
+  "Worker prompt must be English-first (code only until deployed)");
+assert(html.includes('class="chat-title"') && upgrade5Css.includes(".chat-title{min-width:0"),
+  "Chat header title must shrink instead of overlapping Reset");
+assert(html.indexOf('id="aiServiceStatus"') > html.indexOf('id="tutorReset"') &&
+       !html.includes("PRACTICE MODE"),
+  "AI status line sits below the header row, not squeezed inside it");
+assert(html.includes("AI replies use an online provider. Do not share passwords or private details. AI can make mistakes.") &&
+       !html.includes("Microphone transcription may use your browser"),
+  "Privacy note under the input is one short English line");
+console.log("100NI tutor-chat checks passed: save-word only on meaning asks, English-first replies, mobile header.");
+
+// Full-screen chat + trimmed structured reply (Yogesh 2026-12-20).
+assert(js.includes("window.NI_OPEN_CHAT = openChatFullscreen") && js.includes("chatPanelHome.after(chatPanel)"),
+  "Full-screen chat must return the panel to its exact place on close");
+assert(js.includes("chatSavedScrollY") && js.includes('history.pushState({ niChat: 1 }'),
+  "Full-screen chat restores scroll and Android back closes it");
+assert(js.includes('button.dataset.jump === "tutor"') && upgrade3Js.includes("window.NI_OPEN_CHAT()"),
+  "Speaking cards and floating AI Tutor open the full-screen chat");
+assert(upgrade5Css.includes(".chat-panel.chat-fullscreen{position:fixed;inset:0") &&
+       upgrade5Css.includes("height:100dvh") && upgrade5Css.includes(".chat-panel.chat-fullscreen .chat-messages{flex:1"),
+  "Chat opens as its own full screen with a large scrollable messages area");
+assert(html.includes('id="chatClose"') && html.includes("Tap for full-screen chat"),
+  "Full-screen chat has a close button and a clear tap hint");
+assert(!js.includes("YOU CAN ALSO SAY") && js.includes("appendFollowupQuestion(card, result.followup)"),
+  "One structured reply card: natural, Hindi meaning, what to improve, one follow-up — no extra blocks");
+assert(worker.includes("alternative, reply and replyHindi must be empty strings"),
+  "Worker prompt asks for one structured concise reply (code only until deployed)");
+console.log("100NI full-screen chat checks passed: big chat tab, place preserved, trimmed structured reply.");
