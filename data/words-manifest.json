@@ -1,0 +1,58 @@
+{
+ "total": 10000,
+ "chunkSize": 1000,
+ "batchSize": 100,
+ "unlockStarted": 80,
+ "chunks": [
+  {
+   "file": "words-01.json",
+   "count": 1000,
+   "bytes": 93451
+  },
+  {
+   "file": "words-02.json",
+   "count": 1000,
+   "bytes": 100845
+  },
+  {
+   "file": "words-03.json",
+   "count": 1000,
+   "bytes": 99353
+  },
+  {
+   "file": "words-04.json",
+   "count": 1000,
+   "bytes": 98261
+  },
+  {
+   "file": "words-05.json",
+   "count": 1000,
+   "bytes": 97212
+  },
+  {
+   "file": "words-06.json",
+   "count": 1000,
+   "bytes": 98726
+  },
+  {
+   "file": "words-07.json",
+   "count": 1000,
+   "bytes": 98301
+  },
+  {
+   "file": "words-08.json",
+   "count": 1000,
+   "bytes": 98076
+  },
+  {
+   "file": "words-09.json",
+   "count": 1000,
+   "bytes": 100510
+  },
+  {
+   "file": "words-10.json",
+   "count": 1000,
+   "bytes": 98801
+  }
+ ]
+}
