@@ -105,11 +105,14 @@ async function run() {
         return {
           answer: saved?.answers?.[0],
           correctBackground: correct ? getComputedStyle(correct).backgroundColor : null,
-          correctText: correct ? getComputedStyle(correct).color : null
+          correctText: correct ? getComputedStyle(correct).color : null,
+          correctInlineStyle: correct ? correct.getAttribute("style") : null,
+          correctHtml: correct ? correct.outerHTML : null,
+          stylesheets: [...document.styleSheets].map(sheet => sheet.href || "inline")
         };
       });
       assert.equal(savedAttempt.answer, 0, "The first Daily Challenge answer must save immediately");
-      assert.equal(savedAttempt.correctBackground, "rgb(233, 248, 239)", "Correct quiz answers must have a readable green background");
+      assert.equal(savedAttempt.correctBackground, "rgb(233, 248, 239)", "Correct quiz answer style diagnostic: " + JSON.stringify(savedAttempt));
       assert.equal(savedAttempt.correctText, "rgb(20, 91, 61)", "Correct quiz answers must have readable dark-green text");
 
       await page.reload({ waitUntil: "domcontentloaded" });

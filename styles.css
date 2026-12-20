@@ -573,3 +573,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 #wordOfDayMeaning,.today-meaning,.message small{color:#365b55;line-height:2.05;padding-block:2px}
 #wordOfDayMeaning{overflow:visible;overflow-wrap:anywhere}
 .message small{display:block;font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif}
+
+/* Locked Daily Challenge answers retain clear correctness feedback. */
+#dailyQuizOptions button:disabled.answer-correct{background:#e9f8ef!important;background-color:#e9f8ef!important;border-color:#79c49f!important;color:#145b3d!important;opacity:1!important}
+#dailyQuizOptions button:disabled.answer-wrong{background:#fff2f0!important;background-color:#fff2f0!important;border-color:#e6b4ae!important;color:#85453e!important;opacity:1!important}

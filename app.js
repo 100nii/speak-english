@@ -59,21 +59,37 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
     return;
   }
   speechApi.cancel?.();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  // Prefer a natural English voice when the browser offers one. Voice names and
-  // availability vary by device; the lower pitch gives the voice a fuller tone.
-  const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
-  const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
-  const preferredVoice = englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
-  if (preferredVoice) utterance.voice = preferredVoice;
-  utterance.pitch = 0.82;
-  const rateControl = $("#speechRate");
-  utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
-  utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
-  utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
-  utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
-  speechApi.speak(utterance);
+  const playWithDeviceVoice = () => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
+    const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
+    const preferredVoice = englishVoices.find((voice) => /^en-IN/i.test(voice.lang))
+      || englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
+    if (preferredVoice) { utterance.voice = preferredVoice; utterance.lang = preferredVoice.lang; }
+    utterance.pitch = 1;
+    const rateControl = $("#speechRate");
+    utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
+    utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
+    utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
+    utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
+    speechApi.speak(utterance);
+    // Some browsers silently drop the first utterance while voices load.
+    window.setTimeout(() => {
+      if (status && status.textContent.startsWith("Loading audio") && !speechApi.speaking && !speechApi.pending) {
+        status.textContent = "Audio could not start here. Read the English transcript: " + transcript;
+      }
+    }, 2500);
+  };
+  const voicesNow = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
+  if (!voicesNow.length && typeof speechApi.addEventListener === "function") {
+    let started = false;
+    const startOnce = () => { if (!started) { started = true; playWithDeviceVoice(); } };
+    speechApi.addEventListener("voiceschanged", startOnce, { once: true });
+    window.setTimeout(startOnce, 800);
+  } else {
+    playWithDeviceVoice();
+  }
 }
 
 // Use the device's default English voice when available. The app does not
@@ -281,12 +297,51 @@ let activeLessonContext = "";
 renderScenario("work");
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
+// Abuse/cost guardrails on the client: identical questions are answered from
+// a short-lived in-memory cache, double-taps share one in-flight request,
+// and real AI sends are serialised with a small cooldown so rapid tapping
+// cannot burn the owner's free AI quota. Cache is memory-only (never saved
+// to disk) and capped, so chat text is not stored by this layer.
+const aiAnswerCache = new Map();   // key -> { at, result }
+const aiInFlight = new Map();      // key -> Promise
+let aiSendChain = Promise.resolve();
+let aiLastSendAt = 0;
+const AI_SEND_COOLDOWN_MS = 2500;
+function aiCacheKey(action, input, extra) {
+  return action + "\n" + JSON.stringify({ input: String(input).trim().toLowerCase(), ...extra });
+}
 async function callLearningAPI(action, input, extra = {}) {
   if (!AI_API_URL) throw new Error("The AI backend is not connected yet. The secure AI service URL must be configured first.");
-  const response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "The AI service could not complete this request.");
-  return data.result;
+  const key = aiCacheKey(action, input, extra);
+  const cached = aiAnswerCache.get(key);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.result;
+  if (aiInFlight.has(key)) return aiInFlight.get(key);
+  const run = async () => {
+    const waitMs = AI_SEND_COOLDOWN_MS - (Date.now() - aiLastSendAt);
+    if (aiLastSendAt && waitMs > 0) await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+    aiLastSendAt = Date.now();
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 25000) : null;
+    let response;
+    try {
+      response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }), signal: controller?.signal });
+    } catch (error) {
+      throw new Error(error?.name === "AbortError" ? "The AI tutor took too long to reply." : "Could not reach the AI tutor. Check your internet connection.");
+    } finally { if (timer) window.clearTimeout(timer); }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      // 429/timeout/provider-limit all land here; callers already fall back
+      // to honest offline help instead of dead-ending the learner.
+      throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "The AI service could not complete this request.");
+    }
+    aiAnswerCache.set(key, { at: Date.now(), result: data.result });
+    if (aiAnswerCache.size > 50) aiAnswerCache.delete(aiAnswerCache.keys().next().value);
+    return data.result;
+  };
+  const promise = aiSendChain.then(run, run);
+  aiSendChain = promise.catch(() => {});
+  aiInFlight.set(key, promise);
+  try { return await promise; } finally { aiInFlight.delete(key); }
 }
 
 function addChatMessage(speaker, text, className = "") {
@@ -335,9 +390,19 @@ $("#chatForm").addEventListener("submit", async (event) => {
   const sendButton = $("#chatForm button[type=submit]");
   const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
   sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
-  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that… This usually takes 8–20 seconds.", "ai-loading");
+  const loading = addChatMessage("TUTOR", "Tutor soch raha hai… usually 8–20 seconds. Agar AI busy hua, offline help milegi.", "ai-loading");
+  let result, usedOfflineHelp = false;
   try {
-    const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
+    result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
+  } catch (apiError) {
+    const offline = window.LanguageEngine?.buildSentenceHelp?.(value);
+    if (!offline) { loading.querySelector("p").textContent = apiError.message + " Thodi der baad phir try karo."; loading.classList.add("ai-error"); sendButton.disabled = false; input.disabled = false; return; }
+    usedOfflineHelp = true;
+    result = { natural: offline.natural, hindi: offline.hindi, explanation: offline.explanation, alternative: offline.alternative,
+      reply: offline.source === "unknown" ? "AI tutor abhi busy hai. Chhota sentence likho, main offline help karunga. / The AI tutor is busy right now — try a shorter sentence." : "AI tutor abhi busy hai, ye offline help hai. Thodi der baad phir try karo. / This is offline help while the AI tutor is busy.",
+      replyHindi: "AI व्यस्त है, इसलिए ऑफ़लाइन मदद दी गई है।", followup: "" };
+  }
+  try {
     loading.remove();
     const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
     const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
@@ -345,6 +410,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     addTutorDetail(card, "HINDI MEANING", result.hindi || "");
     addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
     addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
+    if (usedOfflineHelp) addTutorDetail(card, "NOTE", "Offline help — AI tutor se phir try kar sakte ho.");
     const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
@@ -417,7 +483,13 @@ async function translateInput() {
     const result = await callLearningAPI("translate", value, { style });
     $("#englishOutput").textContent = result.translation || "No translation was returned.";
     $("#translationStatus").textContent = [result.note, result.alternative ? "You can also say: " + result.alternative : ""].filter(Boolean).join(" ");
-  } catch (error) { $("#englishOutput").textContent = "Translation service is not connected."; $("#translationStatus").textContent = error.message; }
+  } catch (error) {
+    const offline = window.LanguageEngine?.translateHinglish?.(value);
+    const helped = window.LanguageEngine?.buildSentenceHelp?.(value);
+    if (offline?.matched) { $("#englishOutput").textContent = offline.text; $("#translationStatus").textContent = "Offline translation — AI busy hai, ye ready-made sahi sentence hai."; }
+    else if (helped && helped.source !== "unknown") { $("#englishOutput").textContent = helped.natural; $("#translationStatus").textContent = "Offline help — " + helped.explanation; }
+    else { $("#englishOutput").textContent = "Translation abhi nahi ho paya."; $("#translationStatus").textContent = "AI busy hai ya internet nahi hai. Neeche diye examples try karo, ya thodi der baad phir try karo. (" + error.message + ")"; }
+  }
   finally { button.disabled = false; button.textContent = "Translate sentence"; }
 }
 $("#translateButton").addEventListener("click", translateInput);
@@ -1017,6 +1089,13 @@ function saveDailyQuizProgress() {
     }));
   } catch {}
 }
+function applyDailyQuizAnswerStyle(button, correct) {
+  button.classList.add(correct ? "answer-correct" : "answer-wrong");
+  button.style.setProperty("background-color", correct ? "#e9f8ef" : "#fff2f0", "important");
+  button.style.setProperty("border-color", correct ? "#79c49f" : "#e6b4ae", "important");
+  button.style.setProperty("color", correct ? "#145b3d" : "#85453e", "important");
+  button.style.setProperty("opacity", "1", "important");
+}
 function finishDailyQuiz() {
   dailyQuizCompleted = true;
   const best = Math.max(Number(localStorage.getItem("100ni-daily-quiz-best") || 0), dailyQuizScore);
@@ -1054,8 +1133,8 @@ function renderDailyQuizQuestion() {
     button.textContent = option;
     if (selected !== null) {
       button.disabled = true;
-      if (index === item.answer) button.classList.add("answer-correct");
-      else if (index === selected) button.classList.add("answer-wrong");
+      if (index === item.answer) applyDailyQuizAnswerStyle(button, true);
+      else if (index === selected) applyDailyQuizAnswerStyle(button, false);
     }
     button.addEventListener("click", () => {
       if (dailyQuizAnswers[dailyQuizIndex] !== null || dailyQuizCompleted) return;
@@ -1067,8 +1146,8 @@ function renderDailyQuizQuestion() {
       $("#dailyQuizFeedback").style.color = correct ? "#18845e" : "#a45b32";
       [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice, choiceIndex) => {
         choice.disabled = true;
-        if (choiceIndex === item.answer) choice.classList.add("answer-correct");
-        else if (choiceIndex === index) choice.classList.add("answer-wrong");
+        if (choiceIndex === item.answer) applyDailyQuizAnswerStyle(choice, true);
+        else if (choiceIndex === index) applyDailyQuizAnswerStyle(choice, false);
       });
       $("#dailyQuizNext").hidden = false;
       $("#dailyQuizNext").textContent = dailyQuizIndex === dailyQuizQuestions.length - 1 ? "See my result →" : "Next question →";
@@ -1177,13 +1256,33 @@ function renderDailyWord() {
   $("#saveWordOfDay").disabled = saved;
   $("#saveWordOfDay").textContent = saved ? "✓ Saved to word book" : "＋ Save word";
 }
+function vocabularyReviewDate(offset = 0) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + offset);
+  return localDateKey(date);
+}
+function ensureVocabularyReview(item) {
+  if (!item.review || typeof item.review !== "object") item.review = { due: vocabularyReviewDate(), interval: 0, repetitions: 0, lastReviewed: null };
+  if (typeof item.review.due !== "string") item.review.due = vocabularyReviewDate();
+  if (!Number.isFinite(item.review.interval)) item.review.interval = 0;
+  if (!Number.isFinite(item.review.repetitions)) item.review.repetitions = 0;
+  return item.review;
+}
+function persistVocabulary() {
+  localStorage.setItem("100ni-vocabulary", JSON.stringify(savedVocabulary));
+}
+function getVocabularyDueWords() {
+  const today = localDateKey();
+  return savedVocabulary.filter(item => ensureVocabularyReview(item).due <= today);
+}
 function saveVocabularyWord(word, meaning) {
   const cleanWord = word.trim(), cleanMeaning = meaning.trim();
   if (!cleanWord || !cleanMeaning) return false;
   const exists = savedVocabulary.some(item => item.word.toLowerCase() === cleanWord.toLowerCase());
   if (!exists) {
-    savedVocabulary.unshift({word:cleanWord,meaning:cleanMeaning});
-    localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
+    savedVocabulary.unshift({word:cleanWord,meaning:cleanMeaning,review:{due:vocabularyReviewDate(),interval:0,repetitions:0,lastReviewed:null}});
+    persistVocabulary();
     renderVocabulary();
     recordLearningActivity("word", "Saved vocabulary: " + cleanWord);
     return true;
@@ -1194,15 +1293,21 @@ function saveVocabularyWord(word, meaning) {
 }
 function renderVocabulary() {
   const list=$("#vocabularyList"); list.innerHTML="";
+  const dueCount = getVocabularyDueWords().length;
+  $("#vocabDueCount").textContent = dueCount + (dueCount === 1 ? " word due today" : " words due today");
+  $("#vocabReviewHint").textContent = dueCount ? "Start with these words. You can also review your full list anytime." : savedVocabulary.length ? "You are up to date. Review all words to keep them fresh." : "Save a word to begin building your personal review list.";
   $("#startVocabReview").disabled = savedVocabulary.length === 0;
   if(!savedVocabulary.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Your saved words will appear here.";list.append(empty);return;}
   savedVocabulary.forEach((item,index)=>{
+    const review = ensureVocabularyReview(item);
     const row=document.createElement("div");row.className="vocab-row";
     const words=document.createElement("span");const word=document.createElement("b");word.textContent=item.word;const meaning=document.createElement("small");meaning.textContent=item.meaning;words.append(word,meaning);
+    const due=document.createElement("small");due.className="vocab-review-date";due.textContent=review.due <= localDateKey() ? "Due for review" : "Next review: " + review.due;words.append(due);
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+item.word);
-    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));renderVocabulary();renderDashboardProgress();});
+    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);persistVocabulary();renderVocabulary();renderDashboardProgress();});
     row.append(words,remove);list.append(row);
   });
+  persistVocabulary();
 }
 $("#saveVocab").addEventListener("click",()=>{
   const word=$("#vocabWord").value.trim(), meaning=$("#vocabMeaning").value.trim();
@@ -1222,6 +1327,7 @@ $("#saveWordOfDay").addEventListener("click", () => {
 let vocabReviewQueue = [];
 let vocabReviewIndex = 0;
 let vocabNeedsPractice = 0;
+let vocabReviewRetried = new Set();
 function renderVocabFlashcard() {
   const review = $("#vocabReview");
   const start = $("#startVocabReview");
@@ -1229,15 +1335,16 @@ function renderVocabFlashcard() {
     review.hidden = false;
     $("#vocabReviewWord").textContent = "Review complete!";
     $("#vocabReviewMeaning").hidden = true;
-    $("#vocabReviewCount").textContent = vocabReviewQueue.length + " cards";
+    $("#vocabReviewCount").textContent = vocabReviewQueue.length + " review steps";
     $("#vocabReveal").hidden = true;
     $("#vocabAgain").hidden = true;
     $("#vocabKnow").hidden = true;
     $("#endVocabReview").hidden = true;
-    $("#vocabReviewStatus").textContent = vocabNeedsPractice ? vocabNeedsPractice + " word(s) marked to practise again. You can start another round whenever you like." : "Great work — you reviewed every saved word.";
-    start.disabled = false;
-    start.textContent = "Review saved words again";
-    recordLearningActivity("practice", "Reviewed " + vocabReviewQueue.length + " vocabulary words");
+    $("#vocabReviewStatus").textContent = vocabNeedsPractice ? "You revisited " + vocabNeedsPractice + " word(s). They are scheduled for tomorrow — keep going!" : "Excellent. Your next reviews have been scheduled using spaced repetition.";
+    start.disabled = savedVocabulary.length === 0;
+    start.textContent = "Start smart review";
+    renderVocabulary();
+    recordLearningActivity("practice", "Completed smart vocabulary review");
     return;
   }
   const item = vocabReviewQueue[vocabReviewIndex];
@@ -1251,13 +1358,16 @@ function renderVocabFlashcard() {
   $("#vocabKnow").hidden = false;
   $("#endVocabReview").hidden = false;
   $("#vocabReveal").textContent = "Show Hindi meaning";
-  $("#vocabReviewStatus").textContent = "";
+  $("#vocabReviewStatus").textContent = "Think of the meaning first, then reveal it to check.";
 }
 $("#startVocabReview").addEventListener("click", () => {
   if (!savedVocabulary.length) return;
-  vocabReviewQueue = [...savedVocabulary];
+  const due = getVocabularyDueWords();
+  const selected = due.length ? due : savedVocabulary;
+  vocabReviewQueue = [...selected].sort((a,b) => ensureVocabularyReview(a).due.localeCompare(ensureVocabularyReview(b).due));
   vocabReviewIndex = 0;
   vocabNeedsPractice = 0;
+  vocabReviewRetried = new Set();
   $("#startVocabReview").textContent = "Reviewing…";
   $("#startVocabReview").disabled = true;
   renderVocabFlashcard();
@@ -1268,11 +1378,30 @@ $("#vocabReveal").addEventListener("click", () => {
   $("#vocabReveal").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
 });
 $("#vocabAgain").addEventListener("click", () => {
+  const item = vocabReviewQueue[vocabReviewIndex];
+  const review = ensureVocabularyReview(item);
+  review.interval = 0;
+  review.repetitions = 0;
+  review.due = vocabularyReviewDate(1);
+  review.lastReviewed = localDateKey();
+  if (!vocabReviewRetried.has(item.word.toLowerCase())) {
+    vocabReviewRetried.add(item.word.toLowerCase());
+    vocabReviewQueue.push(item);
+  }
   vocabNeedsPractice++;
+  persistVocabulary();
   vocabReviewIndex++;
   renderVocabFlashcard();
 });
 $("#vocabKnow").addEventListener("click", () => {
+  const item = vocabReviewQueue[vocabReviewIndex];
+  const review = ensureVocabularyReview(item);
+  const intervals = [1, 3, 7, 14, 30, 60, 90];
+  review.repetitions = Math.min(review.repetitions + 1, intervals.length);
+  review.interval = intervals[review.repetitions - 1];
+  review.due = vocabularyReviewDate(review.interval);
+  review.lastReviewed = localDateKey();
+  persistVocabulary();
   vocabReviewIndex++;
   renderVocabFlashcard();
 });
@@ -1434,7 +1563,8 @@ renderDashboardProgress();
 const progressStorageKeys = [
   "100ni-level", "100ni-placement-result", "100ni-completed-lessons",
   "100ni-activity-days", "100ni-activity", "100ni-daily-quiz-best",
-  "100ni-daily-quiz-last", "100ni-vocabulary", "100ni-mistakes", "100ni-bookmarks-v1"
+  "100ni-daily-quiz-last", "100ni-daily-quiz-progress", "100ni-vocabulary", "100ni-mistakes", "100ni-bookmarks-v1",
+  "100ni-60day-v1", "100ni-tutor-history", "100ni-vocab-sr-v1", "100ni-deck-v1", "100ni-big-lessons-v1"
 ];
 const backupStatus = $("#backupStatus");
 function setBackupStatus(message, isError = false) {
@@ -1532,10 +1662,10 @@ async function checkAIServiceStatus() {
     if (!response.ok) throw new Error("status unavailable");
     const data = await response.json();
     if (Array.isArray(data.configuredProviders) && data.configuredProviders.length) {
-      status.textContent = "AI provider configured · free-tier availability may vary.";
+      status.textContent = "AI tutor ready hai · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
       status.classList.remove("is-error");
     } else {
-      status.textContent = "The tutor may use an available AI or local fallback. Replies can take 8–20 seconds; availability varies.";
+      status.textContent = "AI tutor try karo · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
       status.classList.remove("is-error");
     }
   } catch {
@@ -1546,7 +1676,7 @@ async function checkAIServiceStatus() {
 checkAIServiceStatus();
 
 // Keep the lesson library and device-saved learning tools available offline.
-if ("serviceWorker" in navigator && location.protocol === "https:") {
+if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
 const networkStatus = $("#networkStatus");

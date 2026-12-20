@@ -2,21 +2,52 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="100NI">
   <meta name="theme-color" content="#eff8ff">
-  <meta name="description" content="Learn English in Hindi with free daily sentences, bilingual stories, practical lessons, listening and speaking practice. No sign-up required.">
+  <meta name="description" content="100NI – Speak English: free English learning for Hindi and Hinglish speakers. Big grammar lessons, daily sentences with Hindi meaning, speaking and listening practice, quizzes and an AI tutor. No sign-up, works offline.">
+  <meta name="author" content="100NI">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://100nii.github.io/speak-english/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="100NI">
+  <meta property="og:title" content="100NI – Speak English | Free English Learning for Hindi Speakers">
+  <meta property="og:description" content="Learn to speak English step by step with Hindi support: lessons, daily sentences, quizzes, stories and an AI tutor. Free, no sign-up.">
+  <meta property="og:url" content="https://100nii.github.io/speak-english/">
+  <meta property="og:image" content="https://100nii.github.io/speak-english/icons/icon-512.png">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:locale:alternate" content="hi_IN">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="100NI – Speak English | Free English Learning for Hindi Speakers">
+  <meta name="twitter:description" content="Free English learning for Hindi speakers: lessons, sentences, speaking practice, quizzes and an AI tutor.">
+  <meta name="twitter:image" content="https://100nii.github.io/speak-english/icons/icon-512.png">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"WebSite","name":"100NI – Speak English","alternateName":"100NI","url":"https://100nii.github.io/speak-english/","inLanguage":["en","hi"],"description":"Free English learning for Hindi and Hinglish speakers."},
+    {"@type":"WebApplication","name":"100NI – Speak English","url":"https://100nii.github.io/speak-english/","applicationCategory":"EducationApplication","operatingSystem":"Any","inLanguage":["en","hi"],"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"description":"Big grammar lessons, daily sentences with Hindi meaning, speaking and listening practice, level quizzes and an AI tutor for Hindi speakers."}
+  ]}
+  </script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <title>100NI — Speak English with confidence</title>
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <title>100NI – Speak English | Free English Learning for Hindi Speakers</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261204-2">
+  <link rel="stylesheet" href="upgrade-2.css?v=20261220-2">
+  <link rel="stylesheet" href="upgrade-3.css?v=20261220-1">
+  <link rel="stylesheet" href="upgrade-4.css?v=20261220-1">
   <script src="language-engine.js" defer></script>
   <script src="config.js" defer></script>
-  <script src="audio-library.js?v=20261204-2" defer></script>
-  <script src="app.js?v=20261204-2" defer></script>
+  <script src="audio-library.js?v=20261220-1" defer></script>
+  <script src="app.js?v=20261220-3" defer></script>
   <script src="library-tools.js" defer></script>
+  <script src="upgrade-3.js?v=20261220-2" defer></script>
+  <script src="upgrade-4.js?v=20261220-7" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#home">Skip to main content</a>
@@ -38,6 +69,12 @@
           <span>✓ Free</span><span>✓ Hindi &amp; Hinglish support</span><span>✓ Works offline</span><span>✓ No sign-up</span>
         </div>
       </div>
+      <nav class="home-main-cards" aria-label="Main practice areas">
+        <button type="button" class="home-main-card" data-jump="pronunciation"><span aria-hidden="true">🗣️</span><b>Pronunciation</b><small>Listen · repeat · speak clearly</small></button>
+        <button type="button" class="home-main-card" data-jump="tutor"><span aria-hidden="true">💬</span><b>Speaking</b><small>Chat with your AI tutor</small></button>
+        <button type="button" class="home-main-card" data-jump="listeningPractice"><span aria-hidden="true">🎧</span><b>Listening</b><small>Understand everyday English</small></button>
+        <button type="button" class="home-main-card" data-jump="dailyQuiz"><span aria-hidden="true">⚡</span><b>Quizzes</b><small>Daily challenge &amp; checks</small></button>
+      </nav>
       <article class="home-v2-card today-practice-card">
         <div class="home-v2-card-heading"><div><p class="eyebrow">TODAY'S PRACTICE</p><h2>आज का वाक्य</h2></div><span class="home-v2-icon" aria-hidden="true">💬</span></div>
         <p class="today-phrase">“I agree.”</p>
@@ -390,7 +427,7 @@
     </section>
     <section class="section vocabulary-section" id="vocabularyBook">
       <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL WORD BOOK</p><h2>Vocabulary book</h2></div><p class="section-intro">Save useful words and review them whenever you want. Your list stays on this device.</p></div>
-      <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word" aria-label="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning" aria-label="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><p class="field-hint">Tip: save words from the daily word card or add your own words here. Review them with flashcards below.</p><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div><div class="vocab-review-tools"><button class="button button-primary" id="startVocabReview" type="button" disabled>Review saved words</button></div>
+      <div class="panel vocabulary-card"><div class="vocab-entry"><input id="vocabWord" type="text" maxlength="50" placeholder="English word" aria-label="English word"><input id="vocabMeaning" type="text" maxlength="100" placeholder="Hindi meaning" aria-label="Hindi meaning"><button class="button button-primary" id="saveVocab" type="button">Save word</button></div><p class="field-hint">Tip: save words from the daily word card or add your own words here. Review them with flashcards below.</p><div id="vocabularyList" class="vocabulary-list"><p class="empty-vocab">Your saved words will appear here.</p></div><div class="vocab-review-tools"><div class="vocab-review-summary"><b id="vocabDueCount">0 words due</b><small id="vocabReviewHint">Review a little each day to remember words for longer.</small></div><button class="button button-primary" id="startVocabReview" type="button" disabled>Start smart review</button></div>
       <div id="vocabReview" class="vocab-review" hidden>
         <div class="vocab-review-heading"><b>FLASHCARD REVIEW</b><span id="vocabReviewCount">Card 1</span></div>
         <div class="vocab-flashcard"><p id="vocabReviewWord" class="vocab-review-word"></p><p id="vocabReviewMeaning" class="vocab-review-meaning" hidden></p></div>

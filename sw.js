@@ -1,11 +1,18 @@
-const CACHE_NAME = "100ni-shell-v13";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./library-tools.js", "./config.js", "./language-engine.js", "./audio-library.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./topics/workplace-english-in-hindi.html", "./topics/phone-customer-service-english.html", "./topics/hinglish-to-natural-english.html", "./sitemap.xml", "./robots.txt"];
+const CACHE_NAME = "100ni-shell-v25";
+const APP_FILES = ["./", "./index.html", "./styles.css", "./upgrade-2.css", "./upgrade-3.css", "./upgrade-3.js", "./upgrade-4.css", "./upgrade-4.js", "./app.js", "./library-tools.js", "./config.js", "./language-engine.js", "./audio-library.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./topics/workplace-english-in-hindi.html", "./topics/phone-customer-service-english.html", "./topics/hinglish-to-natural-english.html", "./sitemap.xml", "./robots.txt"];
+// PNG icons are generated separately (scripts/generate-icons.py) and may be
+// absent on some deployments. They are best-effort only: a 404 here must
+// never fail service-worker install or break the offline shell.
+const OPTIONAL_ICON_FILES = ["./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async cache => {
         await cache.addAll(APP_FILES);
+        await Promise.all(OPTIONAL_ICON_FILES.map(icon =>
+          cache.add(icon).catch(error => console.warn("Optional PWA icon could not be cached.", icon, error))
+        ));
         // Audio is optional for installation, but is cached when the pack is available.
         try {
           const manifestResponse = await fetch("./audio/manifest.json", { cache: "no-cache" });
