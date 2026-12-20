@@ -1,0 +1,9 @@
+/* 100NI upgrade-4: advanced lessons, search/filter, options, reminder */
+.ni-lesson-controls{display:grid;gap:10px;margin-top:14px}
+.ni-lesson-controls input[type="search"],.ni-lesson-controls select,.ni-lesson-controls input[type="time"]{width:100%;min-height:50px;border:1px solid #d8e7f0;border-radius:12px;padding:12px 14px;font-size:15px;background:#fbfdff;color:#24334a;box-sizing:border-box}
+.ni-check{display:flex;align-items:center;gap:9px;font-weight:700;color:#31546e;font-size:14.5px;min-height:44px}
+.ni-check input[type="checkbox"]{width:21px;height:21px;accent-color:#1686cf}
+.ni-check input[type="time"]{width:auto;flex:1}
+.ni-reminder{border-color:#f2d492;background:linear-gradient(150deg,#fffaf0,#fff)}
+#moreLessons,#niOptions{margin-top:18px}
+@media(min-width:640px){.ni-lesson-controls{grid-template-columns:2fr 1fr 1fr}.ni-lesson-controls .ni-check{grid-column:1/-1}}

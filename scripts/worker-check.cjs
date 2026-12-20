@@ -6,11 +6,22 @@ const source = fs.readFileSync("worker/src/index.js", "utf8").replace("export de
 const testModule = { exports: {} };
 const providerCalls = [];
 let failGroq = false;
+const cacheStore = new Map();
 const sandbox = {
   module: testModule,
   exports: testModule.exports,
   Response,
+  Request,
   URL,
+  TextEncoder,
+  crypto: globalThis.crypto,
+  caches: { default: {
+    match: async (key) => {
+      const stored = cacheStore.get(key.url);
+      return stored ? new Response(stored, { headers: { "Content-Type": "application/json" } }) : undefined;
+    },
+    put: async (key, response) => { cacheStore.set(key.url, await response.text()); }
+  } },
   fetch: async (url, options) => {
     providerCalls.push({ url, options });
     if (url.includes("api.groq.com") && failGroq) return new Response("quota", { status: 429 });
@@ -28,9 +39,9 @@ const sandbox = {
 vm.runInNewContext(source, sandbox);
 const worker = testModule.exports;
 const env = { ALLOWED_ORIGIN: "https://100nii.github.io" };
-const makeRequest = (path, method = "GET", body) => new Request("https://worker.example" + path, {
+const makeRequest = (path, method = "GET", body, ip) => new Request("https://worker.example" + path, {
   method,
-  headers: { Origin: env.ALLOWED_ORIGIN, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+  headers: { Origin: env.ALLOWED_ORIGIN, ...(ip ? { "CF-Connecting-IP": ip } : {}), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
   ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) })
 });
 (async () => {
@@ -83,5 +94,32 @@ const makeRequest = (path, method = "GET", body) => new Request("https://worker.
   assert.equal(fallbackResult.provider, "Gemini", "Report the fallback provider");
   assert.equal(fallbackResult.fallbackUsed, true, "Mark when a fallback provider answered");
 
-  console.log("Worker checks passed: CORS, status, malformed/oversized requests, validation, provider limits, lesson context, translation style and Gemini fallback.");
+  // --- Abuse/cost hardening (2026-12-20) ---
+  response = await worker.fetch(new Request("https://worker.example/api/learning", {
+    method: "POST",
+    headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "text/plain", "CF-Connecting-IP": "9.9.9.1" },
+    body: JSON.stringify({ action: "tutor", input: "hello" })
+  }), providerEnv);
+  assert.equal(response.status, 415, "Reject non-JSON content types before any provider is called");
+
+  failGroq = false;
+  const callsBeforeCacheTest = providerCalls.length;
+  response = await worker.fetch(makeRequest("/api/learning", "POST", { action: "translate", input: "Main ghar ja raha hun" }, "9.9.9.2"), providerEnv);
+  assert.equal(response.status, 200, "First identical translation reaches a provider");
+  assert.equal(JSON.parse(providerCalls.at(-1).options.body).max_tokens, 250, "Translate output tokens are capped at 250");
+  response = await worker.fetch(makeRequest("/api/learning", "POST", { action: "translate", input: "  main   ghar ja raha hun " }, "9.9.9.3"), providerEnv);
+  assert.equal(response.status, 200, "Repeated identical translation is served successfully");
+  assert.equal((await response.json()).cached, true, "Repeated identical translation comes from cache");
+  assert.equal(providerCalls.length, callsBeforeCacheTest + 1, "Cached translation spends no extra provider quota");
+
+  let limited = null;
+  for (let i = 0; i < 13; i++) {
+    limited = await worker.fetch(makeRequest("/api/learning", "POST", { action: "tutor", input: "practice " + i }, "9.9.9.4"), providerEnv);
+    if (i < 12) assert.equal(limited.status, 200, "Honest learner requests within the burst limit succeed");
+  }
+  assert.equal(limited.status, 429, "Per-IP burst limit stops scripted abuse");
+  assert.ok(Number(limited.headers.get("Retry-After")) >= 1, "Rate limit tells the client when to retry");
+  assert.equal(JSON.parse(providerCalls.at(-1).options.body).max_tokens, 450, "Tutor output tokens are capped at 450");
+
+  console.log("Worker checks passed: CORS, status, malformed/oversized requests, validation, provider limits, lesson context, translation style, Gemini fallback, content-type rejection, translate cache, token caps and per-IP rate limit.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
