@@ -1,4 +1,4 @@
-const CACHE_NAME = "100ni-shell-v29";
+const CACHE_NAME = "100ni-shell-v30";
 const APP_FILES = ["./", "./index.html", "./styles.css", "./upgrade-2.css", "./upgrade-3.css", "./upgrade-3.js", "./upgrade-4.css", "./upgrade-4.js", "./upgrade-5.css", "./upgrade-5.js", "./selection-tools.js", "./data/words-01.json", "./data/words-manifest.json", "./app.js", "./library-tools.js", "./config.js", "./language-engine.js", "./audio-library.js", "./manifest.webmanifest", "./offline.html", "./icon.svg", "./topics/daily-use-english-sentences-in-hindi.html", "./topics/job-interview-english.html", "./topics/common-grammar-mistakes.html", "./topics/workplace-english-in-hindi.html", "./topics/phone-customer-service-english.html", "./topics/hinglish-to-natural-english.html", "./sitemap.xml", "./robots.txt"];
 // PNG icons are generated separately (scripts/generate-icons.py) and may be
 // absent on some deployments. They are best-effort only: a 404 here must

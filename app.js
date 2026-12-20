@@ -1800,22 +1800,30 @@ const installHint = $("#installHint");
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
-  installAppButton.hidden = false;
 });
 installAppButton.addEventListener("click", async () => {
+  const apkUrl = window.NI_CONFIG && window.NI_CONFIG.apkUrl;
+  if (apkUrl) {
+    installHint.textContent = "Downloading 100NI… Android may ask you to allow installing from your browser. Tap Allow, then Install.";
+    const link = document.createElement("a");
+    link.href = apkUrl;
+    link.download = "100NI.apk";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    return;
+  }
   if (!deferredInstallPrompt) {
-    installHint.textContent = "Use your browser menu and choose Add to Home Screen.";
+    installHint.textContent = "Android Chrome: ⋮ menu → “Add to Home screen / Install app”. iPhone Safari: Share → “Add to Home Screen”.";
     return;
   }
   deferredInstallPrompt.prompt();
   const choice = await deferredInstallPrompt.userChoice;
   installHint.textContent = choice.outcome === "accepted" ? "100NI was added to your home screen." : "No problem. You can install 100NI later from your browser menu.";
   deferredInstallPrompt = null;
-  installAppButton.hidden = true;
 });
 window.addEventListener("appinstalled", () => {
   installHint.textContent = "100NI is installed on your device. Happy learning!";
-  installAppButton.hidden = true;
 });
 
 
