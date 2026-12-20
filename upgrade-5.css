@@ -30,3 +30,34 @@
 #sixtyDayPath.ni-collapsed .ni-day-grid{display:none}
 .ni-collapse-toggle{margin-top:12px}
 @media(min-width:700px){#niLockedBox{left:auto;width:380px}}
+
+/* Tutor chat header (Yogesh screenshot 2026-12-20): title, subtitle and
+   Reset must never overlap on a phone; the AI status line sits below the
+   header row at full width instead of squeezing inside it. */
+.chat-header{height:auto;min-height:64px;padding:12px 16px;flex-wrap:nowrap}
+.chat-title{min-width:0;flex:1 1 auto}
+.chat-title strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-header .tutor-avatar{flex:0 0 34px}
+.chat-header .reset-chat{flex:0 0 auto;margin-left:auto;white-space:nowrap;min-height:36px;padding:8px 14px;font-size:11px}
+.ai-service-status{margin:0;padding:8px 16px;border-bottom:1px solid var(--line,#eee);font-size:11px}
+/* Hindi stays as one small secondary meaning line, never the main text. */
+.sentence-help .hindi-meaning-line{font-size:12px;color:#7d8698}
+.message .reply-hindi-line{font-size:11px;color:#98a2b3}
+@media(max-width:420px){.chat-header{padding:10px 12px;gap:8px}.chat-header .reset-chat{padding:8px 11px}}
+
+/* Full-screen chat tab: own big screen on mobile, input fixed at bottom,
+   messages large and scrollable, close returns to the exact place. */
+.chat-close{display:none}
+body.chat-open{overflow:hidden}
+body.chat-open #niChatFab{display:none}
+.chat-panel.chat-fullscreen{position:fixed;inset:0;z-index:120;height:100dvh;display:flex;flex-direction:column;border:0;border-radius:0;background:#fff}
+.chat-panel.chat-fullscreen .chat-close{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #e9e5f1;background:#fff;color:#5b5470;border-radius:50%;font-size:15px;cursor:pointer}
+.chat-panel.chat-fullscreen .chat-messages{flex:1 1 auto;min-height:0;max-height:none;padding:18px 16px}
+.chat-panel.chat-fullscreen .message{max-width:94%}
+.chat-panel.chat-fullscreen .chat-compose{flex:0 0 auto;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.chat-panel.chat-fullscreen .chat-mic-status{flex:0 0 auto;padding-bottom:2px}
+.chat-panel.chat-fullscreen .ai-privacy-note{flex:0 0 auto;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.chat-panel.chat-fullscreen .ai-service-status{flex:0 0 auto}
+.sentence-help .followup-question-button{display:block;margin:4px 0 10px}
+.sentence-help .save-mistake{font-size:12px}

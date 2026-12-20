@@ -41,14 +41,14 @@
   <link rel="stylesheet" href="upgrade-2.css?v=20261220-2">
   <link rel="stylesheet" href="upgrade-3.css?v=20261220-1">
   <link rel="stylesheet" href="upgrade-4.css?v=20261220-1">
-  <link rel="stylesheet" href="upgrade-5.css?v=20261220-1">
+  <link rel="stylesheet" href="upgrade-5.css?v=20261220-2">
   <script src="language-engine.js" defer></script>
   <script src="config.js" defer></script>
   <script src="audio-library.js?v=20261220-1" defer></script>
-  <script src="app.js?v=20261220-4" defer></script>
+  <script src="app.js?v=20261220-5" defer></script>
   <script src="library-tools.js" defer></script>
   <script src="upgrade-5.js?v=20261220-1" defer></script>
-  <script src="upgrade-3.js?v=20261220-3" defer></script>
+  <script src="upgrade-3.js?v=20261220-4" defer></script>
   <script src="upgrade-4.js?v=20261220-8" defer></script>
 </head>
 <body>
@@ -291,14 +291,15 @@
           </div>
         </div>
         <div class="chat-panel">
-          <div class="chat-header"><div class="tutor-avatar">T</div><div><strong>English practice</strong><small>Sample conversation</small></div><button id="tutorReset" class="reset-chat" type="button">Reset chat</button><span class="chat-status">PRACTICE MODE</span><p id="aiServiceStatus" class="ai-service-status" role="status" aria-live="polite">Checking AI service…</p></div>
+          <div class="chat-header"><div class="tutor-avatar" aria-hidden="true">T</div><div class="chat-title"><strong>English practice</strong><small>Tap for full-screen chat</small></div><button id="tutorReset" class="reset-chat" type="button">Reset chat</button><button id="chatClose" class="chat-close" type="button" aria-label="Close full-screen chat">✕</button></div>
+          <p id="aiServiceStatus" class="ai-service-status" role="status" aria-live="polite">Checking AI service…</p>
           <div id="chatMessages" class="chat-messages" aria-live="polite">
             <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>Hi! How is your day going at work?</p><small>नमस्ते! काम पर आपका दिन कैसा जा रहा है?</small></div>
             <div class="message user-message"><span class="message-speaker">YOU</span><p>It’s going well, thank you. How about yours?</p></div>
             <div class="message tutor-message"><span class="message-speaker">TUTOR</span><p>That sounds natural! You could also say, “Pretty good so far.”</p><small>यह भी कह सकते हैं: अभी तक बहुत अच्छा।</small></div>
           </div>
-          <form id="chatForm" class="chat-compose"><select id="chatSpeechLanguage" aria-label="Voice input language"><option value="en-US">EN</option><option value="hi-IN">हिंदी</option></select><button class="chat-mic-button" id="chatMic" type="button" aria-label="Speak your reply">🎙</button><input id="chatInput" type="text" placeholder="Reply in English or Hinglish..." maxlength="240" aria-label="Your practice reply"><button type="submit" aria-label="Send reply">Send <span>→</span></button></form><p id="chatMicStatus" class="chat-mic-status" role="status" aria-live="polite">You can type or use the microphone, then review your words before sending.</p>
-          <p class="demo-note ai-privacy-note">Your message is sent to the configured AI provider to generate a reply. Microphone transcription may use your browser’s speech service; review the words before sending. Avoid sharing passwords, financial details or other private information. AI answers can make mistakes, so check important information.</p>
+          <form id="chatForm" class="chat-compose"><select id="chatSpeechLanguage" aria-label="Voice input language"><option value="en-US">EN</option><option value="hi-IN">हिंदी</option></select><button class="chat-mic-button" id="chatMic" type="button" aria-label="Speak your reply">🎙</button><input id="chatInput" type="text" placeholder="Reply in English or Hinglish..." maxlength="240" aria-label="Your practice reply"><button type="submit" aria-label="Send reply">Send <span>→</span></button></form><p id="chatMicStatus" class="chat-mic-status" role="status" aria-live="polite">Type or use the microphone. Check the text before sending.</p>
+          <p class="demo-note ai-privacy-note">AI replies use an online provider. Do not share passwords or private details. AI can make mistakes.</p>
         </div>
       </div>
     </section>

@@ -643,6 +643,46 @@
   };
   window.niSaveWord = saveWord;
 
+  /* Save-this-word: ONLY when the learner actually asked a word meaning.
+     Bug (Yogesh screenshot 2026-12-20): the row scanned the whole reply
+     card and matched "meaning" from the "HINDI MEANING" label, offering
+     "+ Save this word: meaning" for a normal sentence. Extraction now
+     looks only at the learner's own message and rejects filler words. */
+  const MEANING_STOPWORDS = new Set(["meaning","matlab","arth","what","this","that","it","the","a","an","word","is","of","ka","ki","ke","hai","kya","mean","means","please","tell","me"]);
+  function askedMeaningWord(text) {
+    const value = String(text || "").trim();
+    if (!value) return null;
+    const patterns = [
+      /meaning\s+of\s+["'“”]?([A-Za-z][A-Za-z'-]*)/i,
+      /what\s+does\s+["'“”]?([A-Za-z][A-Za-z'-]*)["'“”]?\s+mean\b/i,
+      /what\s+is\s+(?:the\s+)?meaning\s+of\s+["'“”]?([A-Za-z][A-Za-z'-]*)/i,
+      /([A-Za-z][A-Za-z'-]*)\s+(?:ka|ki|ke)\s+(?:matlab|meaning|arth)\b/i,
+      /([A-Za-z][A-Za-z'-]*)\s+(?:matlab|meaning)\s*(?:kya|hai|\?|$)/i,
+      /([A-Za-z][A-Za-z'-]*)\s+(?:का|की)\s+(?:मतलब|अर्थ)/,
+      /["'“”]([A-Za-z][A-Za-z'-]*)["'“”]\s+(?:ka\s+)?(?:matlab|meaning)\b/i
+    ];
+    for (const pattern of patterns) {
+      const match = value.match(pattern);
+      const word = match ? match[1].toLowerCase().replace(/['-]$/, "") : "";
+      if (word && word.length >= 2 && !MEANING_STOPWORDS.has(word)) return word;
+    }
+    return null;
+  }
+  window.NI_ASKED_MEANING_WORD = askedMeaningWord;
+  // English-first: a Hindi-heavy AI explanation is replaced with simple
+  // English until the updated Worker prompt is deployed (Hindi stays only
+  // as the one meaning line).
+  const englishExplanation = (text) => {
+    const value = String(text || "").trim();
+    if (!value) return "";
+    const devanagari = (value.match(/[\u0900-\u097F]/g) || []).length;
+    const latin = (value.match(/[A-Za-z]/g) || []).length;
+    return devanagari > latin
+      ? "Use the natural sentence above — it sounds better in everyday English."
+      : value;
+  };
+  window.NI_ENGLISH_EXPLANATION = englishExplanation;
+
   /* Word popup */
   const popup = document.createElement("div");
   popup.id = "niWordPopup"; popup.setAttribute("role", "dialog"); popup.setAttribute("aria-label", "Word meaning");
@@ -735,7 +775,7 @@
     msgs.append(d); msgs.scrollTop = msgs.scrollHeight; return d;
   };
   addMsg("tutor", "Hello! I am your English tutor. Ask me to correct a sentence, explain a word, or practise a conversation — just write it.");
-  fab.addEventListener("click", () => { overlay.classList.add("open"); $("#niChatInput", overlay).focus(); });
+  fab.addEventListener("click", () => { if (typeof window.NI_OPEN_CHAT === "function") window.NI_OPEN_CHAT(); else { overlay.classList.add("open"); $("#niChatInput", overlay).focus(); } });
   $(".ni-chat-close", overlay).addEventListener("click", () => overlay.classList.remove("open"));
   overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("open"); });
 
@@ -760,8 +800,7 @@
     if (sendButton) sendButton.disabled = true;
     input.disabled = true;
     input.value = ""; addMsg("user", value);
-    const meaningMatch = value.match(/meaning of\s+([A-Za-z'-]+)/i) || value.match(/([A-Za-z'-]+)\s+(ka|ki)?\s*(matlab|meaning)/i);
-    const askedWord = meaningMatch ? (meaningMatch[1] || "").toLowerCase() : null;
+    const askedWord = askedMeaningWord(value);
     const loading = addMsg("tutor", "Your tutor is thinking… usually 8–20 seconds.");
     let result = null, offline = false;
     try {
@@ -782,23 +821,28 @@
     if (!result) { addMsg("tutor", "The AI tutor is busy right now and offline help could not answer that. Please try again in a little while."); return; }
     const lines = [];
     if (result.natural) lines.push("Natural English: " + result.natural);
-    if (result.hindi) lines.push("हिंदी: " + result.hindi);
-    if (result.explanation) lines.push(result.explanation);
+    if (result.hindi) lines.push("Hindi meaning: " + result.hindi);
+    if (result.explanation) lines.push(englishExplanation(result.explanation));
     if (result.reply) lines.push(result.reply);
     if (result.alternative) lines.push("You can also say: " + result.alternative);
     if (offline) lines.push("(Offline help — the AI is busy; you can try again.)");
     addMsg("tutor", lines.join("\n"));
-    const wordToSave = askedWord || (result.natural && dict[result.natural.toLowerCase().trim()] ? result.natural.toLowerCase().trim() : null);
-    if (wordToSave) saveRow(wordToSave, result.hindi || dict[wordToSave]);
+    if (askedWord) saveRow(askedWord, dict[askedWord] || result.hindi);
   });
 
   /* Main tutor chat: add Save-this-word to tutor cards */
   const chatMessages = $("#chatMessages");
   if (chatMessages) {
     const decorate = () => $$(".sentence-help", chatMessages).forEach((card) => {
-      if (card.querySelector(".ni-save-word-row")) return;
-      const text = card.innerText || "";
-      const found = Object.keys(dict).find((w) => new RegExp("\\b" + w + "\\b", "i").test(text));
+      if (card.dataset.niSaveChecked) return;
+      card.dataset.niSaveChecked = "1";
+      // Only the learner's own preceding message decides: a save row
+      // appears solely when they asked a word meaning (never for a
+      // normal sentence, never the word "meaning" from a card label).
+      let prev = card.previousElementSibling, userText = "";
+      while (prev && !prev.classList.contains("user-message")) prev = prev.previousElementSibling;
+      if (prev) userText = prev.querySelector("p")?.textContent || "";
+      const found = askedMeaningWord(userText);
       if (!found) return;
       const row = document.createElement("div"); row.className = "ni-actions ni-save-word-row";
       const b = document.createElement("button"); b.type = "button"; b.className = "ni-btn";
