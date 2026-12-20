@@ -434,3 +434,8 @@ assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuiz
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
 assert(html.includes('src="app.js?v=20261204-2"') && html.includes('src="audio-library.js?v=20261204-2"'), "The reliability release must use fresh app and audio-library asset URLs");
 assert(phase2Worker.includes('100ni-shell-v13'), "The offline shell cache must be refreshed for the reliability release");
+
+assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
+assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
+assert(js.includes("const intervals = [1, 3, 7, 14, 30, 60, 90]") && js.includes("review.due = vocabularyReviewDate(review.interval)"), "Remembered words must be scheduled at increasing intervals");
+assert(js.includes('review.due = vocabularyReviewDate(1)') && js.includes("vocabReviewQueue.push(item)"), "Words marked for more practice must return in-session and be due tomorrow");
