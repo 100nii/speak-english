@@ -4,5 +4,5 @@ window.NI_CONFIG = {
   // Direct Android APK download. Set this to the hosted 100NI.apk URL
   // (for example a GitHub Release asset) and the Download app button will
   // start the download immediately. Empty = one-tap PWA install prompt.
-  apkUrl: ""
+  apkUrl: "https://github.com/100nii/speak-english/releases/latest/download/100NI.apk"
 };
