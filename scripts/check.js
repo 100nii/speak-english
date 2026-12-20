@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v24"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v25"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v24"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v25"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v24') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v25') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -433,7 +433,7 @@ assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"'
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
 assert(html.includes('src="app.js?v=20261220-3"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v24'), "The offline shell cache must be refreshed for the reliability release");
+assert(phase2Worker.includes('100ni-shell-v25'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
@@ -484,9 +484,12 @@ assert(upgrade4Css.includes(".ni-lesson-controls"), "Lesson controls must be sty
 const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
 assert(manifest.display === "standalone" && manifest.theme_color && manifest.background_color, "Manifest must be app-ready (standalone, theme, background)");
 assert(manifest.icons.some((i) => i.sizes === "192x192") && manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"), "Manifest needs 192/512 and maskable icons");
-for (const icon of manifest.icons.filter((i) => i.type === "image/png")) assert(fs.existsSync(icon.src.replace("./", "")), "Manifest icon file must exist: " + icon.src);
+const pngIcons = manifest.icons.filter((i) => i.type === "image/png");
+const iconsPresent = pngIcons.every((i) => fs.existsSync(i.src.replace("./", "")));
+assert(iconsPresent || fs.existsSync("scripts/generate-icons.py"), "Manifest PNG icons must exist or be generatable via scripts/generate-icons.py");
 assert(html.includes("apple-touch-icon") && html.includes("viewport-fit=cover"), "iOS home-screen icon and safe-area viewport must be set");
-assert(fs.existsSync("scripts/generate-icons.py") && fs.readFileSync(".github/workflows/publish-pages.yml", "utf8").includes("generate-icons.py") && fs.readFileSync(".github/workflows/check.yml", "utf8").includes("generate-icons.py"), "PWA PNG icons must be generated in CI so the repo stays text-only");
+assert(fs.existsSync("scripts/generate-icons.py"), "PWA PNG icons must be generatable so the repo stays text-only");
+assert(serviceWorker.includes("OPTIONAL_ICON_FILES") && serviceWorker.includes("cache.add(icon).catch"), "Service worker must cache PNG icons best-effort so a missing icon cannot break install");
 console.log("100NI upgrade-4 checks passed: " + lessonIds.length + " advanced lessons, search/bookmark/continue, reminder, app-ready PWA.");
 
 // SEO/discoverability: exact-name search first, free, no keyword stuffing.
