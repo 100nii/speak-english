@@ -431,12 +431,12 @@
     const done = new Set(store.get("100ni-big-lessons-4-v1", []));
     const bookmarks = new Set(store.get("100ni-bookmarks-v1", []));
     const el = document.createElement("section"); el.className = "ni-card"; el.id = "moreLessons";
-    el.innerHTML = `<p class="ni-eyebrow">MORE BIG LESSONS · LEVEL 1 SE 8 TAK</p>
-      <h2>Advanced Lessons — search karo, bookmark karo</h2>
-      <p>${LESSONS.length} aur bade lesson: grammar, speaking aur professional English. Lesson English me hai, Hindi sirf matlab ke liye. Har lesson me pattern, 8 example awaaz ke saath, aam galti, speaking + listening practice aur mini-quiz hai.</p>`;
+    el.innerHTML = `<p class="ni-eyebrow">MORE BIG LESSONS · LEVELS 1 TO 8</p>
+      <h2>More Lessons — search and bookmark</h2>
+      <p>${LESSONS.length} more big lessons: grammar, speaking and professional English. Lessons are in English; Hindi is used only for meanings and short hard-point notes. Each lesson has the pattern, 8 examples with voice, a common mistake, speaking + listening practice and a mini-quiz. Lessons unlock one by one — 🔒 lessons open when you reach them.</p>`;
     const controls = document.createElement("div"); controls.className = "ni-lesson-controls";
     controls.innerHTML = `
-      <input id="lessonSearch4" type="search" placeholder="Lesson search karo… (jaise: passive, interview)" aria-label="Search lessons">
+      <input id="lessonSearch4" type="search" placeholder="Search lessons… (for example: passive, interview)" aria-label="Search lessons">
       <select id="lessonLevel4" aria-label="Filter by level">
         <option value="0">All levels</option>
         ${[1,2,3,4,5,6,7,8].map((n) => `<option value="${n}">Level ${n}${n === 1 ? " (easy)" : n === 8 ? " (very hard)" : ""}</option>`).join("")}
@@ -444,7 +444,7 @@
       <select id="lessonTopic4" aria-label="Filter by topic">
         <option value="">All topics</option><option>Grammar</option><option>Speaking</option><option>Professional</option>
       </select>
-      <label class="ni-check"><input id="lessonBookmarked4" type="checkbox"> 🔖 Sirf bookmarked</label>`;
+      <label class="ni-check"><input id="lessonBookmarked4" type="checkbox"> 🔖 Bookmarked only</label>`;
     const continueRow = document.createElement("div"); continueRow.className = "ni-actions";
     const count = document.createElement("p"); count.className = "ni-meta"; count.setAttribute("role", "status");
     const list = document.createElement("div"); list.className = "ni-grammar-list";
@@ -453,6 +453,7 @@
 
     const saveBookmarks = () => store.set("100ni-bookmarks-v1", [...bookmarks]);
     const openLesson = (lesson) => {
+      if (window.NI_STAGE && !window.NI_STAGE.canOpenLesson("big4", lesson.id)) return;
       store.set("100ni-last-lesson-v1", { id: lesson.id, at: Date.now() });
       $$("button[data-lesson]", list).forEach((b) => b.classList.toggle("active", b.dataset.lesson === lesson.id));
       view.innerHTML = `
@@ -460,7 +461,7 @@
         <h3 style="font-size:24px;margin:6px 0">${esc(lesson.title)}</h3>
         <p><b>Pattern / Formula:</b> ${esc(lesson.formula)}</p>
         <p>${esc(lesson.en)}</p>
-        <p class="ni-hindi"><b>हिंदी में:</b> ${esc(lesson.hi)}</p>
+        <p class="ni-hindi"><b>Hindi note:</b> ${esc(lesson.hi)}</p>
         <p class="ni-meta">When to use it</p><p>${esc(lesson.when)} Say each example aloud three times: slow, normal, then without looking. Change one word and make your own sentence.</p>
         <p class="ni-meta">Examples — listen and repeat</p>
         ${lesson.examples.map(([en, hi]) => `<p class="ni-sentence" style="font-size:18px">${esc(en)}</p><p class="ni-hindi">${esc(hi)}</p>`).join("")}
@@ -476,17 +477,18 @@
       const status = document.createElement("p"); status.className = "ni-status"; status.setAttribute("role", "status");
       const idx = LESSONS.indexOf(lesson);
       const actions = document.createElement("div"); actions.className = "ni-actions";
-      const bookmarkBtn = btn(bookmarks.has(lesson.id) ? "🔖 Bookmarked ✓" : "🔖 Bookmark karo", "", () => {
+      const bookmarkBtn = btn(bookmarks.has(lesson.id) ? "🔖 Bookmarked ✓" : "🔖 Bookmark", "", () => {
         if (bookmarks.has(lesson.id)) bookmarks.delete(lesson.id); else bookmarks.add(lesson.id);
-        saveBookmarks(); bookmarkBtn.textContent = bookmarks.has(lesson.id) ? "🔖 Bookmarked ✓" : "🔖 Bookmark karo"; renderList();
+        saveBookmarks(); bookmarkBtn.textContent = bookmarks.has(lesson.id) ? "🔖 Bookmarked ✓" : "🔖 Bookmark"; renderList();
       });
       actions.append(
         btn("🔊 Listen to all examples", "primary", () => speakEn(lesson.examples.map((e) => e[0]).join(" "), status)),
-        btn("🔊 हिंदी matlab suno", "", () => speakHi(lesson.examples.map((e) => e[1]).join(" "), status)),
+        btn("🔊 Hindi meanings", "", () => speakHi(lesson.examples.map((e) => e[1]).join(" "), status)),
         bookmarkBtn,
         btn(done.has(lesson.id) ? "✓ Lesson complete" : "Mark lesson complete ✓", "", (e) => {
           done.add(lesson.id); store.set("100ni-big-lessons-4-v1", [...done]);
           e.target.textContent = "✓ Lesson complete"; activity("lesson", "Advanced lesson: " + lesson.title); renderList();
+          window.NI_STAGE?.refresh();
         }),
         btn("Next lesson →", "primary", () => openLesson(LESSONS[(idx + 1) % LESSONS.length]))
       );
@@ -500,7 +502,7 @@
         const b = btn(o.t, "", () => {
           $$("button", box).forEach((x) => { x.disabled = true; if (x.textContent === options[correct]) x.classList.add("answer-correct"); });
           if (!o.ok) b.classList.add("answer-wrong");
-          fb.textContent = (o.ok ? "✓ Sahi jawab! " : "Galat. ") + explain;
+          fb.textContent = (o.ok ? "✓ Correct! " : "Not quite. ") + explain;
         });
         b.style.display = "block"; b.style.margin = "8px 0"; b.style.textAlign = "left"; b.style.width = "100%"; b.style.minHeight = "52px";
         box.append(b);
@@ -517,16 +519,18 @@
         (!level || l.level === level) && (!topic || l.topic === topic) &&
         (!onlyBookmarked || bookmarks.has(l.id)) &&
         (!query || (l.title + " " + l.formula + " " + l.topic).toLowerCase().includes(query)));
-      count.textContent = matches.length + " / " + LESSONS.length + " lesson dikh rahe hain · " + done.size + " complete · " + bookmarks.size + " bookmarked";
+      count.textContent = matches.length + " / " + LESSONS.length + " lessons shown · " + done.size + " complete · " + bookmarks.size + " bookmarked";
       list.innerHTML = "";
       if (!matches.length) {
         const empty = document.createElement("p"); empty.className = "ni-status";
-        empty.textContent = "Koi lesson nahi mila. Search ya filter badal kar dekho.";
+        empty.textContent = "No lesson found. Try a different search or filter.";
         list.append(empty); return;
       }
       matches.forEach((lesson) => {
         const b = document.createElement("button"); b.type = "button"; b.dataset.lesson = lesson.id;
-        b.innerHTML = `<b>${done.has(lesson.id) ? "✓ " : ""}${bookmarks.has(lesson.id) ? "🔖 " : ""}${esc(lesson.title)}</b><small>Level ${lesson.level} · ${esc(lesson.topic)} · ${esc(lesson.formula)}</small>`;
+        const state = window.NI_STAGE ? window.NI_STAGE.lessonState("big4", lesson.id) : "current";
+        b.classList.toggle("ni-locked-item", state === "locked");
+        b.innerHTML = `<b>${state === "done" ? "✓ " : state === "locked" ? "🔒 " : "▶ "}${bookmarks.has(lesson.id) ? "🔖 " : ""}${esc(lesson.title)}</b><small>${state === "locked" ? "Locked · Level " + lesson.level + " · " + esc(lesson.topic) + " · Complete the previous lesson to open this one" : "Level " + lesson.level + " · " + esc(lesson.topic) + " · " + esc(lesson.formula)}</small>`;
         b.addEventListener("click", () => openLesson(lesson));
         list.append(b);
       });
@@ -538,6 +542,10 @@
       continueRow.append(btn("▶ Continue: " + lastLesson.title, "primary", () => openLesson(lastLesson)));
     }
     renderList();
+    window.NI_OPEN_LESSON4 = (id) => {
+      const lesson = LESSONS.find((l) => l.id === id);
+      if (lesson) openLesson(lesson);
+    };
     const big = $("#bigLessons");
     if (big) big.after(el); else learn.append(el);
   }
@@ -548,9 +556,9 @@
   function buildOptions() {
     const tools = $('[data-page="tools"]'); if (!tools || $("#niOptions")) return;
     const el = document.createElement("section"); el.className = "ni-card"; el.id = "niOptions";
-    el.innerHTML = `<p class="ni-eyebrow">OPTIONS · APNE HISAAB SE SET KARO</p>
-      <h2>App aur Daily Reminder</h2>
-      <p>100NI ko phone ki home screen par app ki tarah lagao, aur roz practice ka reminder time set karo. Sab setting isi phone me save hoti hai, koi account nahi chahiye.</p>`;
+    el.innerHTML = `<p class="ni-eyebrow">OPTIONS · SET IT YOUR WAY</p>
+      <h2>App and Daily Reminder</h2>
+      <p>Put 100NI on your phone home screen like an app, and set a daily practice reminder time. Every setting is saved on this phone only — no account needed.</p>`;
     const status = document.createElement("p"); status.className = "ni-status"; status.setAttribute("role", "status");
     const actions = document.createElement("div"); actions.className = "ni-actions";
     actions.append(btn("📲 Install 100NI app", "primary", async () => {
@@ -558,32 +566,32 @@
         let choice = null;
         try { await deferredInstall.prompt(); choice = await deferredInstall.userChoice; } catch { choice = null; }
         status.textContent = choice && choice.outcome === "accepted"
-          ? "✓ 100NI home screen par lag gaya. Ab app ki tarah kholo."
-          : "Koi baat nahi. Jab chaho, yahi button dabaa kar install kar lena.";
+          ? "✓ 100NI is on your home screen. Open it like an app."
+          : "No problem. Tap this button any time to install it.";
         deferredInstall = null;
       } else if (window.matchMedia("(display-mode: standalone)").matches) {
-        status.textContent = "✓ 100NI pehle se app ki tarah chal raha hai.";
+        status.textContent = "✓ 100NI is already running like an app.";
       } else {
-        status.textContent = "Android Chrome: upar ⋮ menu → “Add to Home screen / Install app”. iPhone Safari: Share → “Add to Home Screen”.";
+        status.textContent = "Android Chrome: ⋮ menu → “Add to Home screen / Install app”. iPhone Safari: Share → “Add to Home Screen”.";
       }
     }));
     const reminder = store.get("100ni-reminder-v1", { time: "", dismissedDate: "" });
     const row = document.createElement("div"); row.className = "ni-lesson-controls";
-    row.innerHTML = `<label class="ni-check">⏰ Roz reminder time
+    row.innerHTML = `<label class="ni-check">⏰ Daily reminder time
       <input id="reminderTime4" type="time" value="${esc(reminder.time || "")}" aria-label="Daily reminder time"></label>`;
     const saveRow = document.createElement("div"); saveRow.className = "ni-actions";
     saveRow.append(
-      btn("Reminder save karo", "primary", () => {
+      btn("Save reminder", "primary", () => {
         const time = $("#reminderTime4", el)?.value || "";
         store.set("100ni-reminder-v1", { time, dismissedDate: "" });
         status.textContent = time
-          ? "✓ Roz " + time + " baje ke baad 100NI kholne par practice reminder dikhega."
-          : "Reminder band kar diya gaya hai.";
+          ? "✓ After " + time + " every day, opening 100NI will show a practice reminder."
+          : "Reminder turned off.";
       }),
-      btn("Reminder band karo", "", () => {
+      btn("Turn reminder off", "", () => {
         store.set("100ni-reminder-v1", { time: "", dismissedDate: "" });
         const input = $("#reminderTime4", el); if (input) input.value = "";
-        status.textContent = "Reminder band kar diya gaya hai.";
+        status.textContent = "Reminder turned off.";
       })
     );
     el.append(actions, row, saveRow, status);
@@ -601,17 +609,17 @@
     const home = $(".home-v2"); if (!home || $("#niReminderBanner")) return;
     const banner = document.createElement("section");
     banner.className = "ni-card ni-reminder"; banner.id = "niReminderBanner";
-    banner.innerHTML = `<p class="ni-eyebrow">⏰ AAJ KI PRACTICE</p>
-      <h2>English practice ka time ho gaya!</h2>
-      <p>Sirf 10 minute: ek lesson, kuch sentence zor se bolo, aur ek quiz. Roz ki chhoti practice hi bolna sikhati hai.</p>`;
+    banner.innerHTML = `<p class="ni-eyebrow">⏰ TODAY'S PRACTICE</p>
+      <h2>Time for your English practice!</h2>
+      <p>Just 10 minutes: one lesson, say a few sentences aloud, and one quiz. Small daily practice is what teaches you to speak.</p>`;
     const actions = document.createElement("div"); actions.className = "ni-actions";
     actions.append(
-      btn("Practice shuru karo →", "primary", () => {
+      btn("Start practising →", "primary", () => {
         const target = $("#moreLessons") || $("#sixtyDayPath");
         if (target && typeof window.navigateToTarget === "function") window.navigateToTarget(target);
         else if (target) target.scrollIntoView({ behavior: "smooth" });
       }),
-      btn("Aaj ke liye band karo", "", () => {
+      btn("Dismiss for today", "", () => {
         store.set("100ni-reminder-v1", { time: reminder.time, dismissedDate: today });
         banner.remove();
       })

@@ -1,0 +1,32 @@
+/* 100NI upgrade-5: stage card, one-by-one lesson path, locked message.
+   Hard words are inline spans (not buttons) so surrounding spaces and
+   punctuation are preserved exactly. */
+.ni-hard-word{display:inline;border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted #1686cf 2px;text-underline-offset:3px;cursor:pointer}
+.ni-hard-word:focus-visible{outline:2px solid #1686cf;outline-offset:2px;border-radius:3px}
+.ni-stage-card{margin-top:14px}
+.ni-stage-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 2px}
+.ni-stage-chips span{background:#e9f8ef;border:1px solid #79c49f;color:#145b3d;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:800}
+.ni-stage-req{font-size:15px}
+.ni-stage-locked-preview{display:grid;gap:3px;width:100%;text-align:left;margin-top:14px;border:1.5px dashed #b9d4e6;background:#f4fafd;color:#31546e;border-radius:15px;padding:14px 16px;cursor:pointer;min-height:56px}
+.ni-stage-locked-preview b{font-size:15.5px}
+.ni-stage-locked-preview small{color:#647d90;line-height:1.55;font-size:13px}
+.ni-path-list{display:grid;gap:8px;margin-top:12px}
+.ni-path-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid #e1edf5;background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;color:#24334a;min-height:56px}
+.ni-path-item .ni-path-icon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eef6fc;font-weight:900}
+.ni-path-item.done{border-color:#bfe3d2;background:#f4fbf7}
+.ni-path-item.done .ni-path-icon{background:#e9f8ef;color:#145b3d}
+.ni-path-item.current{border-color:#1686cf;background:#edf8ff;box-shadow:0 8px 22px rgba(22,134,207,.14)}
+.ni-path-item.current .ni-path-icon{background:#1686cf;color:#fff}
+.ni-path-item.locked{opacity:.72;background:#f7fafc}
+.ni-path-item.locked .ni-path-title b{color:#5d7689}
+.ni-path-title{display:grid;gap:2px;min-width:0}
+.ni-path-title b{font-size:15px;overflow-wrap:anywhere}
+.ni-path-title small{color:#647d90;line-height:1.45}
+.ni-grammar-list button.ni-locked-item{opacity:.72;background:#f7fafc}
+#niLockedBox{position:fixed;left:14px;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:97;background:#fff;border:1px solid #dcebf5;border-radius:18px;box-shadow:0 18px 44px rgba(16,42,63,.28);padding:16px;display:none}
+#niLockedBox.open{display:block}
+#niLockedBox b{font-size:18px;color:#173b56}
+.ni-locked-body{color:#40586b;line-height:1.65;margin:8px 0 2px}
+#sixtyDayPath.ni-collapsed .ni-day-grid{display:none}
+.ni-collapse-toggle{margin-top:12px}
+@media(min-width:700px){#niLockedBox{left:auto;width:380px}}

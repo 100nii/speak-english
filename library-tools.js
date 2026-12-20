@@ -173,9 +173,12 @@
       row.className = "saved-library-item";
       const description = document.createElement("div");
       const title = document.createElement("b");
-      title.textContent = item.title;
+      const locked = item.type === "lesson" && window.NI_STAGE
+        && window.NI_STAGE.lessonState("course", item.course + "-" + (item.number - 1)) === "locked";
+      title.textContent = (locked ? "🔒 " : "") + item.title;
       const type = document.createElement("small");
-      type.textContent = item.type === "lesson" ? "Lesson · " + item.course : "Story";
+      type.textContent = locked ? "Locked · Complete the previous lesson to open this one"
+        : item.type === "lesson" ? "Lesson · " + item.course : "Story";
       description.append(title, type);
       const actions = document.createElement("div");
       actions.className = "saved-library-actions";
@@ -192,7 +195,13 @@
     });
   }
   function openSaved(item) {
+    if (item.type === "lesson" && window.NI_STAGE
+        && !window.NI_STAGE.canOpenLesson("course", item.course + "-" + (item.number - 1))) return;
     if (item.type === "story") {
+      const order = [...storyPicker.options].map((option) => option.value);
+      const index = order.indexOf(item.id);
+      const level = index >= 11 ? 3 : index >= 6 ? 2 : 1;
+      if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(level, "This story")) return;
       storyPicker.value = item.id;
       storyPicker.dispatchEvent(new Event("change", { bubbles: true }));
       document.querySelector('[data-tab="practice"]')?.click();
