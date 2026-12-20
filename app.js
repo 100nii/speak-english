@@ -1177,13 +1177,33 @@ function renderDailyWord() {
   $("#saveWordOfDay").disabled = saved;
   $("#saveWordOfDay").textContent = saved ? "✓ Saved to word book" : "＋ Save word";
 }
+function vocabularyReviewDate(offset = 0) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + offset);
+  return localDateKey(date);
+}
+function ensureVocabularyReview(item) {
+  if (!item.review || typeof item.review !== "object") item.review = { due: vocabularyReviewDate(), interval: 0, repetitions: 0, lastReviewed: null };
+  if (typeof item.review.due !== "string") item.review.due = vocabularyReviewDate();
+  if (!Number.isFinite(item.review.interval)) item.review.interval = 0;
+  if (!Number.isFinite(item.review.repetitions)) item.review.repetitions = 0;
+  return item.review;
+}
+function persistVocabulary() {
+  localStorage.setItem("100ni-vocabulary", JSON.stringify(savedVocabulary));
+}
+function getVocabularyDueWords() {
+  const today = localDateKey();
+  return savedVocabulary.filter(item => ensureVocabularyReview(item).due <= today);
+}
 function saveVocabularyWord(word, meaning) {
   const cleanWord = word.trim(), cleanMeaning = meaning.trim();
   if (!cleanWord || !cleanMeaning) return false;
   const exists = savedVocabulary.some(item => item.word.toLowerCase() === cleanWord.toLowerCase());
   if (!exists) {
-    savedVocabulary.unshift({word:cleanWord,meaning:cleanMeaning});
-    localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));
+    savedVocabulary.unshift({word:cleanWord,meaning:cleanMeaning,review:{due:vocabularyReviewDate(),interval:0,repetitions:0,lastReviewed:null}});
+    persistVocabulary();
     renderVocabulary();
     recordLearningActivity("word", "Saved vocabulary: " + cleanWord);
     return true;
@@ -1194,15 +1214,21 @@ function saveVocabularyWord(word, meaning) {
 }
 function renderVocabulary() {
   const list=$("#vocabularyList"); list.innerHTML="";
+  const dueCount = getVocabularyDueWords().length;
+  $("#vocabDueCount").textContent = dueCount + (dueCount === 1 ? " word due today" : " words due today");
+  $("#vocabReviewHint").textContent = dueCount ? "Start with these words. You can also review your full list anytime." : savedVocabulary.length ? "You are up to date. Review all words to keep them fresh." : "Save a word to begin building your personal review list.";
   $("#startVocabReview").disabled = savedVocabulary.length === 0;
   if(!savedVocabulary.length){const empty=document.createElement("p");empty.className="empty-vocab";empty.textContent="Your saved words will appear here.";list.append(empty);return;}
   savedVocabulary.forEach((item,index)=>{
+    const review = ensureVocabularyReview(item);
     const row=document.createElement("div");row.className="vocab-row";
     const words=document.createElement("span");const word=document.createElement("b");word.textContent=item.word;const meaning=document.createElement("small");meaning.textContent=item.meaning;words.append(word,meaning);
+    const due=document.createElement("small");due.className="vocab-review-date";due.textContent=review.due <= localDateKey() ? "Due for review" : "Next review: " + review.due;words.append(due);
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+item.word);
-    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);localStorage.setItem("100ni-vocabulary",JSON.stringify(savedVocabulary));renderVocabulary();renderDashboardProgress();});
+    remove.addEventListener("click",()=>{savedVocabulary.splice(index,1);persistVocabulary();renderVocabulary();renderDashboardProgress();});
     row.append(words,remove);list.append(row);
   });
+  persistVocabulary();
 }
 $("#saveVocab").addEventListener("click",()=>{
   const word=$("#vocabWord").value.trim(), meaning=$("#vocabMeaning").value.trim();
@@ -1222,6 +1248,7 @@ $("#saveWordOfDay").addEventListener("click", () => {
 let vocabReviewQueue = [];
 let vocabReviewIndex = 0;
 let vocabNeedsPractice = 0;
+let vocabReviewRetried = new Set();
 function renderVocabFlashcard() {
   const review = $("#vocabReview");
   const start = $("#startVocabReview");
@@ -1229,15 +1256,16 @@ function renderVocabFlashcard() {
     review.hidden = false;
     $("#vocabReviewWord").textContent = "Review complete!";
     $("#vocabReviewMeaning").hidden = true;
-    $("#vocabReviewCount").textContent = vocabReviewQueue.length + " cards";
+    $("#vocabReviewCount").textContent = vocabReviewQueue.length + " review steps";
     $("#vocabReveal").hidden = true;
     $("#vocabAgain").hidden = true;
     $("#vocabKnow").hidden = true;
     $("#endVocabReview").hidden = true;
-    $("#vocabReviewStatus").textContent = vocabNeedsPractice ? vocabNeedsPractice + " word(s) marked to practise again. You can start another round whenever you like." : "Great work — you reviewed every saved word.";
-    start.disabled = false;
-    start.textContent = "Review saved words again";
-    recordLearningActivity("practice", "Reviewed " + vocabReviewQueue.length + " vocabulary words");
+    $("#vocabReviewStatus").textContent = vocabNeedsPractice ? "You revisited " + vocabNeedsPractice + " word(s). They are scheduled for tomorrow — keep going!" : "Excellent. Your next reviews have been scheduled using spaced repetition.";
+    start.disabled = savedVocabulary.length === 0;
+    start.textContent = "Start smart review";
+    renderVocabulary();
+    recordLearningActivity("practice", "Completed smart vocabulary review");
     return;
   }
   const item = vocabReviewQueue[vocabReviewIndex];
@@ -1251,13 +1279,16 @@ function renderVocabFlashcard() {
   $("#vocabKnow").hidden = false;
   $("#endVocabReview").hidden = false;
   $("#vocabReveal").textContent = "Show Hindi meaning";
-  $("#vocabReviewStatus").textContent = "";
+  $("#vocabReviewStatus").textContent = "Think of the meaning first, then reveal it to check.";
 }
 $("#startVocabReview").addEventListener("click", () => {
   if (!savedVocabulary.length) return;
-  vocabReviewQueue = [...savedVocabulary];
+  const due = getVocabularyDueWords();
+  const selected = due.length ? due : savedVocabulary;
+  vocabReviewQueue = [...selected].sort((a,b) => ensureVocabularyReview(a).due.localeCompare(ensureVocabularyReview(b).due));
   vocabReviewIndex = 0;
   vocabNeedsPractice = 0;
+  vocabReviewRetried = new Set();
   $("#startVocabReview").textContent = "Reviewing…";
   $("#startVocabReview").disabled = true;
   renderVocabFlashcard();
@@ -1268,11 +1299,30 @@ $("#vocabReveal").addEventListener("click", () => {
   $("#vocabReveal").textContent = meaning.hidden ? "Show Hindi meaning" : "Hide Hindi meaning";
 });
 $("#vocabAgain").addEventListener("click", () => {
+  const item = vocabReviewQueue[vocabReviewIndex];
+  const review = ensureVocabularyReview(item);
+  review.interval = 0;
+  review.repetitions = 0;
+  review.due = vocabularyReviewDate(1);
+  review.lastReviewed = localDateKey();
+  if (!vocabReviewRetried.has(item.word.toLowerCase())) {
+    vocabReviewRetried.add(item.word.toLowerCase());
+    vocabReviewQueue.push(item);
+  }
   vocabNeedsPractice++;
+  persistVocabulary();
   vocabReviewIndex++;
   renderVocabFlashcard();
 });
 $("#vocabKnow").addEventListener("click", () => {
+  const item = vocabReviewQueue[vocabReviewIndex];
+  const review = ensureVocabularyReview(item);
+  const intervals = [1, 3, 7, 14, 30, 60, 90];
+  review.repetitions = Math.min(review.repetitions + 1, intervals.length);
+  review.interval = intervals[review.repetitions - 1];
+  review.due = vocabularyReviewDate(review.interval);
+  review.lastReviewed = localDateKey();
+  persistVocabulary();
   vocabReviewIndex++;
   renderVocabFlashcard();
 });
