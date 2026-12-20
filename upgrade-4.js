@@ -561,8 +561,14 @@
       <p>Put 100NI on your phone home screen like an app, and set a daily practice reminder time. Every setting is saved on this phone only — no account needed.</p>`;
     const status = document.createElement("p"); status.className = "ni-status"; status.setAttribute("role", "status");
     const actions = document.createElement("div"); actions.className = "ni-actions";
-    actions.append(btn("📲 Install 100NI app", "primary", async () => {
-      if (deferredInstall) {
+    actions.append(btn("⬇ Download app", "primary", async () => {
+      const apkUrl = window.NI_CONFIG && window.NI_CONFIG.apkUrl;
+      if (apkUrl) {
+        status.textContent = "Downloading 100NI… Android may ask you to allow installing from your browser. Tap Allow, then Install.";
+        const link = document.createElement("a");
+        link.href = apkUrl; link.download = "100NI.apk";
+        document.body.append(link); link.click(); link.remove();
+      } else if (deferredInstall) {
         let choice = null;
         try { await deferredInstall.prompt(); choice = await deferredInstall.userChoice; } catch { choice = null; }
         status.textContent = choice && choice.outcome === "accepted"
