@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v28"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v29"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v28"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v29"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v28') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v29') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -433,7 +433,7 @@ assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"'
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
 assert(html.includes('src="app.js?v=20261220-5"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v28'), "The offline shell cache must be refreshed for the reliability release");
+assert(phase2Worker.includes('100ni-shell-v29'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
@@ -462,7 +462,7 @@ assert(workerSource.includes("application/json") && workerSource.includes("415")
 assert(workerSource.includes("caches.default") && workerSource.includes("translateCacheKey"), "Identical translations must be cacheable without spending provider quota");
 assert(js.includes("aiAnswerCache") && js.includes("aiInFlight") && js.includes("AI_SEND_COOLDOWN_MS"), "Frontend must cache identical answers, dedupe double-taps and cool down rapid AI sends");
 assert(upgrade3Js.includes("sendButton.disabled = true"), "Floating chat must disable Send while waiting");
-assert(html.includes('src="upgrade-3.js?v=20261220-4"'), "Hardened floating chat must use a fresh asset URL");
+assert(html.includes('src="upgrade-3.js?v=20261220-5"'), "Hardened floating chat must use a fresh asset URL");
 console.log("100NI hardening checks passed: rate limit, token caps, caches, send cooldown.");
 
 // Upgrade-4: advanced lessons data module, options, app-ready PWA shell.
@@ -657,13 +657,13 @@ console.log("100NI full-screen chat checks passed: big chat tab, place preserved
 // Meaning / Save word / Ask AI / Listen, main app + topic pages.
 const selectionTools = require("../selection-tools.js");
 const selectionSrc = fs.readFileSync("selection-tools.js", "utf8");
-assert(html.includes('src="selection-tools.js?v=20261220-1"'),
+assert(html.includes('src="selection-tools.js?v=20261220-2"'),
   "Selection tools must load on the main app");
-assert(serviceWorker.includes('"./selection-tools.js"') && serviceWorker.includes("100ni-shell-v28"),
+assert(serviceWorker.includes('"./selection-tools.js"') && serviceWorker.includes("100ni-shell-v29"),
   "Selection tools must be precached with a bumped shell cache");
 for (const page of fs.readdirSync("topics").filter((name) => name.endsWith(".html"))) {
   const topicHtml = fs.readFileSync("topics/" + page, "utf8");
-  assert(topicHtml.includes('src="../selection-tools.js?v=20261220-1"') &&
+  assert(topicHtml.includes('src="../selection-tools.js?v=20261220-2"') &&
          topicHtml.includes('src="../language-engine.js"') &&
          topicHtml.includes('src="../config.js"'),
     page + " must load selection tools with offline engine + AI config");
@@ -711,3 +711,48 @@ assert(selectionSrc.includes("NI_OPEN_CHAT") && selectionSrc.includes("requestSu
 assert(selectionSrc.includes("speakHindi") && selectionSrc.includes("NI_PICK_BEST_VOICE"),
   "Listen uses natural device voice first, Hindi voice for Hindi text");
 console.log("100NI selection-tools checks passed: select word/sentence -> meaning, save, ask AI, listen.");
+
+// Word Deck 10,000 words (Yogesh 2026-12-20): FreeDict eng-hin (GPL-2+)
+// Hindi meanings, frequency order, batches of 100, lazy chunks.
+const deckManifest = JSON.parse(fs.readFileSync("data/words-manifest.json", "utf8"));
+assert(deckManifest.total >= 9000 && deckManifest.batchSize === 100 && deckManifest.unlockStarted === 80,
+  "Word Deck manifest: ~10,000 words, batches of 100, unlock at 80 started");
+const deckWords = [];
+for (const chunk of deckManifest.chunks) {
+  assert(fs.existsSync("data/" + chunk.file), "Deck chunk exists: " + chunk.file);
+  deckWords.push(...JSON.parse(fs.readFileSync("data/" + chunk.file, "utf8")));
+}
+assert(deckWords.length === deckManifest.total && deckWords.length >= 9000,
+  "Deck chunks hold the full word count: " + deckWords.length);
+assert.equal(new Set(deckWords.map(([w]) => w)).size, deckWords.length,
+  "Deck words are deduped");
+assert(deckWords.every(([w, hi]) => w && /[\u0900-\u097F]/.test(hi)),
+  "Every deck word has a Hindi meaning");
+assert(deckWords[0][0] === "confident" && deckWords.some(([w]) => w === "exactly"),
+  "Original 103 deck words stay first, existing progress carries over");
+const sampleDeck = Object.fromEntries(deckWords.map(([w, hi]) => [w, hi]));
+assert(sampleDeck.apple.includes("सेब") && sampleDeck.government.includes("सरकार") &&
+       sampleDeck.beautiful.includes("सुंदर"),
+  "Sample Hindi meanings are real dictionary entries");
+const lookupA = JSON.parse(fs.readFileSync("data/lookup-a.json", "utf8"));
+assert(lookupA.apple && lookupA.apple[0].includes("सेब"),
+  "Selection lookup letter files carry Hindi meanings");
+const upgrade3Src = fs.readFileSync("upgrade-3.js", "utf8");
+assert(upgrade3Src.includes("DECK_TOTAL = 10000") && upgrade3Src.includes("deckBatchUnlocked") &&
+       upgrade3Src.includes("IntersectionObserver") && upgrade3Src.includes("data/words-"),
+  "Deck lazy-loads chunks and gates batches (not all at once)");
+const batch0 = deckWords.slice(0, 100).map(([w]) => w);
+const state79 = Object.fromEntries(batch0.slice(0, 79).map((w) => [w, { step: 1 }]));
+const state80 = Object.fromEntries(batch0.slice(0, 80).map((w) => [w, { step: 1 }]));
+// deckBatchUnlocked logic replicated from upgrade-3.js NI_DECK
+const batchUnlocked = (batch, state, wordsByBatch) =>
+  batch <= 0 || (wordsByBatch[batch - 1] || []).filter((w) => state[w]).length >= 80;
+assert(batchUnlocked(0, {}, [batch0]) && !batchUnlocked(1, state79, [batch0]) &&
+       batchUnlocked(1, state80, [batch0]),
+  "Batch unlock: 80 started words open the next batch, 79 does not");
+assert(serviceWorker.includes('"./data/words-01.json"') && !serviceWorker.includes("words-02"),
+  "Service worker precaches only the first deck chunk; the rest lazy-load");
+assert(fs.readFileSync("data/README.md", "utf8").includes("GPL-2+") &&
+       fs.readFileSync("data/README.md", "utf8").includes("FreeDict"),
+  "Deck data source + licence attribution recorded");
+console.log("100NI word-deck checks passed: " + deckWords.length + " words, batches of 100.");

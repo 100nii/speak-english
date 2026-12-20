@@ -368,6 +368,34 @@
     sheet.classList.add("open");
   }
 
+
+  /* Lazy 10,000-word deck lookup: fetch only the selected word's letter
+     file (data/lookup-<letter>.json, ~4-58 KB) on a dictionary miss.
+     Works from the main app and from topics/ pages. */
+  var lookupCache = {};
+  function deckLookup(word) {
+    var key = wordKey(word);
+    var letter = key.charAt(0);
+    if (!/^[a-z]$/.test(letter)) return Promise.resolve(null);
+    if (!lookupCache[letter]) {
+      var base = /\/topics\//.test(root.location.pathname) ? "../data/" : "data/";
+      lookupCache[letter] = fetch(base + "lookup-" + letter + ".json")
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .catch(function () { return {}; });
+    }
+    return lookupCache[letter].then(function (map) {
+      var forms = [key, key.replace(/ing$/, ""), key.replace(/ing$/, "e"),
+        key.replace(/ed$/, ""), key.replace(/ed$/, "e"),
+        key.replace(/ies$/, "y"), key.replace(/es$/, ""), key.replace(/s$/, "")];
+      for (var i = 0; i < forms.length; i += 1) {
+        if (forms[i] && map[forms[i]]) {
+          return { word: key, hindi: map[forms[i]][0], note: map[forms[i]][1] || "" };
+        }
+      }
+      return null;
+    });
+  }
+
   function showMeaning(text) {
     var clean = cleanSelection(text);
     if (!clean) return;
@@ -394,7 +422,15 @@
       }
     }
     renderSheet(clean, "Finding the Hindi meaning…", "", "");
-    aiMeaning(clean).then(function (result) {
+    (isSingleWord(clean) ? deckLookup(clean) : Promise.resolve(null)).then(function (deckHit) {
+      if (deckHit) {
+        meaningCache[clean] = { hindi: deckHit.hindi, note: deckHit.note, pronunciation: "" };
+        renderSheet(clean, deckHit.hindi, deckHit.note, "");
+        return null;
+      }
+      return aiMeaning(clean);
+    }).then(function (result) {
+      if (!result) return;
       var hindi = (result && result.hindi) || "";
       var note = "";
       if (result && result.explanation) {

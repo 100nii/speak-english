@@ -456,55 +456,166 @@
     host.after(el); render();
   }
 
-  /* ---------- Vocabulary spaced repetition deck ---------- */
+  /* ---------- Vocabulary spaced repetition deck: 10,000 words ----------
+     Data: data/words-01.json .. words-10.json (1,000 words each, lazy-loaded;
+     see data/README.md for source + licence). Words come in batches of 100:
+     finish (start) 80 words of a batch to unlock the next batch — never all
+     at once. Progress uses the original key/format, so existing deck
+     progress and saved words carry over unchanged. */
+  const DECK_TOTAL = 10000, DECK_BATCH = 100, DECK_UNLOCK = 80;
+  function deckBatchUnlocked(batch, state, wordsByBatch) {
+    if (batch <= 0) return true;
+    const prev = wordsByBatch[batch - 1] || [];
+    return prev.filter((w) => state[w]).length >= DECK_UNLOCK;
+  }
+  window.NI_DECK = { total: DECK_TOTAL, batchSize: DECK_BATCH, unlockStarted: DECK_UNLOCK, batchUnlocked: deckBatchUnlocked };
   function buildVocabDeck() {
     const host = $("#vocabularyBook"); if (!host || $("#vocabDeck")) return;
     const intervals = [1, 3, 7, 14, 30, 60, 90];
     const state = store.get("100ni-vocab-sr-v1", {});
     const today = () => new Date().toISOString().slice(0, 10);
-    const el = card("vocabDeck", "REMEMBER WORDS · SPACED REPETITION", "Word Deck — useful words, revised at the right time",
-      VOCAB.length + " useful words. Tap “I remember” and the word returns after 1, 3, 7, 14, 30, 60, then 90 days. Tap “Again” and it comes back soon.");
+    const el = card("vocabDeck", "REMEMBER WORDS · SPACED REPETITION", "Word Deck — 10,000 useful words, one batch at a time",
+      "10,000 useful English words with Hindi meanings, in batches of 100. Start 80 words in a batch to unlock the next batch. Tap “I remember” and the word returns after 1, 3, 7, 14, 30, 60, then 90 days. Tap “Again” and it comes back soon.");
+    const meta = document.createElement("p"); meta.className = "ni-meta";
+    const batchEl = document.createElement("p"); batchEl.className = "ni-meta";
+    const search = document.createElement("input");
+    search.type = "search"; search.placeholder = "Search unlocked words…";
+    search.setAttribute("aria-label", "Search unlocked words");
+    search.style.cssText = "width:100%;min-height:48px;margin:8px 0;padding:10px 14px;border-radius:14px;border:1px solid #c9d8e8;font-size:16px";
+    const searchOut = document.createElement("div");
     const wordEl = document.createElement("p"); wordEl.className = "ni-sentence";
+    const posEl = document.createElement("p"); posEl.className = "ni-meta";
     const meanEl = document.createElement("p"); meanEl.className = "ni-hindi";
     const exEl = document.createElement("p");
-    const meta = document.createElement("p"); meta.className = "ni-meta";
     const status = document.createElement("p"); status.className = "ni-status"; status.setAttribute("role", "status");
-    let queue = [], current = null, revealed = false;
+    const actions = document.createElement("div"); actions.className = "ni-actions";
+    let chunks = {};          // chunkIndex -> rows
+    let loading = null;
+    let queue = [], current = null;
+    const startedCount = () => Object.keys(state).length;
+    const unlockedBatches = () => {
+      // A batch is unlocked when the previous batch has 80 started words.
+      // Started words are counted from progress keys; batch membership of
+      // not-yet-loaded chunks is unknown, so unlock grows chunk by chunk
+      // as data loads — in practice the current chunk always covers it.
+      let batch = 0;
+      while (batch < DECK_TOTAL / DECK_BATCH - 1) {
+        const rows = batchWords(batch);
+        if (!rows.length) break;
+        if (rows.filter(([w]) => state[w]).length < DECK_UNLOCK) break;
+        batch += 1;
+      }
+      return batch + 1; // number of unlocked batches
+    };
+    const batchWords = (batch) => {
+      const chunk = chunks[Math.floor(batch * DECK_BATCH / 1000)];
+      if (!chunk) return [];
+      const start = (batch * DECK_BATCH) % 1000;
+      return chunk.slice(start, start + DECK_BATCH);
+    };
+    const unlockedWords = () => {
+      const rows = [];
+      for (let b = 0; b < unlockedBatches(); b += 1) rows.push(...batchWords(b));
+      return rows;
+    };
+    const loadChunk = (index) => {
+      if (chunks[index]) return Promise.resolve(chunks[index]);
+      const name = "data/words-" + String(index + 1).padStart(2, "0") + ".json";
+      return fetch(name).then((r) => { if (!r.ok) throw new Error(name); return r.json(); })
+        .then((rows) => { chunks[index] = rows; return rows; });
+    };
+    const ensureData = () => {
+      if (loading) return loading;
+      status.textContent = "Loading your words…";
+      loading = loadChunk(0).then(async () => {
+        // Load further chunks only if progress has already unlocked them.
+        let index = 0;
+        while (unlockedBatches() * DECK_BATCH > (index + 1) * 1000 && index < 9) {
+          index += 1; await loadChunk(index);
+        }
+        status.textContent = "";
+      }).catch(() => {
+        // Offline before first download: fall back to the built-in 103 words.
+        chunks[0] = VOCAB.map(([w, hi, ex]) => [w, hi, "", ex]);
+        status.textContent = "You are offline, so the first words are shown. Connect once to load all 10,000 words.";
+      });
+      return loading;
+    };
     const refill = () => {
-      const due = VOCAB.filter(([w]) => !state[w] || state[w].due <= today());
-      queue = shuffle(due.length ? due : VOCAB);
+      const words = unlockedWords();
+      const due = words.filter(([w]) => !state[w] || state[w].due <= today());
+      queue = shuffle(due.length ? due : words);
     };
     const show = () => {
       if (!queue.length) refill();
-      current = queue[0]; revealed = false;
-      const learned = Object.keys(state).length;
-      meta.textContent = learned + " / " + VOCAB.length + " words started";
+      current = queue[0];
+      const batches = unlockedBatches();
+      meta.textContent = startedCount() + " / " + DECK_TOTAL + " words started";
+      batchEl.textContent = "Batch " + batches + " of " + (DECK_TOTAL / DECK_BATCH) +
+        " unlocked · 🔒 " + (DECK_TOTAL / DECK_BATCH - batches) + " batches locked" +
+        " · Start " + DECK_UNLOCK + " words in this batch to unlock the next";
+      if (!current) { wordEl.textContent = "Loading…"; return; }
       wordEl.textContent = current[0];
+      posEl.textContent = current[2] || "";
       meanEl.textContent = "Tap below to see the Hindi meaning";
       exEl.textContent = "";
     };
-    const actions = document.createElement("div"); actions.className = "ni-actions";
+    const advance = async () => {
+      queue.shift();
+      // Unlocking may need the next chunk (every 10 batches).
+      const needChunk = Math.floor(unlockedBatches() * DECK_BATCH / 1000);
+      if (!chunks[needChunk] && needChunk < 10) { try { await loadChunk(needChunk); } catch {} }
+      show();
+    };
     actions.append(
-      btn("🔊 Listen to the word", "primary", () => speakEn(current[0] + ". " + current[2], status)),
-      btn("Show Hindi meaning", "", () => { revealed = true; meanEl.textContent = current[1]; exEl.textContent = "Example: " + current[2]; }),
-      btn("🔊 Hindi meaning", "", () => speakHindi(current[1], status)),
+      btn("🔊 Listen to the word", "primary", () => current && speakEn(current[0] + (current[3] ? ". " + current[3] : ""), status)),
+      btn("Show Hindi meaning", "", () => { if (!current) return; meanEl.textContent = current[1]; exEl.textContent = current[3] ? "Example: " + current[3] : ""; }),
+      btn("🔊 Hindi meaning", "", () => current && speakHindi(current[1], status)),
       btn("✓ I remember — Next", "primary", () => {
+        if (!current) return;
         const rec = state[current[0]] || { step: 0 };
         const days = intervals[Math.min(rec.step, intervals.length - 1)];
         const due = new Date(); due.setDate(due.getDate() + days);
         state[current[0]] = { step: Math.min(rec.step + 1, intervals.length - 1), due: due.toISOString().slice(0, 10) };
-        store.set("100ni-vocab-sr-v1", state); queue.shift(); show();
+        store.set("100ni-vocab-sr-v1", state);
         status.textContent = "Well done. This word will return for revision in " + days + " day(s).";
+        advance();
       }),
       btn("↻ Again — Next", "", () => {
+        if (!current) return;
         state[current[0]] = { step: 0, due: today() };
         store.set("100ni-vocab-sr-v1", state);
         queue.push(queue.shift()); show();
         status.textContent = "No problem — this word will come back in this session.";
       })
     );
-    el.append(meta, wordEl, meanEl, exEl, actions, status);
-    host.after(el); refill(); show();
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      searchOut.innerHTML = "";
+      if (q.length < 2) return;
+      const hits = unlockedWords().filter(([w]) => w.includes(q)).slice(0, 8);
+      if (!hits.length) {
+        searchOut.innerHTML = "<p class=\"ni-meta\">No unlocked word matches. Locked batches: " +
+          (DECK_TOTAL / DECK_BATCH - unlockedBatches()) + " — keep learning to open them.</p>";
+        return;
+      }
+      hits.forEach(([w, hi, pos]) => {
+        const p = document.createElement("p");
+        p.innerHTML = "<b>" + esc(w) + "</b>" + (pos ? " <small>(" + esc(pos) + ")</small>" : "") +
+          " — <span class=\"ni-hindi\">" + esc(hi) + "</span>";
+        searchOut.append(p);
+      });
+    });
+    el.append(meta, batchEl, search, searchOut, wordEl, posEl, meanEl, exEl, actions, status);
+    host.after(el);
+    wordEl.textContent = "Loading…";
+    // Lazy: fetch the first chunk only when the deck is near the screen.
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); ensureData().then(show); }
+      }, { rootMargin: "600px" });
+      io.observe(el);
+    } else ensureData().then(show);
   }
 
   /* ---------- Next buttons + Hindi voice across existing sections ---------- */
@@ -604,7 +715,7 @@
     window.NI_CONTENT_COUNTS = {
       sentenceBank: ALL_SENTENCES.length,
       grammarLessons: GRAMMAR.length,
-      vocabWords: VOCAB.length,
+      vocabWords: DECK_TOTAL,
       situationSentences: Object.values(SITUATIONS).flat().length,
       sixtyDayDays: 60
     };
