@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v27"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v28"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v27"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v28"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v27') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v28') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -433,7 +433,7 @@ assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"'
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
 assert(html.includes('src="app.js?v=20261220-5"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v27'), "The offline shell cache must be refreshed for the reliability release");
+assert(phase2Worker.includes('100ni-shell-v28'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
@@ -652,3 +652,62 @@ assert(!js.includes("YOU CAN ALSO SAY") && js.includes("appendFollowupQuestion(c
 assert(worker.includes("alternative, reply and replyHindi must be empty strings"),
   "Worker prompt asks for one structured concise reply (code only until deployed)");
 console.log("100NI full-screen chat checks passed: big chat tab, place preserved, trimmed structured reply.");
+
+// Selection tools (Yogesh 2026-12-20): select any word/sentence ->
+// Meaning / Save word / Ask AI / Listen, main app + topic pages.
+const selectionTools = require("../selection-tools.js");
+const selectionSrc = fs.readFileSync("selection-tools.js", "utf8");
+assert(html.includes('src="selection-tools.js?v=20261220-1"'),
+  "Selection tools must load on the main app");
+assert(serviceWorker.includes('"./selection-tools.js"') && serviceWorker.includes("100ni-shell-v28"),
+  "Selection tools must be precached with a bumped shell cache");
+for (const page of fs.readdirSync("topics").filter((name) => name.endsWith(".html"))) {
+  const topicHtml = fs.readFileSync("topics/" + page, "utf8");
+  assert(topicHtml.includes('src="../selection-tools.js?v=20261220-1"') &&
+         topicHtml.includes('src="../language-engine.js"') &&
+         topicHtml.includes('src="../config.js"'),
+    page + " must load selection tools with offline engine + AI config");
+}
+assert(selectionSrc.includes('addEventListener("selectionchange"') &&
+       selectionSrc.includes('data-sel="meaning"') &&
+       selectionSrc.includes('data-sel="save"') &&
+       selectionSrc.includes('data-sel="ask"') &&
+       selectionSrc.includes('data-sel="listen"'),
+  "Selection bar offers Meaning, Save word, Ask AI and Listen");
+assert(selectionSrc.includes("input, textarea, select, [contenteditable], button") &&
+       selectionSrc.includes(".ni-hard-word"),
+  "Selection bar never interferes with typing, quiz answers or hard-word taps");
+assert.equal(selectionTools.cleanSelection("  I   didn’t  understand. "), "I didn't understand.",
+  "Selection text is cleaned (spaces + curly apostrophe)");
+assert(selectionTools.isSingleWord("didn't") && !selectionTools.isSingleWord("I didn't understand"),
+  "Single word vs sentence detection");
+assert(selectionTools.lookupMeaning("didn't").hindi.includes("did not"),
+  "Contraction meaning works offline (didn't)");
+assert(selectionTools.lookupMeaning("confident").hindi === "आत्मविश्वासी",
+  "Dictionary meaning works offline");
+assert(selectionTools.lookupMeaning("learning", { learn: "सीखना" }).hindi === "सीखना",
+  "Word forms resolve to the base word (learning -> learn)");
+assert.equal(selectionTools.lookupMeaning("zxqwunknown"), null,
+  "Unknown word falls through to AI meaning, never a guessed meaning");
+assert.equal(selectionTools.askQuestion("didn't"),
+  "What does \"didn't\" mean? Explain in simple English with the Hindi meaning.",
+  "Ask AI prefill question is English-first with Hindi meaning");
+const vocabEntry = selectionTools.buildVocabEntry([], "didn't", "नहीं किया", "2026-12-20");
+assert(vocabEntry.word === "didn't" && vocabEntry.meaning === "नहीं किया" &&
+       vocabEntry.review.due === "2026-12-20" && vocabEntry.review.interval === 0 &&
+       vocabEntry.review.repetitions === 0 && vocabEntry.review.lastReviewed === null,
+  "Saved selection uses the existing vocabulary-book format with review fields");
+assert.equal(selectionTools.buildVocabEntry([vocabEntry], "Didn't", "x", "2026-12-20"), null,
+  "Save dedupes case-insensitively, existing saved words untouched");
+const phraseEntry = selectionTools.buildVocabEntry([], "I didn't understand", "मुझे समझ नहीं आया", "2026-12-20");
+assert(phraseEntry && phraseEntry.word === "I didn't understand",
+  "A selected sentence saves as a phrase entry in the same format");
+assert(selectionSrc.includes("window.saveVocabularyWord") ||
+       selectionSrc.includes("root.saveVocabularyWord"),
+  "Main app saves through the app's own vocabulary function (in-memory sync)");
+assert(selectionSrc.includes("NI_OPEN_CHAT") && selectionSrc.includes("requestSubmit") &&
+       selectionSrc.includes("ask="),
+  "Ask AI opens the full-screen chat and auto-sends; topic pages deep-link into it");
+assert(selectionSrc.includes("speakHindi") && selectionSrc.includes("NI_PICK_BEST_VOICE"),
+  "Listen uses natural device voice first, Hindi voice for Hindi text");
+console.log("100NI selection-tools checks passed: select word/sentence -> meaning, save, ask AI, listen.");
