@@ -1017,6 +1017,13 @@ function saveDailyQuizProgress() {
     }));
   } catch {}
 }
+function applyDailyQuizAnswerStyle(button, correct) {
+  button.classList.add(correct ? "answer-correct" : "answer-wrong");
+  button.style.backgroundColor = correct ? "#e9f8ef" : "#fff2f0";
+  button.style.borderColor = correct ? "#79c49f" : "#e6b4ae";
+  button.style.color = correct ? "#145b3d" : "#85453e";
+  button.style.opacity = "1";
+}
 function finishDailyQuiz() {
   dailyQuizCompleted = true;
   const best = Math.max(Number(localStorage.getItem("100ni-daily-quiz-best") || 0), dailyQuizScore);
@@ -1054,8 +1061,8 @@ function renderDailyQuizQuestion() {
     button.textContent = option;
     if (selected !== null) {
       button.disabled = true;
-      if (index === item.answer) button.classList.add("answer-correct");
-      else if (index === selected) button.classList.add("answer-wrong");
+      if (index === item.answer) applyDailyQuizAnswerStyle(button, true);
+      else if (index === selected) applyDailyQuizAnswerStyle(button, false);
     }
     button.addEventListener("click", () => {
       if (dailyQuizAnswers[dailyQuizIndex] !== null || dailyQuizCompleted) return;
@@ -1067,8 +1074,8 @@ function renderDailyQuizQuestion() {
       $("#dailyQuizFeedback").style.color = correct ? "#18845e" : "#a45b32";
       [...$("#dailyQuizOptions").querySelectorAll("button")].forEach((choice, choiceIndex) => {
         choice.disabled = true;
-        if (choiceIndex === item.answer) choice.classList.add("answer-correct");
-        else if (choiceIndex === index) choice.classList.add("answer-wrong");
+        if (choiceIndex === item.answer) applyDailyQuizAnswerStyle(choice, true);
+        else if (choiceIndex === index) applyDailyQuizAnswerStyle(choice, false);
       });
       $("#dailyQuizNext").hidden = false;
       $("#dailyQuizNext").textContent = dailyQuizIndex === dailyQuizQuestions.length - 1 ? "See my result →" : "Next question →";
