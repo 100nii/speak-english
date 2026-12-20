@@ -1,0 +1,2 @@
+# PWA PNG icons are generated in CI from scripts/generate-icons.py
+icons/*.png

@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v23"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v24"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v23"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v24"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v23') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v24') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -433,7 +433,7 @@ assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"'
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
 assert(html.includes('src="app.js?v=20261220-3"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v23'), "The offline shell cache must be refreshed for the reliability release");
+assert(phase2Worker.includes('100ni-shell-v24'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
@@ -469,12 +469,12 @@ console.log("100NI hardening checks passed: rate limit, token caps, caches, send
 const upgrade4Js = fs.readFileSync("upgrade-4.js", "utf8");
 const upgrade4Css = fs.readFileSync("upgrade-4.css", "utf8");
 new Function(upgrade4Js);
-assert(html.includes("upgrade-4.css") && html.includes('src="upgrade-4.js?v=20261220-6"'), "The advanced-lessons layer assets must load");
+assert(html.includes("upgrade-4.css") && html.includes('src="upgrade-4.js?v=20261220-7"'), "The advanced-lessons layer assets must load");
 assert(serviceWorker.includes("./upgrade-4.js") && serviceWorker.includes("./upgrade-4.css"), "The advanced-lessons layer must be precached for offline use");
 assert(upgrade4Js.includes("window.NI_CONTENT"), "Lesson content must live in a separable data module for a future app");
 const lessonIds = [...upgrade4Js.matchAll(/\{ id: "([a-z0-9-]+)", title:/g)].map((m) => m[1]);
-assert(lessonIds.length >= 41, "At least 41 new big lessons must exist, found " + lessonIds.length);
-for (const id of ["polite-requests","comparatives-superlatives","first-conditional","present-perfect-vs-past","phone-english","customer-service-english","future-will-going-to","past-perfect","articles-a-an-the","doctor-health-english","indirect-questions","rent-housing-english","airport-travel-english","so-such-too-enough"]) assert(lessonIds.includes(id), "New big lesson missing: " + id);
+assert(lessonIds.length >= 49, "At least 49 new big lessons must exist, found " + lessonIds.length);
+for (const id of ["polite-requests","comparatives-superlatives","first-conditional","present-perfect-vs-past","phone-english","customer-service-english","future-will-going-to","past-perfect","articles-a-an-the","doctor-health-english","indirect-questions","rent-housing-english","airport-travel-english","so-such-too-enough","numbers-prices-time","shopping-bargaining-english","bank-money-english","opinions-agree-disagree","workplace-safety-english","ellipsis-substitution","participle-clauses","hedging-formal-english"]) assert(lessonIds.includes(id), "New big lesson missing: " + id);
 assert(new Set(lessonIds).size === lessonIds.length, "New lesson ids must be unique");
 for (const level of [1,2,3,4,5,6,7,8]) assert(upgrade4Js.includes("level: " + level + ","), "Lessons must cover level " + level);
 assert(upgrade4Js.includes("100ni-bookmarks-v1") && upgrade4Js.includes("100ni-last-lesson-v1"), "Bookmarks and continue-where-you-left-off must persist locally");
@@ -486,6 +486,7 @@ assert(manifest.display === "standalone" && manifest.theme_color && manifest.bac
 assert(manifest.icons.some((i) => i.sizes === "192x192") && manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"), "Manifest needs 192/512 and maskable icons");
 for (const icon of manifest.icons.filter((i) => i.type === "image/png")) assert(fs.existsSync(icon.src.replace("./", "")), "Manifest icon file must exist: " + icon.src);
 assert(html.includes("apple-touch-icon") && html.includes("viewport-fit=cover"), "iOS home-screen icon and safe-area viewport must be set");
+assert(fs.existsSync("scripts/generate-icons.py") && fs.readFileSync(".github/workflows/publish-pages.yml", "utf8").includes("generate-icons.py") && fs.readFileSync(".github/workflows/check.yml", "utf8").includes("generate-icons.py"), "PWA PNG icons must be generated in CI so the repo stays text-only");
 console.log("100NI upgrade-4 checks passed: " + lessonIds.length + " advanced lessons, search/bookmark/continue, reminder, app-ready PWA.");
 
 // SEO/discoverability: exact-name search first, free, no keyword stuffing.
