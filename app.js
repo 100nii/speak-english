@@ -59,21 +59,37 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
     return;
   }
   speechApi.cancel?.();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  // Prefer a natural English voice when the browser offers one. Voice names and
-  // availability vary by device; the lower pitch gives the voice a fuller tone.
-  const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
-  const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
-  const preferredVoice = englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
-  if (preferredVoice) utterance.voice = preferredVoice;
-  utterance.pitch = 0.82;
-  const rateControl = $("#speechRate");
-  utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
-  utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
-  utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
-  utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
-  speechApi.speak(utterance);
+  const playWithDeviceVoice = () => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
+    const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
+    const preferredVoice = englishVoices.find((voice) => /^en-IN/i.test(voice.lang))
+      || englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
+    if (preferredVoice) { utterance.voice = preferredVoice; utterance.lang = preferredVoice.lang; }
+    utterance.pitch = 1;
+    const rateControl = $("#speechRate");
+    utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
+    utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
+    utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
+    utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
+    speechApi.speak(utterance);
+    // Some browsers silently drop the first utterance while voices load.
+    window.setTimeout(() => {
+      if (status && status.textContent.startsWith("Loading audio") && !speechApi.speaking && !speechApi.pending) {
+        status.textContent = "Audio could not start here. Read the English transcript: " + transcript;
+      }
+    }, 2500);
+  };
+  const voicesNow = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
+  if (!voicesNow.length && typeof speechApi.addEventListener === "function") {
+    let started = false;
+    const startOnce = () => { if (!started) { started = true; playWithDeviceVoice(); } };
+    speechApi.addEventListener("voiceschanged", startOnce, { once: true });
+    window.setTimeout(startOnce, 800);
+  } else {
+    playWithDeviceVoice();
+  }
 }
 
 // Use the device's default English voice when available. The app does not
@@ -281,12 +297,51 @@ let activeLessonContext = "";
 renderScenario("work");
 const AI_API_URL = window.NI_CONFIG?.apiUrl || "";
 
+// Abuse/cost guardrails on the client: identical questions are answered from
+// a short-lived in-memory cache, double-taps share one in-flight request,
+// and real AI sends are serialised with a small cooldown so rapid tapping
+// cannot burn the owner's free AI quota. Cache is memory-only (never saved
+// to disk) and capped, so chat text is not stored by this layer.
+const aiAnswerCache = new Map();   // key -> { at, result }
+const aiInFlight = new Map();      // key -> Promise
+let aiSendChain = Promise.resolve();
+let aiLastSendAt = 0;
+const AI_SEND_COOLDOWN_MS = 2500;
+function aiCacheKey(action, input, extra) {
+  return action + "\n" + JSON.stringify({ input: String(input).trim().toLowerCase(), ...extra });
+}
 async function callLearningAPI(action, input, extra = {}) {
   if (!AI_API_URL) throw new Error("The AI backend is not connected yet. The secure AI service URL must be configured first.");
-  const response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "The AI service could not complete this request.");
-  return data.result;
+  const key = aiCacheKey(action, input, extra);
+  const cached = aiAnswerCache.get(key);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.result;
+  if (aiInFlight.has(key)) return aiInFlight.get(key);
+  const run = async () => {
+    const waitMs = AI_SEND_COOLDOWN_MS - (Date.now() - aiLastSendAt);
+    if (aiLastSendAt && waitMs > 0) await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+    aiLastSendAt = Date.now();
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 25000) : null;
+    let response;
+    try {
+      response = await fetch(AI_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, ...extra }), signal: controller?.signal });
+    } catch (error) {
+      throw new Error(error?.name === "AbortError" ? "The AI tutor took too long to reply." : "Could not reach the AI tutor. Check your internet connection.");
+    } finally { if (timer) window.clearTimeout(timer); }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      // 429/timeout/provider-limit all land here; callers already fall back
+      // to honest offline help instead of dead-ending the learner.
+      throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "The AI service could not complete this request.");
+    }
+    aiAnswerCache.set(key, { at: Date.now(), result: data.result });
+    if (aiAnswerCache.size > 50) aiAnswerCache.delete(aiAnswerCache.keys().next().value);
+    return data.result;
+  };
+  const promise = aiSendChain.then(run, run);
+  aiSendChain = promise.catch(() => {});
+  aiInFlight.set(key, promise);
+  try { return await promise; } finally { aiInFlight.delete(key); }
 }
 
 function addChatMessage(speaker, text, className = "") {
@@ -335,9 +390,19 @@ $("#chatForm").addEventListener("submit", async (event) => {
   const sendButton = $("#chatForm button[type=submit]");
   const scenario = document.querySelector("[data-scenario].selected")?.dataset.scenario || "daily";
   sendButton.disabled = true; input.disabled = true; addChatMessage("YOU", value); input.value = "";
-  const loading = addChatMessage("TUTOR", "Thinking about the most natural way to say that… This usually takes 8–20 seconds.", "ai-loading");
+  const loading = addChatMessage("TUTOR", "Tutor soch raha hai… usually 8–20 seconds. Agar AI busy hua, offline help milegi.", "ai-loading");
+  let result, usedOfflineHelp = false;
   try {
-    const result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
+    result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
+  } catch (apiError) {
+    const offline = window.LanguageEngine?.buildSentenceHelp?.(value);
+    if (!offline) { loading.querySelector("p").textContent = apiError.message + " Thodi der baad phir try karo."; loading.classList.add("ai-error"); sendButton.disabled = false; input.disabled = false; return; }
+    usedOfflineHelp = true;
+    result = { natural: offline.natural, hindi: offline.hindi, explanation: offline.explanation, alternative: offline.alternative,
+      reply: offline.source === "unknown" ? "AI tutor abhi busy hai. Chhota sentence likho, main offline help karunga. / The AI tutor is busy right now — try a shorter sentence." : "AI tutor abhi busy hai, ye offline help hai. Thodi der baad phir try karo. / This is offline help while the AI tutor is busy.",
+      replyHindi: "AI व्यस्त है, इसलिए ऑफ़लाइन मदद दी गई है।", followup: "" };
+  }
+  try {
     loading.remove();
     const card = document.createElement("div"); card.className = "message tutor-message sentence-help";
     const label = document.createElement("span"); label.className = "message-speaker"; label.textContent = "YOUR ENGLISH COACH"; card.append(label);
@@ -345,6 +410,7 @@ $("#chatForm").addEventListener("submit", async (event) => {
     addTutorDetail(card, "HINDI MEANING", result.hindi || "");
     addTutorDetail(card, "WHAT TO IMPROVE", result.explanation || "");
     addTutorDetail(card, "YOU CAN ALSO SAY", result.alternative || "");
+    if (usedOfflineHelp) addTutorDetail(card, "NOTE", "Offline help — AI tutor se phir try kar sakte ho.");
     const saveMistake=document.createElement("button");saveMistake.type="button";saveMistake.className="text-action save-mistake";saveMistake.textContent="＋ Save correction to Mistake Notebook";saveMistake.addEventListener("click",()=>{const record={original:value,natural:result.natural||value,hindi:result.hindi||"",explanation:result.explanation||""};if(!savedMistakes.some(item=>item.original===record.original&&item.natural===record.natural)){savedMistakes.unshift(record);localStorage.setItem("100ni-mistakes",JSON.stringify(savedMistakes));renderMistakes();recordLearningActivity("practice", "Saved a speaking correction");saveMistake.textContent="✓ Saved to Mistake Notebook";saveMistake.disabled=true;}});card.append(saveMistake);
     $("#chatMessages").append(card);
     if (result.reply) { const reply = addChatMessage("TUTOR", result.reply); if (result.replyHindi) { const hindi = document.createElement("small"); hindi.textContent = result.replyHindi; reply.append(hindi); } }
@@ -417,7 +483,13 @@ async function translateInput() {
     const result = await callLearningAPI("translate", value, { style });
     $("#englishOutput").textContent = result.translation || "No translation was returned.";
     $("#translationStatus").textContent = [result.note, result.alternative ? "You can also say: " + result.alternative : ""].filter(Boolean).join(" ");
-  } catch (error) { $("#englishOutput").textContent = "Translation service is not connected."; $("#translationStatus").textContent = error.message; }
+  } catch (error) {
+    const offline = window.LanguageEngine?.translateHinglish?.(value);
+    const helped = window.LanguageEngine?.buildSentenceHelp?.(value);
+    if (offline?.matched) { $("#englishOutput").textContent = offline.text; $("#translationStatus").textContent = "Offline translation — AI busy hai, ye ready-made sahi sentence hai."; }
+    else if (helped && helped.source !== "unknown") { $("#englishOutput").textContent = helped.natural; $("#translationStatus").textContent = "Offline help — " + helped.explanation; }
+    else { $("#englishOutput").textContent = "Translation abhi nahi ho paya."; $("#translationStatus").textContent = "AI busy hai ya internet nahi hai. Neeche diye examples try karo, ya thodi der baad phir try karo. (" + error.message + ")"; }
+  }
   finally { button.disabled = false; button.textContent = "Translate sentence"; }
 }
 $("#translateButton").addEventListener("click", translateInput);
@@ -1491,7 +1563,8 @@ renderDashboardProgress();
 const progressStorageKeys = [
   "100ni-level", "100ni-placement-result", "100ni-completed-lessons",
   "100ni-activity-days", "100ni-activity", "100ni-daily-quiz-best",
-  "100ni-daily-quiz-last", "100ni-vocabulary", "100ni-mistakes", "100ni-bookmarks-v1"
+  "100ni-daily-quiz-last", "100ni-daily-quiz-progress", "100ni-vocabulary", "100ni-mistakes", "100ni-bookmarks-v1",
+  "100ni-60day-v1", "100ni-tutor-history", "100ni-vocab-sr-v1", "100ni-deck-v1", "100ni-big-lessons-v1"
 ];
 const backupStatus = $("#backupStatus");
 function setBackupStatus(message, isError = false) {
@@ -1589,10 +1662,10 @@ async function checkAIServiceStatus() {
     if (!response.ok) throw new Error("status unavailable");
     const data = await response.json();
     if (Array.isArray(data.configuredProviders) && data.configuredProviders.length) {
-      status.textContent = "AI provider configured · free-tier availability may vary.";
+      status.textContent = "AI tutor ready hai · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
       status.classList.remove("is-error");
     } else {
-      status.textContent = "The tutor may use an available AI or local fallback. Replies can take 8–20 seconds; availability varies.";
+      status.textContent = "AI tutor try karo · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
       status.classList.remove("is-error");
     }
   } catch {

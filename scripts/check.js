@@ -190,7 +190,7 @@ assert(html.includes('<option value="restaurant">Ordering at a café</option>'),
 
 assert(html.includes("Avoid sharing passwords, financial details or other private information"), "AI tutor must disclose provider processing and warn against sharing sensitive information");
 assert(html.includes("AI translation sends your text to the configured provider"), "Translator must disclose external AI processing");
-assert(worker.includes("rawBody.length > 10000") && worker.includes("This request is too large") && worker.includes("}, 413, allowedOrigin)"), "Worker must cap oversized request bodies before JSON parsing");
+assert(worker.includes("rawBody.length > 8000") && worker.includes("This request is too large") && worker.includes("}, 413, allowedOrigin)"), "Worker must cap oversized request bodies before JSON parsing");
 
 assert(js.includes('busJourney: {') && js.includes('groceryTrip: {') && js.includes('englishHabit: {') && js.includes('helpfulCustomer: {'), "Story library must include travel, shopping, daily learning and workplace stories");
 assert(html.includes('<option value="englishHabit">A Small Daily Habit</option>'), "New stories must be selectable in the story picker");
@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v15"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v17"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v15"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v17"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -400,7 +400,7 @@ assert(js.includes('This can take up to 20 seconds.'), "Translator must show a c
 
 
 // Offline audio starter-pack regressions.
-assert(html.includes('src="audio-library.js?v=20261204-2"') && html.indexOf('src="audio-library.js?v=20261204-2"') < html.indexOf('src="app.js?v=20261204-2"'), "Offline audio lookup must load before the cache-busted app speech handler");
+assert(html.includes('src="audio-library.js?v=20261220-1"') && html.indexOf('src="audio-library.js?v=20261220-1"') < html.indexOf('src="app.js?v=20261220-2"'), "Offline audio lookup must load before the cache-busted app speech handler");
 assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing offline English audio…') && js.includes('new URL(offlineUrl, document.baseURI)'), "Shared speech playback must resolve and prefer matching pre-recorded audio with a device-voice fallback");
 assert(serviceWorker.includes('"./audio-library.js"') && serviceWorker.includes('audio/manifest.json') && serviceWorker.includes('cache.addAll(audioFiles.slice(index, index + 20))'), "Service worker must cache the audio lookup, manifest and MP3 files in safe batches");
 const audioGenerator = fs.readFileSync("scripts/generate-offline-audio.py", "utf8");
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v15') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v17') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -432,10 +432,35 @@ assert(libraryTools.includes('[data-tab="practice"]'), "Opening a saved story mu
 assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"') && js.includes("dailyQuizAnswers[dailyQuizIndex] = index") && js.includes("saveDailyQuizProgress();"), "Daily Challenge answers must persist immediately after each selection");
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
-assert(html.includes('src="app.js?v=20261204-2"') && html.includes('src="audio-library.js?v=20261204-2"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v15'), "The offline shell cache must be refreshed for the reliability release");
+assert(html.includes('src="app.js?v=20261220-2"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
+assert(phase2Worker.includes('100ni-shell-v17'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
 assert(js.includes("const intervals = [1, 3, 7, 14, 30, 60, 90]") && js.includes("review.due = vocabularyReviewDate(review.interval)"), "Remembered words must be scheduled at increasing intervals");
 assert(js.includes('review.due = vocabularyReviewDate(1)') && js.includes("vocabReviewQueue.push(item)"), "Words marked for more practice must return in-session and be due tomorrow");
+
+// 100NI 2.0 completion layer (upgrade-3): home cards, 60-day path, fresh decks.
+const upgrade3Js = fs.readFileSync("upgrade-3.js", "utf8");
+const upgrade3Css = fs.readFileSync("upgrade-3.css", "utf8");
+new Function(upgrade3Js);
+for (const label of ["Pronunciation", "Speaking", "Listening", "Quizzes"]) assert(html.includes(">" + label + "<"), "Home must show the " + label + " card");
+assert(html.includes('class="home-main-cards"'), "Home must lead with the four main practice cards");
+assert(html.includes("upgrade-3.css") && html.includes("upgrade-3.js"), "The completion layer assets must load");
+assert(serviceWorker.includes("./upgrade-3.js") && serviceWorker.includes("./upgrade-3.css"), "The completion layer must be precached for offline use");
+assert(upgrade3Js.includes("100ni-60day-v1") && upgrade3Js.includes("Day 1"), "The 60-day speaking path must persist locally");
+assert(upgrade3Js.includes("speakHindi") && upgrade3Js.includes("hi-IN"), "Hindi voice playback must be available");
+assert(js.includes("buildSentenceHelp"), "Tutor must have an honest offline fallback");
+assert(upgrade3Css.includes(".home-main-card"), "Home main cards must be styled");
+console.log("100NI upgrade-3 checks passed: home cards, 60-day path, Hindi voice, offline tutor fallback.");
+
+// Abuse/cost hardening (2026-12-20): keys stay in Worker secrets, quota is protected.
+const workerSource = fs.readFileSync("worker/src/index.js", "utf8");
+assert(workerSource.includes("RATE_LIMIT_PER_IP") && workerSource.includes('"Retry-After"') && workerSource.includes("429"), "Worker must rate-limit abusive IPs with 429 + Retry-After");
+assert(workerSource.includes("MAX_OUTPUT_TOKENS") && workerSource.includes("tutor: 450") && workerSource.includes("translate: 250"), "Worker must cap provider output tokens per action");
+assert(workerSource.includes("application/json") && workerSource.includes("415"), "Worker must reject non-JSON requests before calling providers");
+assert(workerSource.includes("caches.default") && workerSource.includes("translateCacheKey"), "Identical translations must be cacheable without spending provider quota");
+assert(js.includes("aiAnswerCache") && js.includes("aiInFlight") && js.includes("AI_SEND_COOLDOWN_MS"), "Frontend must cache identical answers, dedupe double-taps and cool down rapid AI sends");
+assert(upgrade3Js.includes("sendButton.disabled = true"), "Floating chat must disable Send while waiting");
+assert(html.includes('src="upgrade-3.js?v=20261220-2"'), "Hardened floating chat must use a fresh asset URL");
+console.log("100NI hardening checks passed: rate limit, token caps, caches, send cooldown.");

@@ -8,7 +8,7 @@
 html{scroll-behavior:smooth;scroll-padding-top:88px}
 body{background:linear-gradient(180deg,#f3faff 0,#f8fbff 340px,#f7faff 100%);color:var(--ni-ink);font-family:"DM Sans",system-ui,sans-serif}
 button,a,input,select,textarea{touch-action:manipulation}
-button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
+button{transition:transform .18s ease,box-shadow .18s ease}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(22,134,207,.32);outline-offset:3px}
 .site-header{background:rgba(255,255,255,.9);border-bottom:1px solid rgba(220,235,245,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .brand span{letter-spacing:-1.2px}
@@ -97,3 +97,6 @@ input:focus,select:focus,textarea:focus{border-color:#69b5e1;box-shadow:0 0 0 3p
 /* Keep selected quiz feedback visibly distinct after answers are locked. */
 #dailyQuizOptions button.answer-correct{border-color:#79c49f!important;background-color:#e9f8ef!important;color:#145b3d!important;opacity:1!important}
 #dailyQuizOptions button.answer-wrong{border-color:#e6b4ae!important;background-color:#fff2f0!important;color:#85453e!important;opacity:1!important}
+/* Answer feedback must appear instantly: a background-color transition made
+   the computed colour still read white right after answering. */
+button.answer-correct,button.answer-wrong{transition:none!important;opacity:1!important}
