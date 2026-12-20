@@ -1676,7 +1676,7 @@ async function checkAIServiceStatus() {
 checkAIServiceStatus();
 
 // Keep the lesson library and device-saved learning tools available offline.
-if ("serviceWorker" in navigator && location.protocol === "https:") {
+if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
 const networkStatus = $("#networkStatus");
