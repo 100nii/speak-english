@@ -10,10 +10,34 @@ const speakButton = $("#speakButton");
 const recordButton = $("#recordButton");
 let activeOfflineAudio = null;
 
+// Voice priority (2026-12-20, Yogesh: pre-recorded clips sounded blurry/
+// robotic): device speechSynthesis FIRST with the best natural voice the
+// phone offers; the offline pre-recorded clip is only a fallback when TTS
+// is unavailable or fails. Transcripts always remain visible.
+function pickBestVoice(voices, langPattern, langOrder) {
+  const matching = (voices || []).filter((voice) => langPattern.test(voice.lang || ""));
+  if (!matching.length) return null;
+  const score = (voice) => {
+    const name = String(voice.name || "");
+    let points = 0;
+    if (/natural|neural|premium|enhanced/i.test(name)) points += 50;
+    if (/google/i.test(name)) points += 40;
+    if (/microsoft/i.test(name)) points += 35;
+    if (/samantha|aria|jenny|guy|zira|david|heera|ravi|kalpana|hemant/i.test(name)) points += 20;
+    if (voice.localService === false) points += 10;
+    const langIndex = langOrder.findIndex((lang) => new RegExp("^" + lang, "i").test(voice.lang || ""));
+    if (langIndex >= 0) points += (langOrder.length - langIndex) * 5;
+    return points;
+  };
+  return [...matching].sort((a, b) => score(b) - score(a))[0];
+}
+window.NI_PICK_BEST_VOICE = pickBestVoice;
+
 function speak(text, statusTarget = speechStatus, rateOverride = null, skipOfflineAudio = false) {
   const status = statusTarget || speechStatus;
   const transcript = String(text || "").trim();
-  if (status) status.textContent = transcript ? "Loading audio… English transcript: " + transcript : "No text to read.";
+  if (!transcript) { if (status) status.textContent = "No text to read."; return; }
+  if (status) status.textContent = "Loading audio… English transcript: " + transcript;
   if (activeOfflineAudio) {
     activeOfflineAudio.pause();
     activeOfflineAudio = null;
@@ -21,63 +45,67 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
   const speechApi = window.speechSynthesis;
   if (typeof speechApi?.cancel === "function") speechApi.cancel();
 
-  if (!skipOfflineAudio) {
+  const playOfflineClip = () => {
+    if (skipOfflineAudio) return false;
     const offlineUrl = window.OfflineAudioLibrary?.find(transcript);
-    if (offlineUrl && typeof Audio !== "undefined") {
-      const player = new Audio();
-      player.preload = "auto";
-      player.src = new URL(offlineUrl, document.baseURI).href;
-      activeOfflineAudio = player;
-      const fallbackToDeviceVoice = () => {
-        if (activeOfflineAudio !== player) return;
-        activeOfflineAudio = null;
-        player.pause();
-        speak(text, status, rateOverride, true);
-      };
-      player.addEventListener("playing", () => {
-        if (activeOfflineAudio === player && status) status.textContent = "Playing offline English audio…";
-      }, { once: true });
-      player.addEventListener("waiting", () => {
-        if (activeOfflineAudio === player && status) status.textContent = "Loading audio… English transcript: " + transcript;
-      });
-      player.addEventListener("ended", () => {
-        if (activeOfflineAudio === player) activeOfflineAudio = null;
-        if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud.";
-      }, { once: true });
-      player.addEventListener("error", fallbackToDeviceVoice, { once: true });
-      try {
-        const playback = player.play();
-        if (playback && typeof playback.catch === "function") playback.catch(fallbackToDeviceVoice);
-      } catch {
-        fallbackToDeviceVoice();
-      }
-      return;
-    }
-  }
+    if (!offlineUrl || typeof Audio === "undefined") return false;
+    const player = new Audio();
+    player.preload = "auto";
+    player.src = new URL(offlineUrl, document.baseURI).href;
+    activeOfflineAudio = player;
+    const clipFailed = () => {
+      if (activeOfflineAudio !== player) return;
+      activeOfflineAudio = null;
+      player.pause();
+      if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript;
+    };
+    player.addEventListener("playing", () => {
+      if (activeOfflineAudio === player && status) status.textContent = "Playing offline English audio…";
+    }, { once: true });
+    player.addEventListener("ended", () => {
+      if (activeOfflineAudio === player) activeOfflineAudio = null;
+      if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud.";
+    }, { once: true });
+    player.addEventListener("error", clipFailed, { once: true });
+    try {
+      const playback = player.play();
+      if (playback && typeof playback.catch === "function") playback.catch(clipFailed);
+    } catch { clipFailed(); }
+    return true;
+  };
+
   if (typeof speechApi?.speak !== "function" || typeof SpeechSynthesisUtterance === "undefined") {
-    if (status) status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
+    if (!playOfflineClip() && status) {
+      status.textContent = "Audio is unavailable here. Read the English transcript: " + transcript;
+    }
     return;
   }
-  speechApi.cancel?.();
   const playWithDeviceVoice = () => {
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(transcript);
     utterance.lang = "en-IN";
     const availableVoices = typeof speechApi.getVoices === "function" ? speechApi.getVoices() : [];
-    const englishVoices = availableVoices.filter((voice) => /^en(-|_)/i.test(voice.lang));
-    const preferredVoice = englishVoices.find((voice) => /^en-IN/i.test(voice.lang))
-      || englishVoices.find((voice) => /^en-US/i.test(voice.lang)) || englishVoices[0];
+    const preferredVoice = pickBestVoice(availableVoices, /^en(-|_)/i, ["en-IN", "en-GB", "en-US", "en-AU"]);
     if (preferredVoice) { utterance.voice = preferredVoice; utterance.lang = preferredVoice.lang; }
     utterance.pitch = 1;
     const rateControl = $("#speechRate");
-    utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.86);
-    utterance.onstart = () => { if (status) status.textContent = "Playing audio…"; };
+    utterance.rate = rateOverride !== null ? Number(rateOverride) : (rateControl ? Number(rateControl.value) : 0.9);
+    let started = false;
+    utterance.onstart = () => { started = true; if (status) status.textContent = "Playing audio…"; };
     utterance.onend = () => { if (status) status.textContent = "Finished. Your turn — repeat the sentence aloud."; };
-    utterance.onerror = () => { if (status) status.textContent = "Audio could not play. Read the English transcript: " + transcript; };
+    utterance.onerror = () => {
+      if (!playOfflineClip() && status) {
+        status.textContent = "Audio could not play. Read the English transcript: " + transcript;
+      }
+    };
     speechApi.speak(utterance);
-    // Some browsers silently drop the first utterance while voices load.
+    // Some browsers silently drop the first utterance while voices load:
+    // fall back to the offline clip, else show the transcript honestly.
     window.setTimeout(() => {
-      if (status && status.textContent.startsWith("Loading audio") && !speechApi.speaking && !speechApi.pending) {
-        status.textContent = "Audio could not start here. Read the English transcript: " + transcript;
+      if (!started && status && status.textContent.startsWith("Loading audio")
+          && !speechApi.speaking && !speechApi.pending) {
+        if (!playOfflineClip()) {
+          status.textContent = "Audio could not start here. Read the English transcript: " + transcript;
+        }
       }
     }, 2500);
   };
@@ -91,9 +119,6 @@ function speak(text, statusTarget = speechStatus, rateOverride = null, skipOffli
     playWithDeviceVoice();
   }
 }
-
-// Use the device's default English voice when available. The app does not
-// require a voice list: pre-recorded audio is preferred and transcripts remain visible.
 
 speakButton.addEventListener("click", () => {
   const text = practiceText.value.trim();
@@ -396,10 +421,10 @@ $("#chatForm").addEventListener("submit", async (event) => {
     result = await callLearningAPI("tutor", value, { scenario, history: tutorHistory, lessonContext: activeLessonContext });
   } catch (apiError) {
     const offline = window.LanguageEngine?.buildSentenceHelp?.(value);
-    if (!offline) { loading.querySelector("p").textContent = apiError.message + " Thodi der baad phir try karo."; loading.classList.add("ai-error"); sendButton.disabled = false; input.disabled = false; return; }
+    if (!offline) { loading.querySelector("p").textContent = apiError.message + " Please try again in a little while."; loading.classList.add("ai-error"); sendButton.disabled = false; input.disabled = false; return; }
     usedOfflineHelp = true;
     result = { natural: offline.natural, hindi: offline.hindi, explanation: offline.explanation, alternative: offline.alternative,
-      reply: offline.source === "unknown" ? "AI tutor abhi busy hai. Chhota sentence likho, main offline help karunga. / The AI tutor is busy right now — try a shorter sentence." : "AI tutor abhi busy hai, ye offline help hai. Thodi der baad phir try karo. / This is offline help while the AI tutor is busy.",
+      reply: offline.source === "unknown" ? "The AI tutor is busy right now — try a shorter sentence and I will help offline." : "This is offline help while the AI tutor is busy. Please try again in a little while.",
       replyHindi: "AI व्यस्त है, इसलिए ऑफ़लाइन मदद दी गई है।", followup: "" };
   }
   try {
@@ -488,7 +513,7 @@ async function translateInput() {
     const helped = window.LanguageEngine?.buildSentenceHelp?.(value);
     if (offline?.matched) { $("#englishOutput").textContent = offline.text; $("#translationStatus").textContent = "Offline translation — AI busy hai, ye ready-made sahi sentence hai."; }
     else if (helped && helped.source !== "unknown") { $("#englishOutput").textContent = helped.natural; $("#translationStatus").textContent = "Offline help — " + helped.explanation; }
-    else { $("#englishOutput").textContent = "Translation abhi nahi ho paya."; $("#translationStatus").textContent = "AI busy hai ya internet nahi hai. Neeche diye examples try karo, ya thodi der baad phir try karo. (" + error.message + ")"; }
+    else { $("#englishOutput").textContent = "Translation could not be completed right now."; $("#translationStatus").textContent = "The AI is busy or there is no internet. Try the examples below, or try again in a little while. (" + error.message + ")"; }
   }
   finally { button.disabled = false; button.textContent = "Translate sentence"; }
 }
@@ -726,6 +751,10 @@ $("#usePlacementLevel").addEventListener("click",()=>{
   $("#courseList").scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("#courseLevelSwitch").addEventListener("change",event=>{
+  const courseLevel = {beginner:1,basic:2,intermediate:3,intermediatePlus:4}[event.target.value] || 1;
+  if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(courseLevel, "This course")) {
+    event.target.value = selectedLevel; return;
+  }
   selectedLevel=event.target.value;localStorage.setItem("100ni-level",selectedLevel);
   document.querySelectorAll(".course-switch-note").forEach(node=>node.remove());renderCourses();
 });
@@ -771,6 +800,7 @@ function completeCurrentLesson(index, lesson) {
   $("#lessonComplete").scrollIntoView({behavior:"smooth",block:"nearest"});
   updateCourseProgress();
   updateContinueLearningCard();
+  window.NI_STAGE?.refresh();
 }
 function buildLessonQuestion(question, options, answer, feedback, container, onCorrect) {
   $(container).innerHTML = "";
@@ -809,12 +839,16 @@ function renderCourses() {
     const row = document.createElement("button");
     row.className = "course-row"; row.type = "button"; row.dataset.lesson = String(index + 1);
     const number = document.createElement("span"); number.className = "lesson-number";
-    number.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "✓" : String(index + 1).padStart(2,"0");
+    const lessonState = window.NI_STAGE ? window.NI_STAGE.lessonState("course", selectedLevel + "-" + index) : "current";
+    row.classList.toggle("ni-locked-item", lessonState === "locked");
+    number.textContent = lessonState === "done" ? "✓" : lessonState === "locked" ? "🔒" : "▶";
     const detail = document.createElement("span"); const title = document.createElement("b"); title.textContent = lesson.title;
     const subtitle = document.createElement("small");
-    subtitle.textContent = completedLessons.includes(selectedLevel + "-" + index) ? "Completed · Review anytime" : "5-minute guided lesson · goal, examples and practice";
+    subtitle.textContent = lessonState === "done" ? "Completed · Review anytime"
+      : lessonState === "locked" ? "Locked · Complete the previous lesson to open this one"
+      : "5-minute guided lesson · goal, examples and practice";
     detail.append(title, subtitle);
-    const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = "5 min →";
+    const time = document.createElement("span"); time.className = "lesson-time"; time.textContent = lessonState === "locked" ? "🔒" : "5 min →";
     row.append(number, detail, time); row.addEventListener("click", () => openLesson(index)); $("#courseList").append(row);
   });
   $("#lessonView").hidden = true; $("#courseList").hidden = false;
@@ -823,6 +857,7 @@ function renderCourses() {
   updateContinueLearningCard();
 }
 function openLesson(index) {
+  if (window.NI_STAGE && !window.NI_STAGE.canOpenLesson("course", selectedLevel + "-" + index)) return;
   const lesson = lessonSets[selectedLevel].lessons[index];
   activeLessonIndex = index;
   lessonQuizCorrect = [false, false];
@@ -895,8 +930,16 @@ $("#startLessonSpeaking").addEventListener("click", () => {
   navigateToTarget($("#pronunciation"));
 });
 document.querySelectorAll("[data-level]").forEach((button) => button.addEventListener("click", () => {
+  const courseLevel = {beginner:1,basic:2,intermediate:3,intermediatePlus:4}[button.dataset.level] || 1;
+  if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(courseLevel, "This level")) return;
   selectedLevel = button.dataset.level; localStorage.setItem("100ni-level", selectedLevel); renderCourses();
 }));
+window.NI_COURSE_TITLES = Object.fromEntries(Object.entries(lessonSets).map(([course, set]) => [course, set.lessons.map((lesson) => lesson.title)]));
+window.NI_RERENDER_COURSES = () => renderCourses();
+window.NI_OPEN_COURSE = (course, index) => {
+  selectedLevel = course; localStorage.setItem("100ni-level", course);
+  openAppPage("learn"); renderCourses(); openLesson(index);
+};
 $("#backToLessons").addEventListener("click", renderCourses);
 renderCourses();
 
@@ -1046,7 +1089,16 @@ function renderListeningTask() {
     $("#listeningOptions").append(button);
   });
 }
-$("#listeningPicker").addEventListener("change", renderListeningTask);
+let lastListeningValue = $("#listeningPicker").value;
+$("#listeningPicker").addEventListener("change", (event) => {
+  const order = ["work","store","appointment","travel","phone","restaurant","neighbour","meeting"];
+  const level = order.indexOf(event.target.value) >= 6 ? 3 : order.indexOf(event.target.value) >= 4 ? 2 : 1;
+  if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(level, "This listening task")) {
+    event.target.value = lastListeningValue; return;
+  }
+  lastListeningValue = event.target.value;
+  renderListeningTask();
+});
 $("#listenStory").addEventListener("click", () => {
   const questionPanel = $("#listeningQuestion").parentElement;
   questionPanel.hidden = false;
@@ -1524,7 +1576,17 @@ function renderStory() {
     if(correct){recordLearningActivity("practice", "Story completed: " + story.title);}
   });$("#storyOptions").append(button);});
 }
-$("#storyPicker").addEventListener("change",renderStory);
+let lastStoryValue = $("#storyPicker").value;
+$("#storyPicker").addEventListener("change",(event)=>{
+  const order = [...event.target.options].map((option) => option.value);
+  const index = order.indexOf(event.target.value);
+  const level = index >= 11 ? 3 : index >= 6 ? 2 : 1;
+  if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(level, "This story")) {
+    event.target.value = lastStoryValue; return;
+  }
+  lastStoryValue = event.target.value;
+  renderStory();
+});
 $("#playStory").addEventListener("click",()=>speak(storyLibrary[$("#storyPicker").value].lines.map(line=>line[0]).join(" "), $("#storyAudioStatus")));
 $("#revealAllStory").addEventListener("click",()=>{
   const meanings=[...$("#storyLines").querySelectorAll(".story-hindi")], reveal=meanings.some(item=>item.hidden);
@@ -1564,7 +1626,8 @@ const progressStorageKeys = [
   "100ni-level", "100ni-placement-result", "100ni-completed-lessons",
   "100ni-activity-days", "100ni-activity", "100ni-daily-quiz-best",
   "100ni-daily-quiz-last", "100ni-daily-quiz-progress", "100ni-vocabulary", "100ni-mistakes", "100ni-bookmarks-v1",
-  "100ni-60day-v1", "100ni-tutor-history", "100ni-vocab-sr-v1", "100ni-deck-v1", "100ni-big-lessons-v1"
+  "100ni-60day-v1", "100ni-tutor-history", "100ni-vocab-sr-v1", "100ni-deck-v1", "100ni-big-lessons-v1",
+  "100ni-big-lessons-4-v1", "100ni-last-lesson-v1", "100ni-reminder-v1", "100ni-stage-v1"
 ];
 const backupStatus = $("#backupStatus");
 function setBackupStatus(message, isError = false) {
@@ -1665,7 +1728,7 @@ async function checkAIServiceStatus() {
       status.textContent = "AI tutor ready hai · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
       status.classList.remove("is-error");
     } else {
-      status.textContent = "AI tutor try karo · reply usually 8–20 seconds · AI busy ho to offline help milegi.";
+      status.textContent = "Try the AI tutor · replies usually take 8–20 seconds · offline help is available if the AI is busy.";
       status.classList.remove("is-error");
     }
   } catch {

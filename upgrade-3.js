@@ -19,7 +19,7 @@
     if (!clean) return;
     const api = window.speechSynthesis;
     if (!api || typeof SpeechSynthesisUtterance === "undefined") {
-      if (statusEl) statusEl.textContent = "Hindi voice is phone par available nahi hai. Matlab upar likha hai: " + clean;
+      if (statusEl) statusEl.textContent = "Hindi voice is not available on this phone. The meaning is written above: " + clean;
       return;
     }
     api.cancel();
@@ -27,18 +27,20 @@
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = "hi-IN"; u.rate = 0.92; u.pitch = 1;
       const voices = typeof api.getVoices === "function" ? api.getVoices() : [];
-      const hindi = voices.find((v) => /^hi(-|_)/i.test(v.lang));
+      const hindi = typeof window.NI_PICK_BEST_VOICE === "function"
+        ? window.NI_PICK_BEST_VOICE(voices, /^hi(-|_)/i, ["hi-IN"])
+        : voices.find((v) => /^hi(-|_)/i.test(v.lang));
       if (hindi) { u.voice = hindi; u.lang = hindi.lang; }
-      u.onstart = () => { if (statusEl) statusEl.textContent = "Hindi matlab sunai de raha hai…"; };
-      u.onend = () => { if (statusEl) statusEl.textContent = "Ho gaya. Ab English sentence zor se bolo."; };
-      u.onerror = () => { if (statusEl) statusEl.textContent = "Hindi voice nahi chal payi. Matlab padh lo: " + clean; };
+      u.onstart = () => { if (statusEl) statusEl.textContent = "Playing the Hindi meaning…"; };
+      u.onend = () => { if (statusEl) statusEl.textContent = "Done. Now say the English sentence aloud."; };
+      u.onerror = () => { if (statusEl) statusEl.textContent = "Hindi voice could not play. Read the meaning: " + clean; };
       api.speak(u);
       window.setTimeout(() => {
-        if (statusEl && statusEl.textContent.startsWith("Hindi voice load") && !api.speaking && !api.pending)
-          statusEl.textContent = "Hindi voice nahi chal payi. Matlab padh lo: " + clean;
+        if (statusEl && statusEl.textContent.startsWith("Loading Hindi voice") && !api.speaking && !api.pending)
+          statusEl.textContent = "Hindi voice could not play. Read the meaning: " + clean;
       }, 2500);
     };
-    if (statusEl) statusEl.textContent = "Hindi voice load ho rahi hai…";
+    if (statusEl) statusEl.textContent = "Loading Hindi voice…";
     const voices = typeof api.getVoices === "function" ? api.getVoices() : [];
     if (!voices.length && typeof api.addEventListener === "function") {
       let done = false; const once = () => { if (!done) { done = true; play(); } };
@@ -135,12 +137,12 @@
 
   /* ---------- Situation sentence sets ---------- */
   const SITUATIONS = {
-    "Ghar par (At home)": [["I am getting ready.", "मैं तैयार हो रहा हूँ।"], ["Please open the door.", "कृपया दरवाज़ा खोलिए।"], ["Dinner is ready.", "खाना तैयार है।"], ["I will be home by eight.", "मैं आठ बजे तक घर आ जाऊँगा।"], ["Turn off the light, please.", "कृपया लाइट बंद कर दीजिए।"]],
-    "Bazaar / Dukaan (Shopping)": [["How much is this?", "यह कितने का है?"], ["That is too expensive.", "यह बहुत महँगा है।"], ["Do you have a smaller size?", "क्या छोटा साइज़ है?"], ["I am just looking, thank you.", "मैं बस देख रहा हूँ, धन्यवाद।"], ["Can I pay by card?", "क्या मैं कार्ड से भुगतान कर सकता हूँ?"]],
-    "Kaam par (At work)": [["I have finished my work.", "मैंने अपना काम खत्म कर लिया है।"], ["Could you check this, please?", "क्या आप कृपया इसे देख सकते हैं?"], ["I need some more time.", "मुझे कुछ और समय चाहिए।"], ["The meeting starts at ten.", "मीटिंग दस बजे शुरू होती है।"], ["I will send it today.", "मैं इसे आज भेज दूँगा।"]],
-    "Phone par (On the phone)": [["Hello, who is speaking?", "हैलो, कौन बोल रहा है?"], ["Please hold on for a moment.", "कृपया एक पल रुकिए।"], ["I will call you back.", "मैं आपको वापस फ़ोन करूँगा।"], ["Your voice is not clear.", "आपकी आवाज़ साफ़ नहीं आ रही।"], ["Can you hear me now?", "क्या अब आप मुझे सुन सकते हैं?"]],
-    "Safar me (Travel)": [["Where is the bus stop?", "बस स्टॉप कहाँ है?"], ["One ticket to Delhi, please.", "दिल्ली के लिए एक टिकट दीजिए।"], ["How far is the station?", "स्टेशन कितनी दूर है?"], ["Please stop here.", "कृपया यहाँ रोकिए।"], ["I am new to this city.", "मैं इस शहर में नया हूँ।"]],
-    "Doctor ke paas (At the doctor)": [["I have a headache.", "मेरे सिर में दर्द है।"], ["I have fever since yesterday.", "मुझे कल से बुखार है।"], ["Please take this medicine twice a day.", "यह दवा दिन में दो बार लीजिए।"], ["I need rest for two days.", "मुझे दो दिन आराम चाहिए।"], ["Where is the nearest hospital?", "सबसे नज़दीकी अस्पताल कहाँ है?"]]
+    "At home": [["I am getting ready.", "मैं तैयार हो रहा हूँ।"], ["Please open the door.", "कृपया दरवाज़ा खोलिए।"], ["Dinner is ready.", "खाना तैयार है।"], ["I will be home by eight.", "मैं आठ बजे तक घर आ जाऊँगा।"], ["Turn off the light, please.", "कृपया लाइट बंद कर दीजिए।"]],
+    "Shopping": [["How much is this?", "यह कितने का है?"], ["That is too expensive.", "यह बहुत महँगा है।"], ["Do you have a smaller size?", "क्या छोटा साइज़ है?"], ["I am just looking, thank you.", "मैं बस देख रहा हूँ, धन्यवाद।"], ["Can I pay by card?", "क्या मैं कार्ड से भुगतान कर सकता हूँ?"]],
+    "At work": [["I have finished my work.", "मैंने अपना काम खत्म कर लिया है।"], ["Could you check this, please?", "क्या आप कृपया इसे देख सकते हैं?"], ["I need some more time.", "मुझे कुछ और समय चाहिए।"], ["The meeting starts at ten.", "मीटिंग दस बजे शुरू होती है।"], ["I will send it today.", "मैं इसे आज भेज दूँगा।"]],
+    "On the phone": [["Hello, who is speaking?", "हैलो, कौन बोल रहा है?"], ["Please hold on for a moment.", "कृपया एक पल रुकिए।"], ["I will call you back.", "मैं आपको वापस फ़ोन करूँगा।"], ["Your voice is not clear.", "आपकी आवाज़ साफ़ नहीं आ रही।"], ["Can you hear me now?", "क्या अब आप मुझे सुन सकते हैं?"]],
+    "Travel": [["Where is the bus stop?", "बस स्टॉप कहाँ है?"], ["One ticket to Delhi, please.", "दिल्ली के लिए एक टिकट दीजिए।"], ["How far is the station?", "स्टेशन कितनी दूर है?"], ["Please stop here.", "कृपया यहाँ रोकिए।"], ["I am new to this city.", "मैं इस शहर में नया हूँ।"]],
+    "At the doctor": [["I have a headache.", "मेरे सिर में दर्द है।"], ["I have fever since yesterday.", "मुझे कल से बुखार है।"], ["Please take this medicine twice a day.", "यह दवा दिन में दो बार लीजिए।"], ["I need rest for two days.", "मुझे दो दिन आराम चाहिए।"], ["Where is the nearest hospital?", "सबसे नज़दीकी अस्पताल कहाँ है?"]]
   };
 
   /* ---------- helpers to build cards ---------- */
@@ -157,22 +159,22 @@
   function voiceRow(getEn, getHi, statusEl) {
     const row = document.createElement("div"); row.className = "ni-actions";
     row.append(
-      btn("🔊 English suno", "primary", () => speakEn(getEn(), statusEl)),
-      btn("🔊 हिंदी सुनो", "", () => speakHindi(getHi(), statusEl))
+      btn("🔊 Listen in English", "primary", () => speakEn(getEn(), statusEl)),
+      btn("🔊 Hindi meaning", "", () => speakHindi(getHi(), statusEl))
     );
     return row;
   }
 
   /* ---------- 60-day speaking path ---------- */
-  const WEEK_THEMES = ["Pehle kadam — apne baare me bolo", "Roz ka din English me", "Ghar, parivaar aur dost", "Bazaar, safar aur phone", "Kaam aur interview English", "Beeta kal, aane wala kal", "Apni baat lambe sentence me", "Confidence week — bina dare bolo", "Final revision aur real baatcheet"];
+  const WEEK_THEMES = ["First steps — talk about yourself", "Your daily routine in English", "Home, family and friends", "Shopping, travel and phone calls", "Work and interview English", "Yesterday and tomorrow", "Longer, natural sentences", "Confidence week — speak without fear", "Final revision and real conversation"];
   const DAY_TASKS = [
-    ["pronunciation", "Pronunciation kholo, aaj ke 3 sentence suno aur zor se dohrao."],
-    ["tutor", "AI tutor se 5 minute baat karo. Galti ho to koi baat nahi."],
-    ["listeningPractice", "Ek listening task suno, phir bina dekhe jawab do."],
-    ["dailyQuiz", "Daily Challenge ke 5 sawaal pure karo."],
-    ["stories", "Ek chhoti story padho aur Hindi matlab check karo."],
-    ["learn", "Learn me ek lesson pura karo."],
-    ["grammarLab", "Grammar lab me aaj ka pattern samjho aur 3 apne sentence banao."]
+    ["pronunciation", "Open Pronunciation, listen to today's 3 sentences and repeat them aloud."],
+    ["tutor", "Talk with the AI tutor for 5 minutes. Mistakes are fine."],
+    ["listeningPractice", "Listen to one listening task, then answer without looking."],
+    ["dailyQuiz", "Finish the 5 Daily Challenge questions."],
+    ["stories", "Read one short story and check the Hindi meanings."],
+    ["learn", "Complete one lesson in Learn."],
+    ["grammarLab", "Understand today's pattern in Grammar Lab and make 3 sentences of your own."]
   ];
   const dayPlan = (day) => {
     const grammar = GRAMMAR[(day - 1) % GRAMMAR.length];
@@ -184,8 +186,8 @@
   function buildSixtyDay() {
     const home = $(".home-v2"); if (!home || $("#sixtyDayPath")) return;
     const state = store.get("100ni-60day-v1", { done: [], current: 1 });
-    const el = card("sixtyDayPath", "60 DIN ME BOLNA SEEKHO", "Day 1–60 Speaking Path",
-      "Roz sirf 30–45 minute: 3 naye sentence, 1 grammar pattern, 1 chhota task. Dheere-dheere level badhta jayega. Day pura karke tick karo.");
+    const el = card("sixtyDayPath", "SPEAK IN 60 DAYS", "Day 1–60 Speaking Path",
+      "Just 30–45 minutes a day: 3 new sentences, 1 grammar pattern, 1 small task. The level rises slowly. Tick each day when you finish it.");
     const prog = document.createElement("div"); prog.className = "ni-progress"; prog.innerHTML = "<span></span>";
     const progText = document.createElement("p"); progText.className = "ni-meta";
     const detail = document.createElement("div");
@@ -194,26 +196,30 @@
     const render = () => {
       const done = new Set(state.done);
       prog.firstChild.style.width = Math.round(done.size / 60 * 100) + "%";
-      progText.textContent = done.size + " / 60 din pure · Abhi Day " + state.current;
+      progText.textContent = done.size + " / 60 days complete · You are on Day " + state.current;
       const plan = dayPlan(state.current);
       detail.innerHTML = `
         <p class="ni-meta">Week ${plan.week} · ${esc(plan.theme)} · Level ${plan.level}</p>
         <h3 style="margin:6px 0">Day ${plan.day}: ${esc(plan.grammar[0])}</h3>
         <p><b>Pattern:</b> ${esc(plan.grammar[1])}<br>${esc(plan.grammar[2])}</p>
         ${plan.sentences.map((s) => `<p class="ni-sentence" style="font-size:19px">${esc(s.en)}</p><p class="ni-hindi">${esc(s.hi)}</p>`).join("")}
-        <p><b>Aaj ka task:</b> ${esc(plan.task[1])}</p>`;
+        <p><b>Today's task:</b> ${esc(plan.task[1])}</p>`;
       const status = document.createElement("p"); status.className = "ni-status"; status.setAttribute("role", "status");
       const actions = document.createElement("div"); actions.className = "ni-actions";
       actions.append(
-        btn("🔊 Sentence suno", "primary", () => speakEn(plan.sentences.map((s) => s.en).join(" "), status)),
-        btn("🔊 हिंदी सुनो", "", () => speakHindi(plan.sentences.map((s) => s.hi).join(" "), status)),
-        btn("Task shuru karo →", "", () => goTo(plan.task[0])),
-        btn(done.has(plan.day) ? "✓ Day pura hai" : "Day pura karo ✓", "", () => {
+        btn("🔊 Listen to sentences", "primary", () => speakEn(plan.sentences.map((s) => s.en).join(" "), status)),
+        btn("🔊 Hindi meaning", "", () => speakHindi(plan.sentences.map((s) => s.hi).join(" "), status)),
+        btn("Start the task →", "", () => goTo(plan.task[0])),
+        btn(done.has(plan.day) ? "✓ Day complete" : "Mark day complete ✓", "", () => {
           if (!done.has(plan.day)) { state.done.push(plan.day); activity("practice", "60-day path: Day " + plan.day); }
           if (state.current < 60) state.current += 1;
           store.set("100ni-60day-v1", state); render();
         }),
-        btn("Agla din →", "", () => { if (state.current < 60) state.current += 1; store.set("100ni-60day-v1", state); render(); })
+        btn("Next day →", "", () => {
+          const next = Math.min(60, state.current + 1);
+          if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(dayPlan(next).level, "Day " + next)) return;
+          state.current = next; store.set("100ni-60day-v1", state); render();
+        })
       );
       detail.append(actions, status);
       grid.innerHTML = "";
@@ -221,7 +227,13 @@
         const b = document.createElement("button"); b.type = "button"; b.textContent = done.has(d) ? "✓" : String(d);
         b.className = (done.has(d) ? "done " : "") + (d === state.current ? "current" : "");
         b.setAttribute("aria-label", "Day " + d);
-        b.addEventListener("click", () => { state.current = d; store.set("100ni-60day-v1", state); render(); });
+        const dayLevel = dayPlan(d).level;
+        const dayLocked = window.NI_STAGE && !window.NI_STAGE.isLevelUnlocked(dayLevel) && !done.has(d);
+        if (dayLocked) { b.textContent = "🔒"; b.classList.add("ni-locked-item"); }
+        b.addEventListener("click", () => {
+          if (dayLocked && !window.NI_STAGE.canOpenLevel(dayLevel, "Day " + d)) return;
+          state.current = d; store.set("100ni-60day-v1", state); render();
+        });
         grid.append(b);
       }
     };
@@ -235,38 +247,39 @@
     const host = $("#dailyBites .dashboard-grid") || $("#dailyBites"); if (!host || $("#freshSentences")) return;
     const state = store.get("100ni-deck-v1", { index: 0, seen: 0 });
     let order = shuffle(ALL_SENTENCES.map((_, i) => i));
-    const el = card("freshSentences", "HAR BAAR NAYA SENTENCE", "Fresh Sentences — Next dabao, naya seekho",
-      "Level dheere-dheere badhta hai. Sentence suno, Hindi matlab suno, phir zor se bolo. Ye deck kabhi khatam nahi hota — Next par hamesha naya milega.");
+    const el = card("freshSentences", "A NEW SENTENCE EVERY TIME", "Fresh Sentences — tap Next, learn a new one",
+      "The level rises slowly. Listen to the sentence, check the Hindi meaning, then say it aloud. This deck never ends — Next always gives you a new sentence.");
     const meta = document.createElement("p"); meta.className = "ni-meta";
     const en = document.createElement("p"); en.className = "ni-sentence";
     const hi = document.createElement("p"); hi.className = "ni-hindi";
     const status = document.createElement("p"); status.className = "ni-status"; status.setAttribute("role", "status");
-    let current = ALL_SENTENCES[order[0]];
+    let current = ALL_SENTENCES[order.find((i) => ALL_SENTENCES[i].level <= (window.NI_STAGE ? window.NI_STAGE.unlockedLevel() : 8))] || ALL_SENTENCES[0];
     const show = () => {
-      meta.textContent = "Level " + current.level + " / 8 · " + state.seen + " sentence dekhe";
+      meta.textContent = "Level " + current.level + " / 8 · " + state.seen + " sentences seen";
       en.textContent = current.en; hi.textContent = current.hi;
     };
     const actions = document.createElement("div"); actions.className = "ni-actions";
     actions.append(
       btn("🔊 English", "primary", () => speakEn(current.en, status)),
-      btn("🔊 हिंदी", "", () => speakHindi(current.hi, status)),
+      btn("🔊 Hindi meaning", "", () => speakHindi(current.hi, status)),
       btn("Next sentence →", "primary", () => {
         state.seen += 1;
-        const maxLevel = Math.min(8, 1 + Math.floor(state.seen / 14));
+        const stageCap = window.NI_STAGE ? window.NI_STAGE.unlockedLevel() : 8;
+        const maxLevel = Math.min(stageCap, 1 + Math.floor(state.seen / 14));
         const pool = ALL_SENTENCES.filter((s) => s.level <= maxLevel && s.en !== current.en);
         current = pool[Math.floor(Math.random() * pool.length)];
         store.set("100ni-deck-v1", state); show();
-        if (state.seen % 10 === 0) activity("practice", "Fresh sentences: " + state.seen + " dekhe");
+        if (state.seen % 10 === 0) activity("practice", "Fresh sentences: " + state.seen + " seen");
       })
     );
     // Situation sets
-    const sitTitle = document.createElement("p"); sitTitle.className = "ni-meta"; sitTitle.textContent = "Situation ke hisaab se sentence:";
+    const sitTitle = document.createElement("p"); sitTitle.className = "ni-meta"; sitTitle.textContent = "Sentences by situation:";
     const sitRow = document.createElement("div"); sitRow.className = "ni-actions";
     Object.entries(SITUATIONS).forEach(([name, list]) => {
       sitRow.append(btn(name, "", () => {
         const pick = list[Math.floor(Math.random() * list.length)];
         current = { en: pick[0], hi: pick[1], level: current.level }; show();
-        status.textContent = name + " — Next dabane par is situation ka dusra sentence milega.";
+        status.textContent = name + " — tap Next for another sentence from this situation.";
       }));
     });
     el.append(meta, en, hi, actions, status, sitTitle, sitRow);
@@ -285,12 +298,14 @@
   function buildBigLessons() {
     const learn = $("#learn"); if (!learn || $("#bigLessons")) return;
     const done = new Set(store.get("100ni-big-lessons-v1", []));
-    const el = card("bigLessons", "BADE LESSON · STEP BY STEP GRAMMAR", "Grammar Lessons — pura samjho, phir bolo",
-      GRAMMAR.length + " bade lesson. Har lesson me Hindi samjhaya gaya hai, pattern, bahut saare example awaaz ke saath, aam galtiyaan, speaking practice aur mini-quiz hai.");
+    const el = card("bigLessons", "BIG LESSONS · STEP-BY-STEP GRAMMAR", "Grammar Lessons — understand fully, then speak",
+      GRAMMAR.length + " big lessons. Each lesson has the pattern, many examples with voice, common mistakes, speaking practice and a mini-quiz. Hindi is used only for meanings and short hard-point notes.");
     const list = document.createElement("div"); list.className = "ni-grammar-list";
     const view = document.createElement("div"); view.id = "bigLessonView";
     el.append(list, view);
+    window.NI_BIG3_TITLES = GRAMMAR.map((g) => g[0]);
     const openLesson = (index) => {
+      if (window.NI_STAGE && !window.NI_STAGE.canOpenLesson("big3", index)) return;
       const g = GRAMMAR[index];
       const examples = lessonExamples(index);
       $$("button", list).forEach((b, i) => b.classList.toggle("active", i === index));
@@ -299,7 +314,7 @@
         <h3 style="font-size:24px;margin:6px 0">${esc(g[0])}</h3>
         <p><b>Pattern / Formula:</b> ${esc(g[1])}</p>
         <p>${esc(GRAMMAR_EN[index])}</p>
-        <p class="ni-hindi"><b>हिंदी में:</b> ${esc(g[2])}</p>
+        <p class="ni-hindi"><b>Hindi note:</b> ${esc(g[2])}</p>
         <p class="ni-meta">When to use it</p><p>Use this pattern in daily speaking first with short sentences. Say each example aloud three times: slow, normal, then without looking. Then change one word and make your own sentence — this is how the pattern becomes yours.</p>
         <p class="ni-meta">Examples — listen and repeat</p>
         ${examples.map((s) => `<p class="ni-sentence" style="font-size:18px">${esc(s.en)}</p><p class="ni-hindi">${esc(s.hi)}</p>`).join("")}
@@ -314,11 +329,12 @@
       const actions = document.createElement("div"); actions.className = "ni-actions";
       actions.append(
         btn("🔊 Listen to all examples", "primary", () => speakEn(examples.map((s) => s.en).join(" "), status)),
-        btn("🔊 हिंदी matlab suno", "", () => speakHindi(examples.map((s) => s.hi).join(" "), status)),
+        btn("🔊 Hindi meanings", "", () => speakHindi(examples.map((s) => s.hi).join(" "), status)),
         btn("Practise with AI tutor →", "", () => goTo("tutor")),
         btn(done.has(index) ? "✓ Lesson complete" : "Mark lesson complete ✓", "", (e) => {
           done.add(index); store.set("100ni-big-lessons-v1", [...done]);
           e.target.textContent = "✓ Lesson complete"; activity("lesson", "Grammar lesson: " + g[0]); renderList();
+          window.NI_STAGE?.refresh();
         }),
         btn("Next lesson →", "primary", () => openLesson((index + 1) % GRAMMAR.length))
       );
@@ -345,12 +361,15 @@
       list.innerHTML = "";
       GRAMMAR.forEach((g, i) => {
         const b = document.createElement("button"); b.type = "button";
-        b.innerHTML = `<b>${done.has(i) ? "✓ " : ""}${i + 1}. ${esc(g[0])}</b><small>${esc(g[1])}</small>`;
+        const state = window.NI_STAGE ? window.NI_STAGE.lessonState("big3", i) : "current";
+        b.classList.toggle("ni-locked-item", state === "locked");
+        b.innerHTML = `<b>${state === "done" ? "✓ " : state === "locked" ? "🔒 " : "▶ "}${i + 1}. ${esc(g[0])}</b><small>${state === "locked" ? "Locked · Complete the previous lesson to open this one" : esc(g[1])}</small>`;
         b.addEventListener("click", () => openLesson(i));
         list.append(b);
       });
     };
     renderList();
+    window.NI_OPEN_BIG3 = (index) => { openLesson(index); };
     learn.append(el);
   }
 
@@ -363,31 +382,32 @@
     const type = Math.floor(Math.random() * 3);
     if (type === 0) {
       const wrong = shuffle(pool.filter((s) => s.hi !== item.hi)).slice(0, 3).map((s) => s.hi);
-      return { q: "Is sentence ka Hindi matlab kya hai?\n“" + item.en + "”", options: shuffle([item.hi, ...wrong]), answer: item.hi,
-        explain: "“" + item.en + "” ka matlab hai: " + item.hi };
+      return { q: "What is the Hindi meaning of this sentence?\n“" + item.en + "”", options: shuffle([item.hi, ...wrong]), answer: item.hi,
+        explain: "“" + item.en + "” means: " + item.hi };
     }
     if (type === 1) {
       const wrong = shuffle(pool.filter((s) => s.en !== item.en)).slice(0, 3).map((s) => s.en);
-      return { q: "Is Hindi ka sahi English kya hai?\n“" + item.hi + "”", options: shuffle([item.en, ...wrong]), answer: item.en,
-        explain: "Sahi English hai: " + item.en + " (" + item.hi + ")" };
+      return { q: "What is the correct English for this Hindi?\n“" + item.hi + "”", options: shuffle([item.en, ...wrong]), answer: item.en,
+        explain: "The correct English is: " + item.en + " (" + item.hi + ")" };
     }
     const gPool = GRAMMAR.slice(0, level === "beginner" ? 10 : level === "intermediate" ? 18 : 24);
     const g = gPool[Math.floor(Math.random() * gPool.length)];
     const others = shuffle(gPool.filter((x) => x !== g)).slice(0, 2).map((x) => x[5]);
-    return { q: "Sahi sentence chuno (" + g[0] + "):", options: shuffle([g[6], g[5], ...others]), answer: g[6],
-      explain: "Sahi hai: " + g[6] + " — " + g[2] };
+    return { q: "Choose the correct sentence (" + g[0] + "):", options: shuffle([g[6], g[5], ...others]), answer: g[6],
+      explain: "Correct: " + g[6] + " — " + g[2] };
   }
   function buildLevelQuiz() {
     const host = $("#dailyQuiz"); if (!host || $("#levelQuiz")) return;
-    const el = card("levelQuiz", "LEVEL KE HISAAB SE QUIZ", "Quiz — Easy se Very Hard tak",
-      "Har Next par naya sawaal. Jawab ke baad Hindi me samjhaya jayega ki sahi kyun hai. Jitna chaho khelo, sawaal khatam nahi honge.");
-    let level = "beginner", score = 0, total = 0, current = null;
+    const el = card("levelQuiz", "QUIZ BY LEVEL", "Quiz — Easy to Very Hard",
+      "A new question on every Next. After you answer, a short Hindi explanation shows why it is correct. Play as much as you like — the questions never end. Finish 10 questions with at least 7 correct to pass your level quiz.");
+    let level = "beginner", score = 0, total = 0, current = null, passRecorded = false;
+    const BAND_LEVELS = { beginner: [1, 2], intermediate: [3, 4], advanced: [5, 6], veryhard: [7, 8] };
     const levelRow = document.createElement("div"); levelRow.className = "ni-actions";
     const qEl = document.createElement("p"); qEl.className = "ni-sentence"; qEl.style.fontSize = "19px"; qEl.style.whiteSpace = "pre-line";
     const optsEl = document.createElement("div");
     const fb = document.createElement("p"); fb.className = "ni-status"; fb.setAttribute("role", "status");
     const scoreEl = document.createElement("p"); scoreEl.className = "ni-meta";
-    const nextBtn = btn("Next sawaal →", "primary", () => render());
+    const nextBtn = btn("Next question →", "primary", () => render());
     nextBtn.hidden = true;
     const render = () => {
       current = quizQuestion(level);
@@ -401,8 +421,15 @@
           if (ok) score += 1;
           $$("button", optsEl).forEach((x) => { x.disabled = true; if (x.textContent === current.answer) x.classList.add("answer-correct"); });
           if (!ok) b.classList.add("answer-wrong");
-          fb.textContent = (ok ? "✓ Sahi jawab! " : "Galat. ") + current.explain;
+          fb.textContent = (ok ? "✓ Correct! " : "Not quite. ") + current.explain;
           scoreEl.textContent = level.toUpperCase() + " · Score " + score + " / " + total;
+          if (total === 10 && !passRecorded) {
+            passRecorded = true;
+            const passed = window.NI_STAGE?.recordQuizResult(BAND_LEVELS[level], score, total);
+            fb.textContent += passed
+              ? " 🎉 Level quiz passed (" + score + "/10)! The next level can now unlock."
+              : " Level quiz: " + score + "/10 — you need 7/10 to pass. Keep practising and try again.";
+          }
           nextBtn.hidden = false;
           if (total % 10 === 0) activity("quiz", "Level quiz " + level + ": " + score + "/" + total);
         });
@@ -411,8 +438,20 @@
       });
     };
     [["beginner", "🌱 Beginner (easy)"], ["intermediate", "🌿 Intermediate"], ["advanced", "🌳 Advanced (hard)"], ["veryhard", "🔥 Very Hard (expert)"]].forEach(([key, label]) => {
-      levelRow.append(btn(label, "", () => { level = key; score = 0; total = 0; render(); }));
+      const needLevel = BAND_LEVELS[key][0];
+      const locked = window.NI_STAGE && !window.NI_STAGE.isLevelUnlocked(needLevel);
+      const b = btn((locked ? "🔒 " : "") + label, "", () => {
+        if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(needLevel, "This quiz")) return;
+        level = key; score = 0; total = 0; passRecorded = false; render();
+      });
+      if (locked) b.classList.add("ni-locked-item");
+      levelRow.append(b);
     });
+    window.NI_START_STAGE_QUIZ = (stageLevel) => {
+      const band = Object.keys(BAND_LEVELS).find((key) => BAND_LEVELS[key].includes(stageLevel)) || "beginner";
+      level = band; score = 0; total = 0; passRecorded = false; render();
+      fb.textContent = "Level " + stageLevel + " quiz: answer 10 questions, at least 7 correct to pass.";
+    };
     el.append(levelRow, scoreEl, qEl, optsEl, fb, nextBtn);
     host.after(el); render();
   }
@@ -423,8 +462,8 @@
     const intervals = [1, 3, 7, 14, 30, 60, 90];
     const state = store.get("100ni-vocab-sr-v1", {});
     const today = () => new Date().toISOString().slice(0, 10);
-    const el = card("vocabDeck", "SHABD YAAD KARO · SPACED REPETITION", "Word Deck — roz ke shabd, sahi samay par revision",
-      VOCAB.length + " useful shabd. “Yaad hai” dabane par shabd 1, 3, 7, 14, 30, 60, 90 din baad phir ayega. “Phir se” dabane par wahi shabd jald wapas ayega.");
+    const el = card("vocabDeck", "REMEMBER WORDS · SPACED REPETITION", "Word Deck — useful words, revised at the right time",
+      VOCAB.length + " useful words. Tap “I remember” and the word returns after 1, 3, 7, 14, 30, 60, then 90 days. Tap “Again” and it comes back soon.");
     const wordEl = document.createElement("p"); wordEl.className = "ni-sentence";
     const meanEl = document.createElement("p"); meanEl.className = "ni-hindi";
     const exEl = document.createElement("p");
@@ -439,29 +478,29 @@
       if (!queue.length) refill();
       current = queue[0]; revealed = false;
       const learned = Object.keys(state).length;
-      meta.textContent = learned + " / " + VOCAB.length + " shabd shuru kiye";
+      meta.textContent = learned + " / " + VOCAB.length + " words started";
       wordEl.textContent = current[0];
-      meanEl.textContent = "Matlab dekhne ke liye neeche dabao";
+      meanEl.textContent = "Tap below to see the Hindi meaning";
       exEl.textContent = "";
     };
     const actions = document.createElement("div"); actions.className = "ni-actions";
     actions.append(
-      btn("🔊 Shabd suno", "primary", () => speakEn(current[0] + ". " + current[2], status)),
-      btn("Matlab dekho", "", () => { revealed = true; meanEl.textContent = current[1]; exEl.textContent = "Example: " + current[2]; }),
-      btn("🔊 हिंदी matlab", "", () => speakHindi(current[1], status)),
-      btn("✓ Yaad hai — Next", "primary", () => {
+      btn("🔊 Listen to the word", "primary", () => speakEn(current[0] + ". " + current[2], status)),
+      btn("Show Hindi meaning", "", () => { revealed = true; meanEl.textContent = current[1]; exEl.textContent = "Example: " + current[2]; }),
+      btn("🔊 Hindi meaning", "", () => speakHindi(current[1], status)),
+      btn("✓ I remember — Next", "primary", () => {
         const rec = state[current[0]] || { step: 0 };
         const days = intervals[Math.min(rec.step, intervals.length - 1)];
         const due = new Date(); due.setDate(due.getDate() + days);
         state[current[0]] = { step: Math.min(rec.step + 1, intervals.length - 1), due: due.toISOString().slice(0, 10) };
         store.set("100ni-vocab-sr-v1", state); queue.shift(); show();
-        status.textContent = "Bahut badhiya. Ye shabd " + days + " din baad revision ke liye ayega.";
+        status.textContent = "Well done. This word will return for revision in " + days + " day(s).";
       }),
-      btn("↻ Phir se — Next", "", () => {
+      btn("↻ Again — Next", "", () => {
         state[current[0]] = { step: 0, due: today() };
         store.set("100ni-vocab-sr-v1", state);
         queue.push(queue.shift()); show();
-        status.textContent = "Koi baat nahi, ye shabd isi session me phir ayega.";
+        status.textContent = "No problem — this word will come back in this session.";
       })
     );
     el.append(meta, wordEl, meanEl, exEl, actions, status);
@@ -486,13 +525,14 @@
     // Pronunciation: fresh phrase deck
     const pron = $("#pronunciation .practice-panel");
     if (pron && !$("#nextPhrase")) {
-      const phrases = ALL_SENTENCES.map((s) => s.en);
+      const stageCap = window.NI_STAGE ? window.NI_STAGE.unlockedLevel() : 8;
+      const phrases = ALL_SENTENCES.filter((s) => s.level <= stageCap).map((s) => s.en);
       let i = Math.floor(Math.random() * phrases.length);
       const row = document.createElement("div"); row.className = "ni-next-row";
       const b = btn("Next phrase →", "primary", () => {
         i = (i + 1 + Math.floor(Math.random() * 5)) % phrases.length;
         const input = $("#practiceText"); if (input) input.value = phrases[i];
-        const st = $("#speechStatus"); if (st) st.textContent = "Naya sentence ready hai. 🔊 dabakar suno, phir bolo.";
+        const st = $("#speechStatus"); if (st) st.textContent = "A new sentence is ready. Tap 🔊 to listen, then say it aloud.";
       });
       b.id = "nextPhrase"; row.append(b); pron.append(row);
     }
@@ -516,14 +556,14 @@
       const b = btn("Next example →", "", () => {
         if (!examples.length) return;
         const input = $("#hindiInput"); if (input) input.value = examples[i++ % examples.length];
-        const st = $("#translationStatus"); if (st) st.textContent = "Example ready hai. Translate dabao.";
+        const st = $("#translationStatus"); if (st) st.textContent = "Example ready. Tap Translate.";
       });
       b.id = "nextExample"; row.append(b); trans.append(row);
     }
     // Hindi listen buttons for existing Hindi text
     const addHindiBtn = (textEl, hostEl, statusEl) => {
       if (!textEl || !hostEl || hostEl.querySelector(".ni-hindi-listen")) return;
-      const b = btn("🔊 हिंदी सुनो", "", () => speakHindi(textEl.textContent, statusEl));
+      const b = btn("🔊 Hindi meaning", "", () => speakHindi(textEl.textContent, statusEl));
       b.classList.add("ni-hindi-listen"); hostEl.append(b);
     };
     addHindiBtn($(".today-meaning"), $(".today-phrase-actions"), $("#phraseShareStatus"));
@@ -537,7 +577,7 @@
         if (line.querySelector(".ni-hindi-listen")) return;
         const hindi = [...line.querySelectorAll("*")].find((n) => /[\u0900-\u097F]/.test(n.textContent) && !n.children.length);
         if (!hindi) return;
-        const b = btn("🔊 हिंदी", "", () => speakHindi(hindi.textContent, $("#storyAudioStatus")));
+        const b = btn("🔊 Hindi", "", () => speakHindi(hindi.textContent, $("#storyAudioStatus")));
         b.classList.add("ni-hindi-listen"); b.style.minHeight = "40px"; b.style.padding = "8px 12px";
         line.append(b);
       });
@@ -587,17 +627,17 @@
     const hindi = meaning || dict[clean] || "";
     if (typeof window.saveVocabularyWord === "function" && hindi) {
       window.saveVocabularyWord(clean, hindi);
-      if (btnEl) { btnEl.textContent = "✓ Saved — Vocabulary book me hai"; btnEl.disabled = true; }
+      if (btnEl) { btnEl.textContent = "✓ Saved — in your Vocabulary book"; btnEl.disabled = true; }
       return true;
     }
     // fallback: write in existing format
     try {
       const list = JSON.parse(localStorage.getItem("100ni-vocabulary") || "[]");
       if (!list.some((x) => x.word?.toLowerCase() === clean)) {
-        list.unshift({ word: clean, meaning: hindi || "Meaning tutor se poochho", review: { due: new Date().toISOString().slice(0,10), interval: 0, repetitions: 0, lastReviewed: null } });
+        list.unshift({ word: clean, meaning: hindi || "Ask the tutor for the meaning", review: { due: new Date().toISOString().slice(0,10), interval: 0, repetitions: 0, lastReviewed: null } });
         localStorage.setItem("100ni-vocabulary", JSON.stringify(list));
       }
-      if (btnEl) { btnEl.textContent = "✓ Saved — Vocabulary book me hai"; btnEl.disabled = true; }
+      if (btnEl) { btnEl.textContent = "✓ Saved — in your Vocabulary book"; btnEl.disabled = true; }
       return true;
     } catch { return false; }
   };
@@ -613,15 +653,15 @@
     popup.innerHTML = "";
     const title = document.createElement("b"); title.textContent = clean;
     const mean = document.createElement("p"); mean.className = "ni-hindi";
-    mean.textContent = hindi || "Is shabd ka matlab AI tutor se poochho — neeche chat kholo aur likho: meaning of " + clean;
+    mean.textContent = hindi || "Ask the AI tutor for this word — open the chat below and write: meaning of " + clean;
     const status = document.createElement("p"); status.className = "ni-status";
     const row = document.createElement("div"); row.className = "ni-actions";
     const mk = (label, fn, primary) => { const b = document.createElement("button"); b.type = "button"; b.className = "ni-btn" + (primary ? " primary" : ""); b.textContent = label; b.addEventListener("click", fn); return b; };
     row.append(
       mk("🔊 Pronunciation", () => window.speak?.(clean, status), true),
-      mk("🔊 हिंदी matlab", () => window.speakHindi?.(hindi || clean, status)),
+      mk("🔊 Hindi meaning", () => window.speakHindi?.(hindi || clean, status)),
       mk("＋ Save this word", (e) => saveWord(clean, hindi, e.target)),
-      mk("Band karo ✕", () => popup.classList.remove("open"))
+      mk("Close ✕", () => popup.classList.remove("open"))
     );
     popup.append(title, mean, row, status);
     popup.classList.add("open");
@@ -635,7 +675,7 @@
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-        if (node.parentElement.closest("button,script,style,.ni-hard-word,#niChatOverlay,#niWordPopup")) return NodeFilter.FILTER_REJECT;
+        if (node.parentElement.closest("button,script,style,.ni-hard-word,#niChatOverlay,#niWordPopup,#niLockedBox,#stageHome,#lessonPath")) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
@@ -647,18 +687,28 @@
       const frag = document.createDocumentFragment();
       parts.forEach((part) => {
         const key = part.toLowerCase();
-        if (/^[A-Za-z]/.test(part) && (HARD.has(key) || part.length >= 9)) {
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "ni-hard-word"; b.textContent = part;
+        if (/^[A-Za-z][a-z'-]+$/.test(part) && (HARD.has(key) || part.length >= 9)) {
+          // Inline span, NOT a button: buttons are inline-block and the
+          // browser eats the space before them ("tointroduce",
+          // "theseexamples" — Yogesh's screenshot, 2026-12-20). A span
+          // preserves surrounding spaces/punctuation exactly, so the
+          // rendered textContent always equals the original text.
+          const b = document.createElement("span");
+          b.className = "ni-hard-word"; b.textContent = part;
+          b.setAttribute("role", "button"); b.tabIndex = 0;
           b.title = "Tap for Hindi meaning";
           b.addEventListener("click", (e) => { e.stopPropagation(); showWord(part); });
+          b.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showWord(part); }
+          });
           frag.append(b); changed = true;
         } else frag.append(document.createTextNode(part));
       });
       if (changed) node.replaceWith(frag);
     });
   }
-  const markAll = () => ["#bigLessonView", "#storyLines", "#levelQuiz", "#lessonView", "#dailyQuiz", "#freshSentences", "#sixtyDayPath"]
+  window.NI_MARK_HARD_WORDS = markHardWords;
+  const markAll = () => ["#bigLessonView", "#moreLessonView", "#storyLines", "#levelQuiz", "#lessonView", "#dailyQuiz", "#freshSentences", "#sixtyDayPath", "#hardListening", "#professionalEnglish"]
     .forEach((sel) => markHardWords($(sel)));
   let markTimer = null;
   new MutationObserver(() => { clearTimeout(markTimer); markTimer = setTimeout(markAll, 600); })
@@ -672,10 +722,10 @@
   const overlay = document.createElement("div");
   overlay.id = "niChatOverlay";
   overlay.innerHTML = `<div class="ni-chat-panel" role="dialog" aria-label="AI tutor chat">
-    <div class="ni-chat-head"><b>💬 AI Tutor — kuch bhi poochho</b><button type="button" class="ni-chat-close">Band karo ✕</button></div>
-    <p class="ni-status">English, Hindi ya Hinglish me likho. Shabd ka matlab poochho to “Save this word” bhi milega.</p>
+    <div class="ni-chat-head"><b>💬 AI Tutor — ask anything</b><button type="button" class="ni-chat-close">Close ✕</button></div>
+    <p class="ni-status">Write in English, Hindi or Hinglish. Ask a word meaning and you can also save the word.</p>
     <div id="niChatMessages"></div>
-    <form class="ni-chat-form"><input id="niChatInput" type="text" maxlength="240" placeholder="Jaise: meaning of confident / I am agree sahi hai?" aria-label="Chat message"><button class="ni-btn primary" type="submit">Send →</button></form>
+    <form class="ni-chat-form"><input id="niChatInput" type="text" maxlength="240" placeholder="For example: meaning of confident / Is \"I am agree\" correct?" aria-label="Chat message"><button class="ni-btn primary" type="submit">Send →</button></form>
   </div>`;
   document.body.append(fab, overlay);
   const msgs = $("#niChatMessages", overlay);
@@ -684,7 +734,7 @@
     d.className = "ni-msg " + who; d.textContent = text;
     msgs.append(d); msgs.scrollTop = msgs.scrollHeight; return d;
   };
-  addMsg("tutor", "Namaste! Main tumhara English tutor hun. Sentence sahi karwana hai, shabd ka matlab chahiye, ya baat-cheet ki practice — bas likh do.");
+  addMsg("tutor", "Hello! I am your English tutor. Ask me to correct a sentence, explain a word, or practise a conversation — just write it.");
   fab.addEventListener("click", () => { overlay.classList.add("open"); $("#niChatInput", overlay).focus(); });
   $(".ni-chat-close", overlay).addEventListener("click", () => overlay.classList.remove("open"));
   overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("open"); });
@@ -712,7 +762,7 @@
     input.value = ""; addMsg("user", value);
     const meaningMatch = value.match(/meaning of\s+([A-Za-z'-]+)/i) || value.match(/([A-Za-z'-]+)\s+(ka|ki)?\s*(matlab|meaning)/i);
     const askedWord = meaningMatch ? (meaningMatch[1] || "").toLowerCase() : null;
-    const loading = addMsg("tutor", "Tutor soch raha hai… usually 8–20 seconds.");
+    const loading = addMsg("tutor", "Your tutor is thinking… usually 8–20 seconds.");
     let result = null, offline = false;
     try {
       if (typeof window.callLearningAPI !== "function") throw new Error("AI not connected");
@@ -721,7 +771,7 @@
       offline = true;
       const help = window.LanguageEngine?.buildSentenceHelp?.(value);
       if (askedWord && dict[askedWord]) {
-        result = { natural: askedWord, hindi: dict[askedWord], explanation: "Offline dictionary se matlab mila hai." };
+        result = { natural: askedWord, hindi: dict[askedWord], explanation: "Meaning found in the offline dictionary." };
       } else if (help) {
         result = { natural: help.natural, hindi: help.hindi, explanation: help.explanation, alternative: help.alternative };
       }
@@ -729,14 +779,14 @@
     loading.remove();
     if (sendButton) sendButton.disabled = false;
     input.disabled = false;
-    if (!result) { addMsg("tutor", "AI tutor abhi busy hai aur offline help nahi mil payi. Thodi der baad phir try karo."); return; }
+    if (!result) { addMsg("tutor", "The AI tutor is busy right now and offline help could not answer that. Please try again in a little while."); return; }
     const lines = [];
     if (result.natural) lines.push("Natural English: " + result.natural);
     if (result.hindi) lines.push("हिंदी: " + result.hindi);
     if (result.explanation) lines.push(result.explanation);
     if (result.reply) lines.push(result.reply);
     if (result.alternative) lines.push("You can also say: " + result.alternative);
-    if (offline) lines.push("(Offline help — AI busy hai, phir try kar sakte ho.)");
+    if (offline) lines.push("(Offline help — the AI is busy; you can try again.)");
     addMsg("tutor", lines.join("\n"));
     const wordToSave = askedWord || (result.natural && dict[result.natural.toLowerCase().trim()] ? result.natural.toLowerCase().trim() : null);
     if (wordToSave) saveRow(wordToSave, result.hindi || dict[wordToSave]);
@@ -765,27 +815,30 @@
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const LEVELS = [
-    [1, "Absolute Beginner", "Bahut easy: I am, this is, I need. Pehle din se bolo.", "pronunciation"],
-    [2, "Daily Routine", "Roz ke kaam: I wake up, she goes, we eat.", "dailyBites"],
-    [3, "Past & Future", "Kal kya hua, kal kya hoga: went, will, going to.", "learn"],
-    [4, "Questions & Requests", "Sawaal aur vinamr maang: Could you please...?", "tutor"],
-    [5, "Work English", "Naukri, meeting, email wali English.", "tutor"],
-    [6, "Natural Sentences", "Lambe sentence: although, if, because, the more... the more.", "stories"],
-    [7, "Very Hard", "Had I known..., Not only..., No sooner... — asli mushkil English.", "levelQuiz"],
-    [8, "Expert", "Were it not for..., Little did I know... — sabse upar ka level.", "levelQuiz"]
+    [1, "Absolute Beginner", "Very easy: I am, this is, I need. Speak from day one.", "pronunciation"],
+    [2, "Daily Routine", "Everyday actions: I wake up, she goes, we eat.", "dailyBites"],
+    [3, "Past & Future", "What happened, what will happen: went, will, going to.", "learn"],
+    [4, "Questions & Requests", "Questions and polite requests: Could you please...?", "tutor"],
+    [5, "Work English", "Job, meeting and email English.", "tutor"],
+    [6, "Natural Sentences", "Longer sentences: although, if, because, the more... the more.", "stories"],
+    [7, "Very Hard", "Had I known..., Not only..., No sooner... — genuinely hard English.", "levelQuiz"],
+    [8, "Expert", "Were it not for..., Little did I know... — the highest level.", "levelQuiz"]
   ];
   const learn = $("#learn");
   if (learn && !$("#levelLadder")) {
     const el = document.createElement("section");
     el.className = "ni-card"; el.id = "levelLadder";
-    el.innerHTML = `<p class="ni-eyebrow">LEVEL LADDER · EASY SE VERY HARD TAK</p>
-      <h2>Apna level chuno — dheere-dheere upar badho</h2>
-      <p>Level 1 bilkul easy hai, beginner ke liye. Har level pichle se thoda mushkil hai, koi achanak jump nahi. Level 7–8 sach me bahut hard hai. Quiz, sentence deck, vocabulary aur lessons sab isi ladder par chalte hain.</p>`;
+    el.innerHTML = `<p class="ni-eyebrow">LEVEL LADDER · EASY TO VERY HARD</p>
+      <h2>Climb level by level — nothing all at once</h2>
+      <p>Level 1 is very easy, for complete beginners. Each level is a little harder than the one before, with no sudden jump. Levels 7–8 are genuinely hard. Complete 4 lessons and pass the level quiz (7/10) to unlock the next level.</p>`;
     const list = document.createElement("div"); list.className = "ni-grammar-list";
     LEVELS.forEach(([n, title, desc, target]) => {
       const b = document.createElement("button"); b.type = "button";
-      b.innerHTML = `<b>Level ${n} — ${title}</b><small>${desc}</small>`;
+      const unlocked = !window.NI_STAGE || window.NI_STAGE.isLevelUnlocked(n);
+      b.classList.toggle("ni-locked-item", !unlocked);
+      b.innerHTML = `<b>${unlocked ? "" : "🔒 "}Level ${n} — ${title}</b><small>${unlocked ? desc : "Locked · Finish your current level first (4 lessons + quiz 7/10)"}</small>`;
       b.addEventListener("click", () => {
+        if (window.NI_STAGE && !window.NI_STAGE.canOpenLevel(n, "Level " + n)) return;
         const t = document.getElementById(target);
         if (t && typeof window.navigateToTarget === "function") window.navigateToTarget(t);
       });
@@ -811,7 +864,7 @@
     const el = document.createElement("section");
     el.className = "ni-card"; el.id = "hardListening";
     el.innerHTML = `<p class="ni-eyebrow">LEVEL 7–8 · VERY HARD</p><h2>Hard Listening &amp; Story</h2>
-      <p>Ye sach me mushkil English hai — lambe sentence, hard shabd. Pehle suno, phir jawab do. Hard shabd par tap karke Hindi matlab dekho.</p>`;
+      <p>This is genuinely hard English — long sentences and difficult words. Listen first, then answer. Tap a hard word to see its Hindi meaning.</p>`;
     const title = document.createElement("h3");
     const script = document.createElement("p");
     const hindi = document.createElement("p"); hindi.className = "ni-hindi"; hindi.hidden = true;
@@ -831,7 +884,7 @@
         b.addEventListener("click", () => {
           [...opts.children].forEach((x, xi) => { x.disabled = true; if (xi === t.answer) x.classList.add("answer-correct"); });
           if (i !== t.answer) b.classList.add("answer-wrong");
-          fb.textContent = (i === t.answer ? "✓ Correct! " : "Galat. ") + "Hindi matlab: " + t.hindi;
+          fb.textContent = (i === t.answer ? "✓ Correct! " : "Not quite. ") + "Hindi meaning: " + t.hindi;
           hindi.hidden = false;
         });
         opts.append(b);
@@ -841,12 +894,12 @@
     const mk = (label, fn, primary) => { const b = document.createElement("button"); b.type = "button"; b.className = "ni-btn" + (primary ? " primary" : ""); b.textContent = label; b.addEventListener("click", fn); return b; };
     row.append(
       mk("▶ Listen (hard)", () => window.speak?.(TASKS[idx].script, status), true),
-      mk("हिंदी matlab dekho", () => { hindi.hidden = !hindi.hidden; }),
-      mk("🔊 हिंदी suno", () => window.speakHindi?.(TASKS[idx].hindi, status)),
+      mk("Show Hindi meaning", () => { hindi.hidden = !hindi.hidden; }),
+      mk("🔊 Hindi meaning", () => window.speakHindi?.(TASKS[idx].hindi, status)),
       mk("Next hard task →", () => { idx = (idx + 1) % TASKS.length; render(); }, true)
     );
     const speakTitle = document.createElement("p"); speakTitle.className = "ni-meta";
-    speakTitle.textContent = "Hard speaking prompts — AI tutor ko jawab do:";
+    speakTitle.textContent = "Hard speaking prompts — answer the AI tutor:";
     const prompts = ["Do you think technology has made people less social? Give reasons.",
       "Describe a difficult decision you made and what you learned from it.",
       "If you could change one thing about education in India, what would it be and why?",
@@ -856,7 +909,16 @@
     const prow = document.createElement("div"); prow.className = "ni-actions";
     prow.append(mk("Next hard prompt →", () => { pi = (pi + 1) % prompts.length; promptEl.textContent = prompts[pi]; }));
     el.append(title, script, hindi, qEl, opts, fb, row, status, speakTitle, promptEl, prow);
-    practice.after(el); render();
+    practice.after(el);
+    if (window.NI_STAGE && !window.NI_STAGE.isLevelUnlocked(7)) {
+      [title, script, qEl, opts, row, speakTitle, promptEl, prow].forEach((node) => { node.hidden = true; });
+      const lockNote = document.createElement("button");
+      lockNote.type = "button"; lockNote.className = "ni-stage-locked-preview";
+      lockNote.innerHTML = "<b>🔒 Hard Listening unlocks at Level 7</b><small>" +
+        window.NI_STAGE.requirementText(window.NI_STAGE.unlockedLevel()) + "</small>";
+      lockNote.addEventListener("click", () => window.NI_STAGE.canOpenLevel(7, "Hard Listening"));
+      el.append(lockNote);
+    } else render();
   }
 })();
 
@@ -876,9 +938,9 @@
   if (!learn || $("#professionalEnglish")) return;
   const el = document.createElement("section");
   el.className = "ni-card"; el.id = "professionalEnglish";
-  el.innerHTML = `<p class="ni-eyebrow">PROFESSIONAL ENGLISH · नौकरी और ऑफिस</p>
-    <h2>Professional English — interview se email tak</h2>
-    <p>Daily-life English ke saath-saath professional English bhi: job interview, office baat-cheet, email, meetings, phone calls aur customers. Category chuno, sentence suno, bolo, Next dabao.</p>`;
+  el.innerHTML = `<p class="ni-eyebrow">PROFESSIONAL ENGLISH · JOB AND OFFICE</p>
+    <h2>Professional English — from interview to email</h2>
+    <p>Alongside daily-life English, learn professional English: job interviews, office conversations, email, meetings, phone calls and customers. Choose a category, listen, speak, then tap Next. This track unlocks after Level 3.</p>`;
   const cats = Object.keys(PRO);
   let cat = cats[0], idx = 0;
   const catRow = document.createElement("div"); catRow.className = "ni-actions";
@@ -894,12 +956,21 @@
   const row = document.createElement("div"); row.className = "ni-actions";
   const mk = (label, fn, primary) => { const b = document.createElement("button"); b.type = "button"; b.className = "ni-btn" + (primary ? " primary" : ""); b.textContent = label; b.addEventListener("click", fn); return b; };
   row.append(
-    mk("🔊 English suno", () => window.speak?.(en.textContent, status), true),
-    mk("🔊 हिंदी सुनो", () => window.speakHindi?.(hi.textContent, status)),
+    mk("🔊 Listen in English", () => window.speak?.(en.textContent, status), true),
+    mk("🔊 Hindi meaning", () => window.speakHindi?.(hi.textContent, status)),
     mk("Next sentence →", () => { idx += 1; show(); }, true),
-    mk("AI tutor se practice →", () => document.querySelector("#niChatFab")?.click())
+    mk("Practise with the AI tutor →", () => document.querySelector("#niChatFab")?.click())
   );
   el.append(catRow, en, hi, row, status);
-  learn.append(el); show();
+  learn.append(el);
+  if (window.NI_STAGE && !window.NI_STAGE.professionalUnlocked()) {
+    [catRow, en, hi, row].forEach((node) => { node.hidden = true; });
+    const lockNote = document.createElement("button");
+    lockNote.type = "button"; lockNote.className = "ni-stage-locked-preview";
+    lockNote.innerHTML = "<b>🔒 Professional English unlocks after Level 3</b><small>" +
+      window.NI_STAGE.requirementText(3) + "</small>";
+    lockNote.addEventListener("click", () => window.NI_STAGE.canOpenProfessional());
+    el.append(lockNote);
+  } else show();
   window.NI_PRO_SENTENCES = Object.values(PRO).flat().length;
 })();

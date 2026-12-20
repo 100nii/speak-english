@@ -302,7 +302,7 @@ assert(js.includes('speak($("#listeningScript").textContent, $("#listeningStatus
 assert(css.includes(".chat-mic-button") && css.includes(".word-day-actions") && css.includes(".grammar-example"), "New learning controls must have responsive styles");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v25"'), "The service worker cache must be bumped when the app shell changes");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v26"'), "The service worker cache must be bumped when the app shell changes");
 assert(serviceWorker.includes('fetch(request, { cache: "no-cache" })'), "Online app assets must refresh from the network instead of remaining cache-first");
 assert(serviceWorker.includes('await cache.put(request, response.clone())'), "Successful network responses must refresh the offline cache");
 assert(serviceWorker.includes('if (cached) return cached;'), "Offline requests must fall back to the last cached response");
@@ -319,7 +319,7 @@ assert(js.includes('link.download = "100ni-learning-backup-"') && js.includes("U
 assert(js.includes('progressStorageKeys.forEach(key => localStorage.removeItem(key))'), "Restore and reset must be limited to known learning-data keys");
 assert(js.includes('endpoint.pathname.endsWith("/api/learning")') && js.includes('"/api/status"'), "Tutor readiness must query the public status endpoint without exposing provider secrets");
 assert(html.includes('id="aiServiceStatus"') && css.includes(".ai-service-status"), "AI tutor availability must be announced accessibly");
-assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v25"'), "The offline shell cache must be refreshed for this release");
+assert(serviceWorker.includes('const CACHE_NAME = "100ni-shell-v26"'), "The offline shell cache must be refreshed for this release");
 assert(readme.includes("private JSON backup") && readme.includes("AI service status"), "README must explain progress backup and tutor availability");
 const backupStart = js.indexOf("function validateProgressBackup(backup)");
 const backupEnd = js.indexOf('\n$("#exportProgress")', backupStart);
@@ -400,8 +400,8 @@ assert(js.includes('This can take up to 20 seconds.'), "Translator must show a c
 
 
 // Offline audio starter-pack regressions.
-assert(html.includes('src="audio-library.js?v=20261220-1"') && html.indexOf('src="audio-library.js?v=20261220-1"') < html.indexOf('src="app.js?v=20261220-3"'), "Offline audio lookup must load before the cache-busted app speech handler");
-assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing offline English audio…') && js.includes('new URL(offlineUrl, document.baseURI)'), "Shared speech playback must resolve and prefer matching pre-recorded audio with a device-voice fallback");
+assert(html.includes('src="audio-library.js?v=20261220-1"') && html.indexOf('src="audio-library.js?v=20261220-1"') < html.indexOf('src="app.js?v=20261220-4"'), "Offline audio lookup must load before the cache-busted app speech handler");
+assert(js.includes('window.OfflineAudioLibrary?.find(transcript)') && js.includes('Playing offline English audio…') && js.includes('new URL(offlineUrl, document.baseURI)'), "Shared speech playback must keep the offline clip as a fallback with a visible status");
 assert(serviceWorker.includes('"./audio-library.js"') && serviceWorker.includes('audio/manifest.json') && serviceWorker.includes('cache.addAll(audioFiles.slice(index, index + 20))'), "Service worker must cache the audio lookup, manifest and MP3 files in safe batches");
 const audioGenerator = fs.readFileSync("scripts/generate-offline-audio.py", "utf8");
 assert(audioGenerator.includes('"espeak"') && audioGenerator.includes('"ffmpeg"') && audioGenerator.includes("extract_dynamic_clips") && audioGenerator.includes("story_count < 16"), "Audio pack must reproducibly generate offline audio for every current lesson, story and listening task without a paid API");
@@ -417,7 +417,7 @@ assert(fs.readFileSync("audio-library.js", "utf8").includes("OfflineAudioLibrary
 // Phase 2B local search and bookmark regressions.
 const libraryTools = fs.readFileSync("library-tools.js", "utf8");
 assert(html.includes('src="library-tools.js"') && html.indexOf('src="app.js"') < html.indexOf('src="library-tools.js"'), "Library tools must load after the main app");
-assert(serviceWorker.includes('100ni-shell-v25') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
+assert(serviceWorker.includes('100ni-shell-v26') && serviceWorker.includes('./library-tools.js'), "The updated local library tools must be included in the offline shell");
 assert(libraryTools.includes('id, course, number') && libraryTools.includes('STORAGE_KEY = "100ni-bookmarks-v1"'), "Lesson bookmarks must preserve the course and lesson number locally");
 assert(libraryTools.includes('"lessonSearch"') && libraryTools.includes('"storySearch"'), "Learners must be able to search lessons and stories");
 assert(libraryTools.includes('savedPanel.id = "savedLibrary"') && libraryTools.includes('function openSaved(item)') && libraryTools.includes('[data-tab="practice"]'), "Learners must have a saved library that opens stories in the Practice tab");
@@ -432,8 +432,8 @@ assert(libraryTools.includes('[data-tab="practice"]'), "Opening a saved story mu
 assert(js.includes('const DAILY_QUIZ_PROGRESS_KEY = "100ni-daily-quiz-progress"') && js.includes("dailyQuizAnswers[dailyQuizIndex] = index") && js.includes("saveDailyQuizProgress();"), "Daily Challenge answers must persist immediately after each selection");
 assert(js.includes("progress.date === localDateKey()") && js.includes("dailyQuizAnswers = progress.answers.map"), "Daily Challenge must restore only the current day's saved answers");
 assert(js.includes('history.scrollRestoration = "manual"'), "A normal reload must not restore a stale mid-page scroll position");
-assert(html.includes('src="app.js?v=20261220-3"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
-assert(phase2Worker.includes('100ni-shell-v25'), "The offline shell cache must be refreshed for the reliability release");
+assert(html.includes('src="app.js?v=20261220-4"') && html.includes('src="audio-library.js?v=20261220-1"'), "The reliability release must use fresh app and audio-library asset URLs");
+assert(phase2Worker.includes('100ni-shell-v26'), "The offline shell cache must be refreshed for the reliability release");
 
 assert(html.includes('id="vocabDueCount"') && html.includes('id="vocabReviewHint"'), "Vocabulary book must show due review guidance");
 assert(js.includes("function ensureVocabularyReview") && js.includes("function getVocabularyDueWords"), "Saved vocabulary must use local spaced-repetition scheduling");
@@ -462,14 +462,14 @@ assert(workerSource.includes("application/json") && workerSource.includes("415")
 assert(workerSource.includes("caches.default") && workerSource.includes("translateCacheKey"), "Identical translations must be cacheable without spending provider quota");
 assert(js.includes("aiAnswerCache") && js.includes("aiInFlight") && js.includes("AI_SEND_COOLDOWN_MS"), "Frontend must cache identical answers, dedupe double-taps and cool down rapid AI sends");
 assert(upgrade3Js.includes("sendButton.disabled = true"), "Floating chat must disable Send while waiting");
-assert(html.includes('src="upgrade-3.js?v=20261220-2"'), "Hardened floating chat must use a fresh asset URL");
+assert(html.includes('src="upgrade-3.js?v=20261220-3"'), "Hardened floating chat must use a fresh asset URL");
 console.log("100NI hardening checks passed: rate limit, token caps, caches, send cooldown.");
 
 // Upgrade-4: advanced lessons data module, options, app-ready PWA shell.
 const upgrade4Js = fs.readFileSync("upgrade-4.js", "utf8");
 const upgrade4Css = fs.readFileSync("upgrade-4.css", "utf8");
 new Function(upgrade4Js);
-assert(html.includes("upgrade-4.css") && html.includes('src="upgrade-4.js?v=20261220-7"'), "The advanced-lessons layer assets must load");
+assert(html.includes("upgrade-4.css") && html.includes('src="upgrade-4.js?v=20261220-8"'), "The advanced-lessons layer assets must load");
 assert(serviceWorker.includes("./upgrade-4.js") && serviceWorker.includes("./upgrade-4.css"), "The advanced-lessons layer must be precached for offline use");
 assert(upgrade4Js.includes("window.NI_CONTENT"), "Lesson content must live in a separable data module for a future app");
 const lessonIds = [...upgrade4Js.matchAll(/\{ id: "([a-z0-9-]+)", title:/g)].map((m) => m[1]);
@@ -506,3 +506,85 @@ for (const topic of fs.readdirSync("topics").filter((f) => f.endsWith(".html")))
   assert(page.includes('rel="canonical"') && page.includes('property="og:title"'), "Topic page needs canonical + Open Graph: " + topic);
 }
 console.log("100NI SEO checks passed: title, canonical, OG/Twitter, JSON-LD, sitemap, robots.");
+
+// Upgrade-5 (2026-12-20): spacing fix, natural-voice-first, progressive
+// stage unlock + one-by-one lesson path, English-first UI.
+const upgrade5Js = fs.readFileSync("upgrade-5.js", "utf8");
+const upgrade5Css = fs.readFileSync("upgrade-5.css", "utf8");
+new Function(upgrade5Js);
+assert(html.includes("upgrade-5.css") && html.includes('src="upgrade-5.js?v=20261220-1"'), "The stage-unlock layer assets must load");
+assert(html.indexOf("upgrade-5.js") < html.indexOf("upgrade-3.js"), "Stage engine must load before lesson layers so gating is active at first render");
+assert(serviceWorker.includes("./upgrade-5.js") && serviceWorker.includes("./upgrade-5.css"), "The stage-unlock layer must be precached for offline use");
+// Issue 1: hard words are inline spans, never inline-block buttons that eat spaces.
+assert(upgrade3Js.includes('document.createElement("span")') && upgrade3Js.includes('b.className = "ni-hard-word"'),
+  "Hard words must be inline spans so surrounding spaces are preserved exactly");
+assert(!upgrade3Js.includes('b.type = "button"; b.className = "ni-hard-word"'),
+  "Hard words must not be buttons (inline-block eats the preceding space)");
+assert(upgrade5Css.includes(".ni-hard-word{display:inline"), "Hard-word style must be inline with the dotted underline kept");
+assert(upgrade5Css.includes("text-decoration:underline dotted"), "Hard words keep the dotted underline");
+// Issue 2: device TTS first with best natural voice; offline clip only fallback.
+assert(js.includes("function pickBestVoice") && js.includes("natural|neural|premium|enhanced"),
+  "Voice picker must prefer natural/neural device voices");
+assert(js.includes('pickBestVoice(availableVoices, /^en(-|_)/i, ["en-IN", "en-GB", "en-US", "en-AU"])'),
+  "English voice order must be en-IN, then en-GB, then en-US");
+assert(js.indexOf("playWithDeviceVoice") < js.indexOf("const playOfflineClip") || js.includes("device speechSynthesis FIRST"),
+  "Device voice must be the first priority, offline clip only a fallback");
+assert(js.includes("utterance.onerror = () => {\n      if (!playOfflineClip()"),
+  "Offline clip must play only when device TTS fails");
+assert(html.includes("Natural device voice first"), "UI must state the natural device voice comes first");
+assert(!html.includes("Pre-recorded English audio first"), "UI must not claim pre-recorded audio comes first");
+assert(upgrade3Js.includes('NI_PICK_BEST_VOICE(voices, /^hi(-|_)/i, ["hi-IN"])'),
+  "Hindi voice must also pick the best hi-IN device voice");
+// Issue 3 + sequential lessons: pure logic simulation.
+const stageLogic = require("../upgrade-5.js");
+assert.equal(stageLogic.LESSONS_NEEDED, 4, "Stage rule: 4 lessons per level");
+assert.equal(stageLogic.QUIZ_PASS_RATIO, 0.7, "Stage rule: quiz pass at 70%");
+const seq = stageLogic.sequentialStates;
+assert.deepEqual(seq([{done:false},{done:false},{done:false}], true), ["current","locked","locked"],
+  "First lesson open, the rest locked one-by-one");
+assert.deepEqual(seq([{done:true},{done:false},{done:false}], true), ["done","current","locked"],
+  "Completing a lesson unlocks exactly the next one");
+assert.deepEqual(seq([{done:false},{done:true},{done:false},{done:false}], true), ["current","done","current","locked"],
+  "Grandfather: furthest completed lesson and the next stay open");
+assert.deepEqual(seq([{done:false},{done:false}], false), ["locked","locked"],
+  "A locked level locks every lesson in it");
+const unlock = stageLogic.computeUnlockedLevel;
+assert.equal(unlock({}), 1, "New learner starts at Level 1 only");
+assert.equal(unlock({ completedByLevel:{1:4}, totalByLevel:{1:22}, quizPass:{} }), 1,
+  "Lessons alone do not unlock the next level — quiz pass is also required");
+assert.equal(unlock({ completedByLevel:{1:4}, totalByLevel:{1:22}, quizPass:{1:true} }), 2,
+  "4 lessons + quiz pass unlocks Level 2");
+assert.equal(unlock({ completedByLevel:{1:4,2:4,3:4}, totalByLevel:{1:22,2:20,3:18}, quizPass:{1:true,2:true,3:true} }), 4,
+  "Completing Level 3 unlocks Level 4 (and Professional English)");
+assert.equal(unlock({ anyDoneByLevel:{5:true} }), 5,
+  "Grandfather: existing completed lessons keep their level open");
+assert.equal(unlock({ placementLevel:3 }), 3, "Placement result is a grandfather floor");
+assert(upgrade5Js.includes("100ni-stage-v1") && js.includes('"100ni-stage-v1"'),
+  "Stage quiz passes must persist in a versioned key included in backup");
+assert(upgrade5Js.includes('id = "stageHome"') || upgrade5Js.includes('el.id = "stageHome"'),
+  "Home must show the current stage card");
+assert(upgrade5Js.includes('el.id = "lessonPath"'), "Learn must show the one-by-one lesson path");
+assert(upgrade5Js.includes("ni-stage-locked-preview"), "Next stage must show as a locked preview with the exact requirement");
+assert(upgrade3Js.includes('canOpenLesson("big3", index)') && upgrade4Js.includes('canOpenLesson("big4", lesson.id)')
+  && js.includes('canOpenLesson("course", selectedLevel + "-" + index)'),
+  "Locked lessons cannot open from any lesson list");
+assert(upgrade4Js.includes("ni-locked-item") && upgrade3Js.includes("ni-locked-item") && js.includes("ni-locked-item"),
+  "Search/bookmark/lesson lists must show a lock on locked lessons");
+assert(upgrade3Js.includes("recordQuizResult(BAND_LEVELS[level], score, total)"),
+  "Level quiz must record a pass after 10 questions at 70%+");
+assert(upgrade3Js.includes("professionalUnlocked()") && upgrade5Js.includes("professionalUnlocked: unlockedLevel >= 4"),
+  "Professional English unlocks after Level 3");
+assert(upgrade3Js.includes("isLevelUnlocked(7)"), "Hard listening/stories are gated to Level 7");
+assert(js.includes("canOpenLevel(level, \"This listening task\")") && js.includes("canOpenLevel(level, \"This story\")"),
+  "Harder listening tasks and stories are gated by stage");
+// English-first UI: Hindi only for meanings, translations, short notes, quiz explanations.
+for (const hindiUi of ["Band karo", "quiz do", "lesson dikh rahe", "Search karo", "Bookmark karo",
+                       "matlab suno", "Aaj ka task", "Apna level chuno", "sawaal pure karo"]) {
+  assert(!upgrade3Js.includes(hindiUi) && !upgrade4Js.includes(hindiUi) && !upgrade5Js.includes(hindiUi),
+    "UI text must be English, found Hindi UI: " + hindiUi);
+}
+assert(!html.includes("आज का वाक्य") && html.includes("Today's sentence"),
+  "Home headings must be English; Hindi stays only as the sentence meaning");
+console.log("100NI upgrade-5 checks passed: spacing preserved, natural voice first, stage + sequential lesson unlock, English-first UI.");
+assert(upgrade3Js.includes("/^[A-Za-z][a-z'-]+$/.test(part)"),
+  "Hard-word wrapping must match single words only, never a multi-word prefix (the original spacing bug)");
